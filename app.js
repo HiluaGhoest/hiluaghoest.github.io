@@ -106,10 +106,11 @@ function say(title, sentences, { mood = 'idle', voice = false } = {}) {
   $('mascot').dataset.mood = mood;
   $('bubble').className = 'bubble ' + (mood === 'good' || mood === 'bad' ? mood : '');
   for (const id of ['factsBtn', 'lineBtn', 'answerBtn']) $(id).hidden = true;
+  $('readBtn').hidden = !speech.supported();
   spoken = null;
   speech.stop();
   aiNote('');
-  const read = text => { if (voice && store.speak) speech.speak(`${title}. ${text}`); };
+  const read = text => { if (voice && store.speak) speech.speak(`${title}. ${text}`, speechProblem); };
   if (!voice || !store.voice) return read(facts);
   if (!coach.ready()) {
     aiNote(aiProblem || 'AI is still loading, so this is the plain version.');
@@ -134,6 +135,14 @@ function say(title, sentences, { mood = 'idle', voice = false } = {}) {
   });
 }
 let aiProblem = '';
+function speechProblem(text) {
+  aiNote(text);
+  $('speechNote').textContent = text;
+  $('speechNote').hidden = false;
+}
+// Reads whatever is in the bubble right now.
+$('readBtn').onclick = () => speech.speak(
+  [$('title').textContent, $('say').textContent, $('after').hidden ? '' : $('after').textContent].join('. '), speechProblem);
 function aiNote(text) { $('aiNote').textContent = text; $('aiNote').hidden = !text; }
 $('factsBtn').onclick = () => {
   spoken.showing = spoken.showing === 'text' ? 'facts' : 'text';
@@ -446,7 +455,8 @@ $('settingsBtn').onclick = () => {
 $('sound').onchange = e => { store.sound = e.target.checked; save(); };
 $('speak').onchange = e => {
   store.speak = e.target.checked; save();
-  if (store.speak) speech.speak('I will read my explanations out loud.');
+  $('speechNote').hidden = true;
+  if (store.speak) speech.speak('I will read my explanations out loud.', speechProblem);
   else speech.stop();
 };
 
