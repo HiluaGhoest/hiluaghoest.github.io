@@ -31,5 +31,6 @@ not in the facts. That check cannot catch every wrong sentence, so "Show plain f
 `node test/coach.test.mjs`.
 
 ## Licences
-Stockfish is GPLv3: if you publish the app, keep its licence file and keep your source available.
+MIT applies to my code. 
+Files in mate/vendor/ keep their own licences. Stockfish is GPLv3, source: https://github.com/nmrugg/stockfish.js
 Pieces: Cburnett, CC BY-SA 3.0. chess.js: BSD. WebLLM: Apache 2.0. Nunito: OFL. Puzzles: Lichess, CC0.
