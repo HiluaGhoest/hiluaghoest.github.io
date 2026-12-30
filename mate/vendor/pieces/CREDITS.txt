@@ -1,0 +1,10 @@
+From https://github.com/lichess-org/lila/tree/master/public/piece (see its COPYING.md)
+cburnett   Colin M.L. Burnett          GPLv2+
+merida     Armando Hernandez Marroquin GPLv2+
+chessnut   Alexis Luengas              Apache 2.0
+fantasy, celtic, spatial  Maurizio Monge  MIT
+rhosgfx    RhosGFX                     CC0 1.0
+papercut   Nikolay Anzarov             CC BY 4.0
+pixel      therealqtpi                 AGPLv3+
+staunty, maestro  sadsnake1            CC BY-NC-SA 4.0 (non-commercial)
+california Jerry S.                    CC BY-NC-SA 4.0 (non-commercial)

@@ -5,6 +5,10 @@
   --good:#1f9d57;--good-bg:#ddf6e6;--bad:#d84232;--bad-bg:#ffe5e1;--gold:#ffad1f;--sq-l:#e9e8f8;--sq-d:#8f88c9;
   --board:min(100vw - 24px,480px,100dvh - 330px)}
 *{box-sizing:border-box;margin:0;-webkit-tap-highlight-color:transparent}
+html{background:var(--bg);color-scheme:light}
+html.modal{background:#757490}
+html[data-theme=dark]{color-scheme:dark}
+html.modal[data-theme=dark]{background:#1e1c3d}
 body{background:var(--bg);color:var(--ink);font:600 16px/1.45 Nunito,system-ui,sans-serif;min-height:100dvh;display:flex;flex-direction:column;align-items:center}
 button{font:inherit;color:inherit;cursor:pointer;border:0;background:none}
 button:focus-visible,input:focus-visible{outline:3px solid var(--violet);outline-offset:2px}
@@ -32,9 +36,7 @@ header{display:flex;align-items:center;gap:10px;padding-top:calc(10px + env(safe
 .sq.check{background-image:radial-gradient(circle,#ff6a5a 30%,transparent 72%)}
 .sq.dot::after{content:"";position:absolute;inset:36%;border-radius:50%;background:rgba(36,33,73,.35)}
 .sq.cap::after{content:"";position:absolute;inset:4%;border-radius:50%;border:4px solid rgba(36,33,73,.35)}
-.sq svg{position:absolute;inset:3%;width:94%;height:94%;pointer-events:none}
-.sq.pop svg{animation:pop .22s ease-out}
-@keyframes pop{from{transform:scale(1.25)}}
+.sq img{position:absolute;inset:3%;width:94%;height:94%;pointer-events:none}
 .coord{position:absolute;font-size:10px;font-weight:800;pointer-events:none;color:var(--sq-d);line-height:1}
 .dark .coord{color:var(--sq-l)}
 .coord.r{left:3px;top:3px}.coord.f{right:3px;bottom:3px}
@@ -46,7 +48,7 @@ header{display:flex;align-items:center;gap:10px;padding-top:calc(10px + env(safe
 #arrows.bad{--a:var(--bad)}
 #promo{position:absolute;inset:0;background:rgba(36,33,73,.55);display:grid;grid-auto-flow:column;place-content:center;gap:8px;border-radius:14px}
 #promo button{width:64px;height:64px;background:var(--card);border-radius:14px;border-bottom:4px solid var(--line)}
-#promo svg{width:100%;height:100%}
+#promo img{width:100%;height:100%}
 .coach{display:flex;gap:8px;align-items:flex-start;margin:18px 0 12px}
 .mascot{width:58px;flex:none}
 .mascot .head{fill:var(--violet)}.mascot .mane{fill:var(--violet-d)}
@@ -77,6 +79,7 @@ dialog{border:0;border-radius:22px;padding:20px;width:min(92vw,420px);color:var(
 dialog::backdrop{background:rgba(36,33,73,.6)}
 dialog h3{font-size:20px;font-weight:900;margin-bottom:12px}
 dialog h4{font-weight:900;margin:18px 0 4px}
+.small a{color:inherit}
 .small{font-size:14px;color:var(--soft);margin-bottom:8px}
 #topicList{display:grid;grid-template-columns:1fr 1fr;gap:10px}
 #topicList .btn{font-size:14px;padding:11px 8px}

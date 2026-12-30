@@ -29,4 +29,4 @@ No LLM is used: every sentence comes from the engine and the code.
 
 ## Licences
 Stockfish is GPLv3: if you publish the app, keep its licence file and keep your source available.
-Pieces: Cburnett, CC BY-SA 3.0; Staunty by sadsnake1, CC BY-NC-SA 4.0 (non-commercial only: remove it before selling the app). chess.js: BSD. Nunito: OFL. Puzzles: Lichess, CC0.
+Pieces: see vendor/pieces/CREDITS.txt (Staunty, Maestro and California are non-commercial: remove them before selling the app). chess.js: BSD. Nunito: OFL. Puzzles: Lichess, CC0.

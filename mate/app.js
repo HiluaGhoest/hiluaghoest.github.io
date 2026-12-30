@@ -7,6 +7,8 @@ X.setChess(Chess);
 const $ = id => document.getElementById(id);
 const engine = new Engine();
 const DAILY = 5;
+const PIECE_SETS = { cburnett: 'Classic', staunty: 'Staunty', merida: 'Merida', chessnut: 'Chessnut', maestro: 'Maestro',
+  california: 'California', fantasy: 'Fantasy', celtic: 'Celtic', spatial: 'Spatial', rhosgfx: 'RhosGFX', papercut: 'Papercut', pixel: 'Pixel' };
 const MODES = [
   ['shuffle', 'Shuffle'], ['mateIn1', 'Mate in 1'], ['mateIn2', 'Mate in 2'], ['mateIn3', 'Mate in 3'],
   ['fork', 'Fork'], ['pin', 'Pin'], ['skewer', 'Skewer'], ['discoveredAttack', 'Discovered attack'],
@@ -15,7 +17,7 @@ const MODES = [
 ];
 
 /* ---------- saved progress ---------- */
-const store = { mode: 'shuffle', streak: 0, solved: 0, rating: 800, day: '', today: 0, sound: true, speak: false, theme: 'system', board: 'lavender', light: '#e9e8f8', dark: '#8f88c9', pieces: 'standard', voiceName: '', rate: 1, seen: [] };
+const store = { mode: 'shuffle', streak: 0, solved: 0, rating: 800, day: '', today: 0, sound: true, speak: false, theme: 'system', board: 'lavender', light: '#e9e8f8', dark: '#8f88c9', pieces: 'cburnett', voiceName: '', rate: 1, pitch: 1, seen: [] };
 try { Object.assign(store, JSON.parse(localStorage.getItem('mate2') || '{}')); } catch {}
 if (!MODES.some(m => m[0] === store.mode)) store.mode = 'shuffle';
 const seen = new Set(store.seen);
@@ -56,7 +58,7 @@ const sfx = {
 };
 
 /* ---------- board ---------- */
-const PIECE = (c, t) => `<svg viewBox="0 0 40 40"><use href="vendor/${store.pieces === 'staunty' ? 'staunty' : 'pieces'}.svg#${c}${t}"/></svg>`;
+const PIECE = (c, t) => `<img src="vendor/pieces/${PIECE_SETS[store.pieces] ? store.pieces : 'cburnett'}/${c}${t.toUpperCase()}.svg" alt="" draggable="false">`;
 function render(pop) {
   const flip = orientation() === 'b', board = game.board();
   const legal = selected ? game.moves({ square: selected, verbose: true }) : [];
@@ -79,7 +81,41 @@ function render(pop) {
       + (dr === 7 ? `<span class="coord f">${'abcdefgh'[c]}</span>` : '') + '</button>';
   }
   $('board').innerHTML = html;
+  animate(board);
   drawArrows();
+}
+// Slides every piece that changed square since the last draw: moves, castling, take-backs.
+let drawn = null, slides = [];
+const still = matchMedia('(prefers-reduced-motion: reduce)');
+const SLIDE = 220;
+function animate(board) {
+  const now = {};
+  board.forEach((row, r) => row.forEach((p, c) => { if (p) now['abcdefgh'[c] + (8 - r)] = p.color + p.type; }));
+  if (drawn && !still.matches) {
+    const left = Object.keys(drawn).filter(s => drawn[s] !== now[s]);
+    const arrived = Object.keys(now).filter(s => drawn[s] !== now[s]);
+    for (const to of arrived) {
+      // same piece first; otherwise a pawn that promoted (or a promotion being undone)
+      let i = left.findIndex(s => drawn[s] === now[to]);
+      if (i < 0) i = left.findIndex(s => drawn[s][0] === now[to][0] && (drawn[s][1] === 'p' || now[to][1] === 'p'));
+      if (i < 0) continue;
+      const [from] = left.splice(i, 1);
+      slides = slides.filter(x => x.to !== to);
+      slides.push({ from, to, start: performance.now() });
+    }
+  }
+  drawn = now;
+  // the board is rebuilt often, so running slides resume where they were
+  slides = slides.filter(x => performance.now() - x.start < SLIDE);
+  for (const x of slides) {
+    const a = $('board').querySelector(`[data-sq="${x.from}"]`), b = $('board').querySelector(`[data-sq="${x.to}"]`);
+    const img = b?.querySelector('img');
+    if (!img) continue;
+    const dx = a.offsetLeft - b.offsetLeft, dy = a.offsetTop - b.offsetTop;
+    b.style.zIndex = 2;
+    img.animate([{ transform: `translate(${dx / img.offsetWidth * 100}%, ${dy / img.offsetHeight * 100}%)` }, { transform: 'none' }],
+      { duration: SLIDE, easing: 'ease-in-out' }).currentTime = performance.now() - x.start;
+  }
 }
 function drawArrows() {
   const flip = orientation() === 'b';
@@ -110,7 +146,7 @@ function say(title, sentences, { mood = 'idle', voice = false } = {}) {
   if (voice && store.speak) read(`${title}. ${facts}`);
 }
 function note(text) { $('note').textContent = text; $('note').hidden = !text; }
-const read = text => speech.speak(text, { voice: store.voiceName, rate: store.rate, onProblem: speechProblem });
+const read = text => speech.speak(text, { voice: store.voiceName, rate: store.rate, pitch: store.pitch, onProblem: speechProblem });
 function speechProblem(text) {
   note(text);
   $('speechNote').textContent = text;
@@ -155,6 +191,7 @@ async function start(raw) {
   line = solution.slice();
   if (id !== scoredId) { scoredId = id; failed = false; solvedOnce = false; }
   step = 0; selected = null; lastMove = null; hintLevel = 0; arrows = []; state = 'busy';
+  drawn = null; slides = [];
   $('promo').hidden = true;
   const side = puzzle.solver === 'w' ? 'White' : 'Black';
   const mate = puzzle.themes.includes('mate') ? Math.ceil(solution.length / 2) : 0;
@@ -369,6 +406,7 @@ const modeName = () => MODES.find(m => m[0] === store.mode)[1];
 $('topicsBtn').onclick = () => {
   $('topicList').innerHTML = MODES.map(([k, n]) => `<button class="btn ghost ${k === store.mode ? 'on' : ''}" data-k="${k}">${n}</button>`).join('');
   $('topics').showModal();
+  paintBars();
 };
 $('topics').onclick = e => {
   const k = e.target.dataset.k;
@@ -382,18 +420,25 @@ const BOARDS = {
   brown: ['Brown', '#f0d9b5', '#b58863'], blue: ['Blue', '#dee3e6', '#788fa8'],
   grey: ['Grey', '#dcdcdc', '#8b8b8b'], custom: ['Custom'],
 };
-const PIECE_SETS = { standard: 'Classic', staunty: 'Staunty' };
 const darkQuery = matchMedia('(prefers-color-scheme: dark)');
 function applyLook() {
   const dark = store.theme === 'dark' || (store.theme === 'system' && darkQuery.matches);
   const root = document.documentElement;
   root.dataset.theme = dark ? 'dark' : 'light';
-  document.querySelector('meta[name=theme-color]').content = dark ? '#16152a' : '#eef0fb';
   const [, light, deep] = BOARDS[store.board] || BOARDS.lavender;
   root.style.setProperty('--sq-l', light || store.light);
   root.style.setProperty('--sq-d', deep || store.dark);
+  paintBars();
+}
+// Status and navigation bars are outside the page, so the dialog backdrop cannot dim them.
+function paintBars() {
+  const root = document.documentElement, dark = root.dataset.theme === 'dark';
+  const open = !!document.querySelector('dialog[open]');
+  root.classList.toggle('modal', open);
+  document.querySelector('meta[name=theme-color]').content = open ? (dark ? '#1e1c3d' : '#757490') : (dark ? '#16152a' : '#eef0fb');
 }
 darkQuery.onchange = applyLook;
+for (const id of ['topics', 'settings']) $(id).addEventListener('close', paintBars);
 function fillSettings() {
   $('theme').value = store.theme;
   $('boardStyle').innerHTML = Object.entries(BOARDS).map(([k, b]) => `<option value="${k}">${b[0]}</option>`).join('');
@@ -413,6 +458,7 @@ function fillVoices() {
   list.forEach(v => $('voice').add(new Option(`${v.name} (${v.lang})`, v.voiceURI)));
   $('voice').value = list.some(v => v.voiceURI === store.voiceName) ? store.voiceName : '';
   $('rate').value = store.rate;
+  $('pitch').value = store.pitch;
 }
 if (speech.supported()) speechSynthesis.addEventListener?.('voiceschanged', fillVoices);
 function setting(id, key, value = e => e.target.value) {
@@ -429,6 +475,7 @@ setting('light', 'light');
 setting('dark', 'dark');
 setting('voice', 'voiceName');
 setting('rate', 'rate', e => +e.target.value);
+setting('pitch', 'pitch', e => +e.target.value);
 $('testVoice').onclick = () => { $('speechNote').hidden = true; read('Knight takes f3, check. This is how I sound.'); };
 
 $('settingsBtn').onclick = () => {
@@ -440,6 +487,7 @@ $('settingsBtn').onclick = () => {
     ? 'Saved on this device. You can use it without internet.'
     : 'Not saved yet. Open the app once over https while online.';
   $('settings').showModal();
+  paintBars();
 };
 $('sound').onchange = e => { store.sound = e.target.checked; save(); };
 $('speak').onchange = e => {
