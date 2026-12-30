@@ -7,7 +7,7 @@ export const speakable = text => text
       mark === '+' ? 'check' : mark === '#' ? 'checkmate' : ''].filter(Boolean).join(' '));
 
 export const supported = () => 'speechSynthesis' in window && 'SpeechSynthesisUtterance' in window;
-const voices = () => speechSynthesis.getVoices().filter(v => /^en/i.test(v.lang));
+export const voices = () => supported() ? speechSynthesis.getVoices().filter(v => /^en/i.test(v.lang)) : [];
 if (supported()) speechSynthesis.getVoices();   // some phones only load the list after the first ask
 
 let current = null, timer = 0, watchdog = 0;    // keeping `current` stops Chrome discarding it mid-sentence
@@ -17,7 +17,7 @@ export function stop() {
   if (supported() && (speechSynthesis.speaking || speechSynthesis.pending)) speechSynthesis.cancel();
 }
 // onProblem(message) is called if nothing comes out, so silence is never unexplained.
-export function speak(text, onProblem = () => {}) {
+export function speak(text, { voice: wanted = '', rate = 1, onProblem = () => {} } = {}) {
   if (!supported()) return onProblem('This browser cannot read text aloud.');
   const busy = speechSynthesis.speaking || speechSynthesis.pending;
   stop();
@@ -25,8 +25,10 @@ export function speak(text, onProblem = () => {}) {
   u.lang = 'en-US';
   // Leave the phone's default voice alone unless it is not an English one.
   const list = voices(), preferred = list.find(v => v.default);
-  const voice = preferred || list.find(v => v.localService) || list[0];
-  if (voice && !preferred) u.voice = voice;
+  const chosen = list.find(v => v.voiceURI === wanted);
+  const voice = chosen || preferred || list.find(v => v.localService) || list[0];
+  if (voice && voice !== preferred) u.voice = voice;
+  u.rate = rate;
   const fail = why => {
     if (current !== u) return;
     clearTimeout(watchdog);

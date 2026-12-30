@@ -1,6 +1,5 @@
 import * as X from './explain.js';
 import { Engine } from './engine.js';
-import * as coach from './coach.js';
 import * as speech from './speech.js';
 
 const Chess = window.Chess;
@@ -16,7 +15,7 @@ const MODES = [
 ];
 
 /* ---------- saved progress ---------- */
-const store = { mode: 'shuffle', streak: 0, solved: 0, rating: 800, day: '', today: 0, sound: true, speak: false, voice: '', seen: [] };
+const store = { mode: 'shuffle', streak: 0, solved: 0, rating: 800, day: '', today: 0, sound: true, speak: false, theme: 'system', board: 'lavender', light: '#e9e8f8', dark: '#8f88c9', pieces: 'standard', voiceName: '', rate: 1, seen: [] };
 try { Object.assign(store, JSON.parse(localStorage.getItem('mate2') || '{}')); } catch {}
 if (!MODES.some(m => m[0] === store.mode)) store.mode = 'shuffle';
 const seen = new Set(store.seen);
@@ -57,7 +56,7 @@ const sfx = {
 };
 
 /* ---------- board ---------- */
-const PIECE = (c, t) => `<svg viewBox="0 0 40 40"><use href="vendor/pieces.svg#${c}${t}"/></svg>`;
+const PIECE = (c, t) => `<svg viewBox="0 0 40 40"><use href="vendor/${store.pieces === 'staunty' ? 'staunty' : 'pieces'}.svg#${c}${t}"/></svg>`;
 function render(pop) {
   const flip = orientation() === 'b', board = game.board();
   const legal = selected ? game.moves({ square: selected, verbose: true }) : [];
@@ -97,58 +96,29 @@ function drawArrows() {
 }
 
 /* ---------- coach ---------- */
-let sayToken = 0, spoken = null;
 function say(title, sentences, { mood = 'idle', voice = false } = {}) {
-  const token = ++sayToken, facts = [].concat(sentences).join(' ');
+  const facts = [].concat(sentences).join(' ');
   $('title').textContent = title;
   $('say').textContent = facts;
   $('after').hidden = true;
   $('mascot').dataset.mood = mood;
   $('bubble').className = 'bubble ' + (mood === 'good' || mood === 'bad' ? mood : '');
-  for (const id of ['factsBtn', 'lineBtn', 'answerBtn']) $(id).hidden = true;
+  for (const id of ['lineBtn', 'answerBtn']) $(id).hidden = true;
   $('readBtn').hidden = !speech.supported();
-  spoken = null;
   speech.stop();
-  aiNote('');
-  const read = text => { if (voice && store.speak) speech.speak(`${title}. ${text}`, speechProblem); };
-  if (!voice || !store.voice) return read(facts);
-  if (!coach.ready()) {
-    aiNote(aiProblem || 'AI is still loading, so this is the plain version.');
-    return read(facts);
-  }
-  aiNote('AI is rewriting this…');
-  coach.reword(facts).then(({ text, reason }) => {
-    if (token !== sayToken) return;
-    if (!text) {
-      aiNote({ rejected: 'The AI version failed the fact check, so this is the plain one.',
-        slow: 'The AI took too long on this phone.', broken: 'The AI stopped working. Restarting it.',
-        loading: 'AI is still loading.' }[reason]);
-      if (reason === 'broken') loadVoice(store.voice);
-      return read(facts);
-    }
-    spoken = { facts, text, showing: 'text' };
-    $('say').textContent = text;
-    $('factsBtn').textContent = 'Show plain facts';
-    $('factsBtn').hidden = false;
-    aiNote('Reworded by AI.');
-    read(text);
-  });
+  note('');
+  if (voice && store.speak) read(`${title}. ${facts}`);
 }
-let aiProblem = '';
+function note(text) { $('note').textContent = text; $('note').hidden = !text; }
+const read = text => speech.speak(text, { voice: store.voiceName, rate: store.rate, onProblem: speechProblem });
 function speechProblem(text) {
-  aiNote(text);
+  note(text);
   $('speechNote').textContent = text;
   $('speechNote').hidden = false;
 }
 // Reads whatever is in the bubble right now.
-$('readBtn').onclick = () => speech.speak(
-  [$('title').textContent, $('say').textContent, $('after').hidden ? '' : $('after').textContent].join('. '), speechProblem);
-function aiNote(text) { $('aiNote').textContent = text; $('aiNote').hidden = !text; }
-$('factsBtn').onclick = () => {
-  spoken.showing = spoken.showing === 'text' ? 'facts' : 'text';
-  $('say').textContent = spoken[spoken.showing];
-  $('factsBtn').textContent = spoken.showing === 'text' ? 'Show plain facts' : 'Show coach voice';
-};
+$('readBtn').onclick = () => read(
+  [$('title').textContent, $('say').textContent, $('after').hidden ? '' : $('after').textContent].join('. '));
 function after(text) { $('after').textContent = text; $('after').hidden = false; }
 
 function setButtons() {
@@ -406,47 +376,66 @@ $('topics').onclick = e => {
   if (k && pack) { store.mode = k; $('topicName').textContent = modeName(); save(); next(); }
 };
 
-async function voiceSettings() {
-  const problem = await coach.support();
-  $('models').innerHTML = Object.entries(coach.MODELS).map(([k, m]) =>
-    `<button class="btn ghost ${store.voice === k ? 'on' : ''}" data-k="${k}" ${problem ? 'disabled' : ''}>${store.voice === k ? 'Using' : 'Use'} ${m.label.toLowerCase()} model<small>${m.note}</small></button>`).join('');
-  $('voiceOff').hidden = !store.voice;
-  if (problem) $('voiceStatus').textContent = problem;
-}
-async function loadVoice(key) {
-  aiProblem = '';
-  $('voiceStatus').textContent = 'Starting the model…';
-  aiNote('AI is loading…');
-  try {
-    await coach.load(key, p => {
-      $('voiceStatus').textContent = p.text;
-      aiNote(`AI is loading… ${Math.round((p.progress || 0) * 100)}%`);
-    });
-    $('voiceStatus').textContent = 'AI rewording is ready.';
-    aiNote('AI is ready.');
-  } catch (e) {
-    console.error(e);
-    aiProblem = 'The AI did not load. Open Settings to retry.';
-    $('voiceStatus').textContent = `The model did not load: ${e.message || e}. Tap the model to retry.`;
-    aiNote(aiProblem);
-  }
-  voiceSettings();
-}
-$('models').onclick = e => {
-  const k = e.target.closest('button')?.dataset.k;
-  if (!k) return;
-  coach.unload();
-  store.voice = k; save();
-  voiceSettings();
-  navigator.storage?.persist?.();
-  loadVoice(k);
+/* ---------- appearance ---------- */
+const BOARDS = {
+  lavender: ['Lavender', '#e9e8f8', '#8f88c9'], green: ['Green', '#ebecd0', '#739552'],
+  brown: ['Brown', '#f0d9b5', '#b58863'], blue: ['Blue', '#dee3e6', '#788fa8'],
+  grey: ['Grey', '#dcdcdc', '#8b8b8b'], custom: ['Custom'],
 };
-$('voiceOff').onclick = () => { coach.unload(); store.voice = ''; aiProblem = ''; aiNote(''); save(); $('voiceStatus').textContent = ''; voiceSettings(); };
+const PIECE_SETS = { standard: 'Classic', staunty: 'Staunty' };
+const darkQuery = matchMedia('(prefers-color-scheme: dark)');
+function applyLook() {
+  const dark = store.theme === 'dark' || (store.theme === 'system' && darkQuery.matches);
+  const root = document.documentElement;
+  root.dataset.theme = dark ? 'dark' : 'light';
+  document.querySelector('meta[name=theme-color]').content = dark ? '#16152a' : '#eef0fb';
+  const [, light, deep] = BOARDS[store.board] || BOARDS.lavender;
+  root.style.setProperty('--sq-l', light || store.light);
+  root.style.setProperty('--sq-d', deep || store.dark);
+}
+darkQuery.onchange = applyLook;
+function fillSettings() {
+  $('theme').value = store.theme;
+  $('boardStyle').innerHTML = Object.entries(BOARDS).map(([k, b]) => `<option value="${k}">${b[0]}</option>`).join('');
+  $('boardStyle').value = store.board;
+  $('pieceSet').innerHTML = Object.entries(PIECE_SETS).map(([k, n]) => `<option value="${k}">${n}</option>`).join('');
+  $('pieceSet').value = store.pieces;
+  $('custom').hidden = store.board !== 'custom';
+  $('light').value = store.light;
+  $('dark').value = store.dark;
+  $('preview').innerHTML = [['b', 'n'], ['w', 'q'], ['b', 'k'], ['w', 'n']]
+    .map(([c, t], i) => `<span class="sq ${i % 2 ? 'dark' : ''}">${PIECE(c, t)}</span>`).join('');
+  fillVoices();
+}
+function fillVoices() {
+  const list = speech.voices();
+  $('voice').innerHTML = '<option value="">Phone default</option>';
+  list.forEach(v => $('voice').add(new Option(`${v.name} (${v.lang})`, v.voiceURI)));
+  $('voice').value = list.some(v => v.voiceURI === store.voiceName) ? store.voiceName : '';
+  $('rate').value = store.rate;
+}
+if (speech.supported()) speechSynthesis.addEventListener?.('voiceschanged', fillVoices);
+function setting(id, key, value = e => e.target.value) {
+  $(id).onchange = e => {
+    store[key] = value(e); save();
+    applyLook(); fillSettings();
+    if (puzzle) render();
+  };
+}
+setting('theme', 'theme');
+setting('boardStyle', 'board');
+setting('pieceSet', 'pieces');
+setting('light', 'light');
+setting('dark', 'dark');
+setting('voice', 'voiceName');
+setting('rate', 'rate', e => +e.target.value);
+$('testVoice').onclick = () => { $('speechNote').hidden = true; read('Knight takes f3, check. This is how I sound.'); };
+
 $('settingsBtn').onclick = () => {
   $('sound').checked = store.sound;
   $('speak').checked = store.speak;
   $('speak').disabled = !speech.supported();
-  voiceSettings();
+  fillSettings();
   $('offline').textContent = navigator.serviceWorker?.controller
     ? 'Saved on this device. You can use it without internet.'
     : 'Not saved yet. Open the app once over https while online.';
@@ -456,12 +445,15 @@ $('sound').onchange = e => { store.sound = e.target.checked; save(); };
 $('speak').onchange = e => {
   store.speak = e.target.checked; save();
   $('speechNote').hidden = true;
-  if (store.speak) speech.speak('I will read my explanations out loud.', speechProblem);
+  if (store.speak) read('I will read my explanations out loud.');
   else speech.stop();
 };
 
 /* ---------- boot ---------- */
 async function boot() {
+  applyLook();
+  // The AI model was removed: give back the space it took.
+  window.caches?.keys().then(keys => keys.filter(k => k.startsWith('webllm')).forEach(k => caches.delete(k)));
   $('topicName').textContent = modeName();
   stats(); setButtons();
   if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(console.warn);
@@ -475,6 +467,5 @@ async function boot() {
   }
   next();
   engine.start().catch(console.error);
-  if (store.voice) coach.support().then(p => p || loadVoice(store.voice));
 }
 boot();
