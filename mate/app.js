@@ -455,8 +455,8 @@ function fillSettings() {
 function fillVoices() {
   const list = speech.voices();
   $('voice').innerHTML = '<option value="">Phone default</option>';
-  list.forEach(v => $('voice').add(new Option(`${v.name} (${v.lang})`, v.voiceURI)));
-  $('voice').value = list.some(v => v.voiceURI === store.voiceName) ? store.voiceName : '';
+  list.forEach(v => $('voice').add(new Option(`${v.name} (${v.lang})`, speech.keyOf(v))));
+  $('voice').value = list.some(v => speech.keyOf(v) === store.voiceName) ? store.voiceName : '';
   $('rate').value = store.rate;
   $('pitch').value = store.pitch;
 }
@@ -476,7 +476,15 @@ setting('dark', 'dark');
 setting('voice', 'voiceName');
 setting('rate', 'rate', e => +e.target.value);
 setting('pitch', 'pitch', e => +e.target.value);
-$('testVoice').onclick = () => { $('speechNote').hidden = true; read('Knight takes f3, check. This is how I sound.'); };
+function testVoice() {
+  const picked = $('voice').selectedOptions[0].textContent;
+  $('speechNote').textContent = `Playing: ${picked}`;
+  $('speechNote').hidden = false;
+  read('Knight takes f3, check. This is how I sound.');
+}
+$('testVoice').onclick = testVoice;
+// play a sample as soon as a voice is picked
+$('voice').addEventListener('change', testVoice);
 
 $('settingsBtn').onclick = () => {
   $('sound').checked = store.sound;

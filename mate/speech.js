@@ -8,6 +8,7 @@ export const speakable = text => text
 
 export const supported = () => 'speechSynthesis' in window && 'SpeechSynthesisUtterance' in window;
 export const voices = () => supported() ? speechSynthesis.getVoices().filter(v => /^en/i.test(v.lang)) : [];
+export const keyOf = v => [v.voiceURI, v.name, v.lang].join('|');
 if (supported()) speechSynthesis.getVoices();   // some phones only load the list after the first ask
 
 let current = null, timer = 0, watchdog = 0;    // keeping `current` stops Chrome discarding it mid-sentence
@@ -25,9 +26,9 @@ export function speak(text, { voice: wanted = '', rate = 1, pitch = 1, onProblem
   u.lang = 'en-US';
   // Leave the phone's default voice alone unless it is not an English one.
   const list = voices(), preferred = list.find(v => v.default);
-  const chosen = list.find(v => v.voiceURI === wanted);
+  const chosen = list.find(v => keyOf(v) === wanted);
   const voice = chosen || preferred || list.find(v => v.localService) || list[0];
-  if (voice && voice !== preferred) u.voice = voice;
+  if (voice && (chosen || voice !== preferred)) u.voice = voice;
   // Android ignores `voice` and goes by the language tag, so set that to match.
   if (chosen) u.lang = chosen.lang.replace('_', '-');
   u.rate = rate;

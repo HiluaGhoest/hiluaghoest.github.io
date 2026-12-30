@@ -1,5 +1,5 @@
 // Bump VERSION whenever any file changes.
-const VERSION = 'knightwise-v2';
+const VERSION = 'knightwise-v3';
 const ASSETS = ['./', 'index.html', 'app.css', 'app.js', 'explain.js', 'engine.js', 'speech.js',
   'manifest.webmanifest', 'icon.svg', 'icon-192.png', 'icon-512.png', 'puzzles.json',
   'vendor/chess.js',
