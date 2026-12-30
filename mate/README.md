@@ -20,12 +20,13 @@ On a computer: `python3 -m http.server 8000`, then open http://localhost:8000. O
 | explain.js | Computes the facts: mate, fork, pin, skewer, discovered attack, material lost |
 | engine.js | Stockfish (lite, single thread) finds the reply to a wrong move |
 | speech.js | Reads explanations aloud with the phone's offline voices |
-| app.js | Screen, moves, progress |
+| app.js | Screens, board, moves, settings |
+| progress.js | Rating, streaks, speed bonus, mistake schedule, per-theme record |
 
 No LLM is used: every sentence comes from the engine and the code.
 
 ## Tests
-`node test/explain.test.mjs` (every solution move, a few minutes; `STEP=40` for a quick run).
+`node test/progress.test.mjs` and `node test/explain.test.mjs` (every solution move, a few minutes; `STEP=40` for a quick run).
 
 ## Licences
 Stockfish is GPLv3: if you publish the app, keep its licence file and keep your source available.

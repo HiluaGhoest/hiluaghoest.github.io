@@ -18,7 +18,7 @@ export function stop() {
   if (supported() && (speechSynthesis.speaking || speechSynthesis.pending)) speechSynthesis.cancel();
 }
 // onProblem(message) is called if nothing comes out, so silence is never unexplained.
-export function speak(text, { voice: wanted = '', rate = 1, pitch = 1, onProblem = () => {} } = {}) {
+export function speak(text, { voice: wanted = '', rate = 1, onProblem = () => {} } = {}) {
   if (!supported()) return onProblem('This browser cannot read text aloud.');
   const busy = speechSynthesis.speaking || speechSynthesis.pending;
   stop();
@@ -32,7 +32,6 @@ export function speak(text, { voice: wanted = '', rate = 1, pitch = 1, onProblem
   // Android ignores `voice` and goes by the language tag, so set that to match.
   if (chosen) u.lang = chosen.lang.replace('_', '-');
   u.rate = rate;
-  u.pitch = pitch;
   const fail = why => {
     if (current !== u) return;
     clearTimeout(watchdog);

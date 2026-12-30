@@ -1,0 +1,93 @@
+// Saved progress and the rules around it. No DOM here, so it can be tested in node.
+export const DEFAULTS = {
+  mode: 'shuffle', streak: 0, solved: 0, rating: 800, realRating: '', goal: 5, xp: 0,
+  day: '', today: 0, dayStreak: 0, bestDayStreak: 0, lastDay: '',
+  autoNext: false, sound: true, volume: 0.7, speak: false, voiceName: '', rate: 1,
+  theme: 'system', board: 'lavender', light: '#e9e8f8', dark: '#8f88c9', texture: 'none', pieces: 'cburnett',
+  seen: [], mistakes: {}, stats: {},
+};
+export const dayOf = (date = new Date()) => date.toLocaleDateString('en-CA');
+export function addDays(day, n) {
+  const [y, m, d] = day.split('-').map(Number);
+  return dayOf(new Date(y, m - 1, d + n));
+}
+
+export function load(json) {
+  let saved = {};
+  try { saved = JSON.parse(json || '{}') || {}; } catch {}
+  return { ...structuredClone(DEFAULTS), ...saved };
+}
+export function rollDay(s, today = dayOf()) {
+  if (s.day !== today) { s.day = today; s.today = 0; }
+  if (s.lastDay && s.lastDay < addDays(today, -1)) s.dayStreak = 0;
+}
+export function countSolve(s, today = dayOf()) {
+  rollDay(s, today);
+  s.solved++; s.today++;
+  if (s.lastDay !== today) {
+    s.dayStreak = s.lastDay === addDays(today, -1) ? s.dayStreak + 1 : 1;
+    s.lastDay = today;
+  }
+  s.bestDayStreak = Math.max(s.bestDayStreak, s.dayStreak);
+}
+
+/* ---------- speed bonus ---------- */
+const STEPS = [[5, 1.5], [10, 1.25], [30, 1.175], [60, 1.1]];
+export function multiplier(seconds, moves) {
+  const step = STEPS.find(([limit]) => seconds <= limit * moves);
+  return step ? step[1] : 1;
+}
+export function rate(s, puzzleRating, won, bonus = 1) {
+  const expected = 1 / (1 + 10 ** ((puzzleRating - s.rating) / 400));
+  const change = 32 * ((won ? 1 : 0) - expected) * (won ? bonus : 1);
+  const before = s.rating;
+  s.rating = Math.round(Math.max(400, Math.min(2800, s.rating + change)));
+  return s.rating - before;
+}
+export const level = xp => {
+  let n = 1, need = 100, left = xp;
+  while (left >= need) { left -= need; n++; need += 50; }
+  return { level: n, into: left, need };
+};
+
+/* ---------- mistakes come back ---------- */
+const GAPS = [1, 3, 7];   // days until the next visit after each clean solve
+export function addMistake(s, raw, today = dayOf()) {
+  s.mistakes[raw[0]] = { raw, stage: 0, due: addDays(today, 1) };
+}
+export function passMistake(s, id, today = dayOf()) {
+  const m = s.mistakes[id];
+  if (!m) return null;
+  if (m.stage >= GAPS.length - 1) { delete s.mistakes[id]; return 'learned'; }
+  m.stage++;
+  m.due = addDays(today, GAPS[m.stage]);
+  return m.due;
+}
+export const due = (s, today = dayOf()) =>
+  Object.values(s.mistakes).filter(m => m.due <= today).sort((a, b) => a.due.localeCompare(b.due));
+
+/* ---------- per-theme record ---------- */
+export const THEMES = {
+  mateIn1: 'Mate in 1', mateIn2: 'Mate in 2', mateIn3: 'Mate in 3', fork: 'Fork', pin: 'Pin', skewer: 'Skewer',
+  discoveredAttack: 'Discovered attack', hangingPiece: 'Hanging piece', deflection: 'Deflection',
+  attraction: 'Attraction', sacrifice: 'Sacrifice', quietMove: 'Quiet move', endgame: 'Endgame',
+};
+export const MISTAKES = {
+  material: 'Losing material', mated: 'Allowing checkmate', missedMate: 'Missing the forced mate',
+  slow: 'Too slow, giving them time', stalemate: 'Stalemate', gaveUp: 'Asking for the answer',
+};
+// First outcome of a puzzle: kind is null for a clean solve.
+export function record(s, themes, kind) {
+  for (const t of themes) {
+    if (!THEMES[t]) continue;
+    const x = (s.stats[t] ||= { right: 0, wrong: 0, kinds: {} });
+    if (kind) { x.wrong++; x.kinds[kind] = (x.kinds[kind] || 0) + 1; } else x.right++;
+  }
+}
+export function summary(x) {
+  const tried = x.right + x.wrong, accuracy = tried ? x.right / tried : 0;
+  const mastery = tried < 5 ? 'Just started' : accuracy < 0.5 ? 'Learning' : accuracy < 0.75 ? 'Getting there'
+    : accuracy >= 0.9 && tried >= 15 ? 'Mastered' : 'Strong';
+  const worst = Object.entries(x.kinds).sort((a, b) => b[1] - a[1])[0];
+  return { tried, accuracy, mastery, common: worst ? MISTAKES[worst[0]] : null };
+}

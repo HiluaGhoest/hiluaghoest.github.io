@@ -131,7 +131,7 @@ function mateFacts(game) {
 }
 
 /* ---------- what a good move does ---------- */
-function motifs(fen, uci) {
+function motifs(fen, uci, spoil = true) {
   const g = new Chess(fen);
   const before = pieces(g);
   const m = g.move(toMove(uci));
@@ -198,7 +198,8 @@ function motifs(fen, uci) {
     parts[1] = me; parts[3] = '-';
     const t = new Chess(parts.join(' '));
     const mate = t.moves({ verbose: true }).find(x => { t.move(x); const c = t.in_checkmate(); t.undo(); return c; });
-    if (mate) {
+    if (mate && !spoil) sentences.push('It creates a serious threat.');
+    else if (mate) {
       sentences.push(`It threatens ${mate.san}, which would be checkmate.`);
       arrows.push([mate.from, mate.to]);
     }
@@ -207,14 +208,16 @@ function motifs(fen, uci) {
 }
 
 // line[0] is the correct move being explained; the rest is how it plays out.
-export function explainCorrect(fen, line) {
-  const { m, game, sentences, arrows } = motifs(fen, line[0]);
+export function explainCorrect(fen, line, { spoil = true } = {}) {
+  const { m, game, sentences, arrows } = motifs(fen, line[0], spoil);
   if (game.in_checkmate()) return { san: m.san, ...mateFacts(game) };
 
   const end = new Chess(fen);
   line.forEach(u => end.move(toMove(u)));
   const rest = sanLine(game.fen(), line.slice(1));
-  if (line.length > 1) {
+  if (line.length > 1 && !spoil) {
+    if (!sentences.length) sentences.push('That is the right idea. Keep going.');
+  } else if (line.length > 1) {
     if (end.in_checkmate()) {
       const n = Math.ceil(line.length / 2);
       sentences.push(`It forces checkmate in ${n}: ${rest.join(', ')}.`);
@@ -265,12 +268,12 @@ function replyWords(fen, uci) {
 export function explainWrong({ fen, uci, reply, best, mateIn }) {
   const g = new Chess(fen), m = g.move(toMove(uci)), me = m.color, them = SIDE(other(me));
   const after = g.fen();
-  const out = (kind, sentences, line = [], arrows) => ({
-    kind, san: m.san, sentences, line,
+  const out = (kind, sentences, line = [], arrows, mistake) => ({
+    kind, mistake, san: m.san, sentences, line,
     arrows: arrows || (line[0] ? [[line[0].slice(0, 2), line[0].slice(2, 4)]] : []),
   });
 
-  if (g.in_stalemate()) return out('blunder', [`Stalemate. ${them} has no legal move but is not in check, so the game is a draw.`]);
+  if (g.in_stalemate()) return out('blunder', [`Stalemate. ${them} has no legal move but is not in check, so the game is a draw.`], [], [], 'stalemate');
   if (g.game_over()) return out('blunder', ['That move ends the game in a draw.']);
 
   const mine = { cp: reply.cp != null ? -reply.cp : null, mate: reply.mate != null ? -reply.mate : null };
@@ -280,7 +283,7 @@ export function explainWrong({ fen, uci, reply, best, mateIn }) {
 
   if (mine.mate != null && mine.mate < 0) {
     const sans = sanLine(after, pv);
-    return out('blunder', [`This lets ${them} force checkmate against you: ${sans.join(', ')}.`], pv);
+    return out('blunder', [`This lets ${them} force checkmate against you: ${sans.join(', ')}.`], pv, undefined, 'mated');
   }
   if (mineIsMate()) {
     const total = 1 + mine.mate;
@@ -302,7 +305,7 @@ export function explainWrong({ fen, uci, reply, best, mateIn }) {
       ? `You end up giving ${aPieces(s.lost)} for only ${aPieces(s.won)}.`
       : `You end up losing ${aPieces(s.lost)}.`);
     if (sans.length > 1) sentences.push(`The line runs ${sans.join(', ')}.`);
-    return out('blunder', sentences, pv.slice(0, 5));
+    return { ...out('blunder', sentences, pv.slice(0, 5), undefined, 'material'), loss: -s.diff };
   }
 
   const sentences = [];
@@ -315,7 +318,7 @@ export function explainWrong({ fen, uci, reply, best, mateIn }) {
     const gap = bestCp == null ? 0 : bestCp - userCp;
     sentences.push(`After that ${verdict(userCp)}. ${gap > 150 ? 'The right move gets you much more.' : 'There is a stronger move.'}`);
   }
-  return out('miss', sentences, pv.slice(0, 3));
+  return out('miss', sentences, pv.slice(0, 3), undefined, mateIn ? 'missedMate' : 'slow');
 }
 
 /* ---------- hints ---------- */
@@ -337,3 +340,20 @@ export function ideaFor(themes) {
   const key = Object.keys(IDEAS).find(k => themes.includes(k));
   return key ? { name: IDEAS[key][0], tip: IDEAS[key][1] } : { name: 'tactics', tip: 'Start with checks, captures and threats.' };
 }
+
+/* ---------- move labels ---------- */
+export const BADGES = {
+  brilliant: ['!!', 'Brilliant'], great: ['!', 'Great move'], best: ['★', 'Best move'], good: ['✓', 'Good'],
+  miss: ['✕', 'Miss'], mistake: ['?', 'Mistake'], blunder: ['??', 'Blunder'],
+};
+// line[0] is a correct move. Brilliant: it offers material. Great: quiet and hard to see.
+export function judge(fen, line) {
+  const g = new Chess(fen), m = g.move(toMove(line[0]));
+  if (g.in_checkmate()) return 'best';
+  const takes = g.moves({ verbose: true }).some(x => x.to === m.to && x.captured);
+  if (takes && m.piece !== 'p' && m.piece !== 'k' && VAL[m.piece] - (VAL[m.captured] || 0) >= 2) return 'brilliant';
+  if (!m.captured && !m.promotion && !g.in_check()) return 'great';
+  return 'best';
+}
+export const judgeWrong = v => v.kind === 'good' ? 'good' : v.kind === 'miss' ? 'miss'
+  : v.mistake === 'material' && v.loss < 3 ? 'mistake' : 'blunder';
