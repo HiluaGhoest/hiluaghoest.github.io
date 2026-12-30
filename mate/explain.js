@@ -94,7 +94,11 @@ export function swing(fen, ucis, color, maxPlies = 8) {
 }
 
 const list = a => (a.length < 2 ? a.join('') : a.slice(0, -1).join(', ') + ' and ' + a[a.length - 1]);
-const aPieces = types => list(types.sort((a, b) => VAL[b] - VAL[a]).map(t => 'a ' + NAME[t]));
+const aPieces = types => {
+  const count = {};
+  types.sort((a, b) => VAL[b] - VAL[a]).forEach(t => (count[t] = (count[t] || 0) + 1));
+  return list(Object.entries(count).map(([t, n]) => (n === 1 ? 'a ' : ['two', 'three', 'four', 'five', 'six', 'seven', 'eight'][n - 2] + ' ') + NAME[t] + (n > 1 ? 's' : '')));
+};
 
 /* ---------- checkmate ---------- */
 function mateFacts(game) {

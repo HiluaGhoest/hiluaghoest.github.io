@@ -1,6 +1,7 @@
 import * as X from './explain.js';
 import { Engine } from './engine.js';
 import * as coach from './coach.js';
+import * as speech from './speech.js';
 
 const Chess = window.Chess;
 X.setChess(Chess);
@@ -15,7 +16,7 @@ const MODES = [
 ];
 
 /* ---------- saved progress ---------- */
-const store = { mode: 'shuffle', streak: 0, solved: 0, rating: 800, day: '', today: 0, sound: true, voice: '', seen: [] };
+const store = { mode: 'shuffle', streak: 0, solved: 0, rating: 800, day: '', today: 0, sound: true, speak: false, voice: '', seen: [] };
 try { Object.assign(store, JSON.parse(localStorage.getItem('mate2') || '{}')); } catch {}
 if (!MODES.some(m => m[0] === store.mode)) store.mode = 'shuffle';
 const seen = new Set(store.seen);
@@ -105,15 +106,44 @@ function say(title, sentences, { mood = 'idle', voice = false } = {}) {
   $('mascot').dataset.mood = mood;
   $('bubble').className = 'bubble ' + (mood === 'good' || mood === 'bad' ? mood : '');
   for (const id of ['factsBtn', 'lineBtn', 'answerBtn']) $(id).hidden = true;
+  $('readBtn').hidden = !speech.supported();
   spoken = null;
-  if (voice && coach.ready()) coach.reword(facts).then(text => {
-    if (!text || token !== sayToken) return;
+  speech.stop();
+  aiNote('');
+  const read = text => { if (voice && store.speak) speech.speak(`${title}. ${text}`, speechProblem); };
+  if (!voice || !store.voice) return read(facts);
+  if (!coach.ready()) {
+    aiNote(aiProblem || 'AI is still loading, so this is the plain version.');
+    return read(facts);
+  }
+  aiNote('AI is rewriting this…');
+  coach.reword(facts).then(({ text, reason }) => {
+    if (token !== sayToken) return;
+    if (!text) {
+      aiNote({ rejected: 'The AI version failed the fact check, so this is the plain one.',
+        slow: 'The AI took too long on this phone.', broken: 'The AI stopped working. Restarting it.',
+        loading: 'AI is still loading.' }[reason]);
+      if (reason === 'broken') loadVoice(store.voice);
+      return read(facts);
+    }
     spoken = { facts, text, showing: 'text' };
     $('say').textContent = text;
     $('factsBtn').textContent = 'Show plain facts';
     $('factsBtn').hidden = false;
+    aiNote('Reworded by AI.');
+    read(text);
   });
 }
+let aiProblem = '';
+function speechProblem(text) {
+  aiNote(text);
+  $('speechNote').textContent = text;
+  $('speechNote').hidden = false;
+}
+// Reads whatever is in the bubble right now.
+$('readBtn').onclick = () => speech.speak(
+  [$('title').textContent, $('say').textContent, $('after').hidden ? '' : $('after').textContent].join('. '), speechProblem);
+function aiNote(text) { $('aiNote').textContent = text; $('aiNote').hidden = !text; }
 $('factsBtn').onclick = () => {
   spoken.showing = spoken.showing === 'text' ? 'facts' : 'text';
   $('say').textContent = spoken[spoken.showing];
@@ -384,14 +414,21 @@ async function voiceSettings() {
   if (problem) $('voiceStatus').textContent = problem;
 }
 async function loadVoice(key) {
+  aiProblem = '';
   $('voiceStatus').textContent = 'Starting the model…';
+  aiNote('AI is loading…');
   try {
-    await coach.load(key, p => { $('voiceStatus').textContent = p.text; });
-    $('voiceStatus').textContent = 'AI voice is ready.';
+    await coach.load(key, p => {
+      $('voiceStatus').textContent = p.text;
+      aiNote(`AI is loading… ${Math.round((p.progress || 0) * 100)}%`);
+    });
+    $('voiceStatus').textContent = 'AI rewording is ready.';
+    aiNote('AI is ready.');
   } catch (e) {
     console.error(e);
-    store.voice = ''; save();
-    $('voiceStatus').textContent = 'The model did not load. Check your connection and free space, then try again.';
+    aiProblem = 'The AI did not load. Open Settings to retry.';
+    $('voiceStatus').textContent = `The model did not load: ${e.message || e}. Tap the model to retry.`;
+    aiNote(aiProblem);
   }
   voiceSettings();
 }
@@ -404,9 +441,11 @@ $('models').onclick = e => {
   navigator.storage?.persist?.();
   loadVoice(k);
 };
-$('voiceOff').onclick = () => { coach.unload(); store.voice = ''; save(); $('voiceStatus').textContent = ''; voiceSettings(); };
+$('voiceOff').onclick = () => { coach.unload(); store.voice = ''; aiProblem = ''; aiNote(''); save(); $('voiceStatus').textContent = ''; voiceSettings(); };
 $('settingsBtn').onclick = () => {
   $('sound').checked = store.sound;
+  $('speak').checked = store.speak;
+  $('speak').disabled = !speech.supported();
   voiceSettings();
   $('offline').textContent = navigator.serviceWorker?.controller
     ? 'Saved on this device. You can use it without internet.'
@@ -414,6 +453,12 @@ $('settingsBtn').onclick = () => {
   $('settings').showModal();
 };
 $('sound').onchange = e => { store.sound = e.target.checked; save(); };
+$('speak').onchange = e => {
+  store.speak = e.target.checked; save();
+  $('speechNote').hidden = true;
+  if (store.speak) speech.speak('I will read my explanations out loud.', speechProblem);
+  else speech.stop();
+};
 
 /* ---------- boot ---------- */
 async function boot() {

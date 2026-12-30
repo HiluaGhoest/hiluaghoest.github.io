@@ -45,7 +45,9 @@
       <h2 id="title">Hi!</h2>
       <p id="say">Getting your puzzles ready.</p>
       <p id="after" hidden></p>
+      <p id="aiNote" class="small" role="status" hidden></p>
       <div class="links">
+        <button id="readBtn" hidden>Read aloud</button>
         <button id="factsBtn" hidden>Show plain facts</button>
         <button id="lineBtn" hidden>Show me on the board</button>
         <button id="answerBtn" hidden>Show the answer</button>
@@ -65,11 +67,13 @@
 <dialog id="settings">
   <h3>Settings</h3>
   <label class="row"><span>Sound</span><input type="checkbox" id="sound"></label>
-  <h4>AI coach voice (experimental)</h4>
+  <label class="row"><span>Read explanations aloud</span><input type="checkbox" id="speak"></label>
+  <p class="small" id="speechNote" role="status" hidden></p>
+  <h4>AI rewording (experimental)</h4>
   <p class="small">A small model on your phone rewords the coach’s explanations. It needs one download on Wi-Fi, then works offline. The app explains everything without it.</p>
   <div id="models"></div>
   <p class="small" id="voiceStatus" role="status"></p>
-  <button id="voiceOff" class="btn ghost" hidden>Turn the AI voice off</button>
+  <button id="voiceOff" class="btn ghost" hidden>Turn AI rewording off</button>
   <h4>Offline</h4>
   <p class="small" id="offline">Checking…</p>
   <p class="small">Puzzles from Lichess (CC0). Engine: Stockfish (GPLv3). Pieces by Cburnett (CC BY-SA 3.0).</p>

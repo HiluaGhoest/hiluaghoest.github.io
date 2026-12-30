@@ -64,6 +64,7 @@ header{display:flex;align-items:center;gap:10px;padding-top:calc(10px + env(safe
 .bubble h2{font-size:17px;font-weight:900}
 .bubble.good h2{color:#14703d}.bubble.bad h2{color:#a82a1d}
 #after{margin-top:6px;font-weight:800}
+#aiNote{margin:8px 0 0;font-size:13px}
 .links{display:flex;flex-wrap:wrap;gap:4px 16px}
 .links button{margin-top:8px;font-weight:900;font-size:14px;color:var(--violet-d);text-decoration:underline;text-underline-offset:3px}
 footer{margin-top:auto;display:flex;gap:10px;padding-bottom:calc(14px + env(safe-area-inset-bottom));position:sticky;bottom:0;background:var(--bg);padding-top:8px}
@@ -80,7 +81,7 @@ dialog h4{font-weight:900;margin:18px 0 4px}
 #topicList{display:grid;grid-template-columns:1fr 1fr;gap:10px}
 #topicList .btn{font-size:14px;padding:11px 8px}
 #topicList .on{background:var(--violet);color:#fff;border-color:var(--violet-d)}
-.row{display:flex;justify-content:space-between;align-items:center}
+.row{display:flex;justify-content:space-between;align-items:center;padding:4px 0}
 .row input{width:22px;height:22px;accent-color:var(--violet)}
 #models{display:grid;gap:8px}
 #models .btn{text-align:left}

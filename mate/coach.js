@@ -42,8 +42,11 @@ export function faithful(text, facts) {
   return (text.toLowerCase().match(WORDS) || []).every(w => low.includes(w));
 }
 
+// Resolves to {text} on success, otherwise {reason} so the screen can say why.
 export async function reword(facts) {
-  if (!llm) return null;
+  if (!llm) return { reason: 'loading' };
+  let timer;
+  const late = new Promise(res => { timer = setTimeout(() => res({ reason: 'slow' }), 30000); });
   const answer = llm.chat.completions.create({
     temperature: 0.3,
     max_tokens: 110,
@@ -51,9 +54,14 @@ export async function reword(facts) {
       { role: 'system', content: 'You are a friendly chess coach. Rewrite the facts in at most two short sentences, speaking to the player as "you". Use only the facts given. Do not add moves, squares, pieces or ideas.' },
       { role: 'user', content: facts },
     ],
-  }).then(r => r.choices[0].message.content.trim());
-  const late = new Promise(res => setTimeout(() => res(null), 12000));
-  const text = await Promise.race([answer, late]).catch(() => null);
-  if (text === null) llm?.interruptGenerate();
-  return text && faithful(text, facts) ? text : null;
+  }).then(r => {
+    const text = r.choices[0].message.content.trim();
+    return faithful(text, facts) ? { text } : { reason: 'rejected' };
+  }).catch(e => { console.error(e); return { reason: 'broken' }; });
+  const result = await Promise.race([answer, late]);
+  clearTimeout(timer);
+  if (result.reason === 'slow') llm?.interruptGenerate();
+  // Phones can drop the GPU while the app is in the background: start over next time.
+  if (result.reason === 'broken') unload();
+  return result;
 }
