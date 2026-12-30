@@ -40,13 +40,13 @@ header{display:flex;align-items:center;gap:10px;padding-top:calc(10px + env(safe
 .coord{position:absolute;font-size:10px;font-weight:800;pointer-events:none;color:var(--sq-d);line-height:1}
 .dark .coord{color:var(--sq-l)}
 .coord.r{left:3px;top:3px}.coord.f{right:3px;bottom:3px}
-#arrows{position:absolute;inset:0;pointer-events:none;width:100%;height:100%}
+#arrows{position:absolute;inset:0;z-index:3;pointer-events:none;width:100%;height:100%}
 #arrows line{stroke:var(--a);stroke-width:.16;stroke-linecap:round;opacity:.85}
 #arrows polygon{fill:var(--a);opacity:.9}
 #arrows{--a:var(--violet)}
 #arrows.good{--a:var(--good)}
 #arrows.bad{--a:var(--bad)}
-#promo{position:absolute;inset:0;background:rgba(36,33,73,.55);display:grid;grid-auto-flow:column;place-content:center;gap:8px;border-radius:14px}
+#promo{position:absolute;inset:0;z-index:4;background:rgba(36,33,73,.55);display:grid;grid-auto-flow:column;place-content:center;gap:8px;border-radius:14px}
 #promo button{width:64px;height:64px;background:var(--card);border-radius:14px;border-bottom:4px solid var(--line)}
 #promo img{width:100%;height:100%}
 .coach{display:flex;gap:8px;align-items:flex-start;margin:18px 0 12px}
