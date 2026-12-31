@@ -75,7 +75,8 @@ Object.assign(SKIN, {
     GLINT(108, 22, .8, '#ffc53d') + GLINT(16, 28, .6, '#ff8a1f') + GLINT(110, 92, .6, '#ff8a1f'), EYE('#ffe36b'), '#ffe36b'),
 });
 export const SKINS = { classic: 'Classic', cute: 'Cute', warlord: 'Warlord', revenant: 'Revenant', engine: 'Engine', onyx: 'Onyx', gilded: 'Gilded', crystal: 'Crystal', cosmic: 'Cosmic', phoenix: 'Phoenix' };
-export const AURAS = { none: 'No aura', crown: 'Crown', embers: 'Embers', storm: 'Storm' };
+export const AURAS = { none: 'No aura', crown: 'Crown', embers: 'Embers', storm: 'Storm', petals: 'Falling petals', frost: 'Frost', fireflies: 'Fireflies',
+  shadow: 'Shadow smoke', halo: 'Halo', cosmic: 'Cosmic orbit', sigil: 'Board sigil', orbit: 'Piece orbit' };
 const STAR = (x, y, r, fill) => `<path transform="translate(${x} ${y}) scale(${r / 10})" d="M0-10L2.6-3 10-3 4 1.8 6.5 9 0 4.6-6.5 9-4 1.8-10-3-2.6-3Z" fill="${fill}"/>`;
 const FLAME = (x, y, k, fill) => `<path transform="translate(${x} ${y}) scale(${k})" d="M0-16C2-8 9-5 9 3A9 9 0 01-9 3C-9-2-6-4-4-6-4-2-2-1-1 0-3-7-2-11 0-16Z" fill="${fill}"/>`;
 const HEART = (x, y, k) => `<path transform="translate(${x} ${y}) scale(${k})" d="M0 8C-14-2-7-12 0-4 7-12 14-2 0 8Z" fill="#ff6f8d"/>`;
@@ -94,12 +95,56 @@ const FX = {
   cosmic: [STAR(104, 22, 9, '#ffc53d') + STAR(16, 30, 6, '#59d9ff') + STAR(106, 76, 5, '#c7baff'), WORD('. . .', 100, 24, '#8a3fb0')],
   phoenix: [FLAME(104, 32, 1.1, '#ff8a1f') + FLAME(16, 40, .8, '#ffc53d') + FLAME(108, 74, .6, '#d8323f'), WORD('fsss', 100, 22, '#9a8f99')],
 };
+// a set of small things, each moving on its own beat
+const ring = (kind, spots, draw) => `<g class="aura aura-${kind}">${spots.map(draw).join('')}</g>`;
 const AURA = {
   none: ['', ''],
   crown: ['', '<path d="M42 16l8 8 9-16 9 16 8-8-3 18H45z" fill="#ffad1f" stroke="#c97c00" stroke-width="2" stroke-linejoin="round"/>'],
   embers: ['<g class="aura aura-embers">' + [[14, 100, .8], [30, 60, .5], [102, 96, .9], [112, 60, .55], [92, 30, .45]].map(([x, y, k]) => FLAME(x, y, k, '#ff8a1f')).join('') + '</g>', ''],
   storm: ['<g class="aura aura-storm">' + BOLT(14, 40, 1.3, '#ffd23f') + BOLT(108, 34, 1, '#9c86ff') + BOLT(108, 90, 1.2, '#ffd23f') + BOLT(12, 92, .8, '#9c86ff') + '</g>', ''],
+  petals: ['', ring('petals', [[14, 24], [104, 16], [110, 70], [20, 78], [96, 104], [30, 40]], ([x, y], i) =>
+    `<path d="M${x} ${y}q7-6 11 0-3 9-11 0z" fill="${['#ff8fb4', '#ffc2d6', '#e96a98'][i % 3]}"/>`)],
+  frost: ['<circle cx="60" cy="68" r="56" fill="#9fd8ff" opacity=".18"/>', ring('frost', [[16, 26], [104, 22], [108, 72], [14, 74], [98, 106], [24, 108], [60, 8]], ([x, y], i) =>
+    `<path transform="translate(${x} ${y}) scale(${i % 2 ? .7 : 1})" d="M0-8V8M-7-4L7 4M-7 4L7-4" stroke="#59b7ff" stroke-width="2.5" stroke-linecap="round"/>`)],
+  fireflies: ['', ring('fireflies', [[14, 46], [106, 34], [20, 96], [102, 92], [34, 14], [112, 62]], ([x, y]) =>
+    `<g><circle cx="${x}" cy="${y}" r="6" fill="#ffe36b" opacity=".35"/><circle cx="${x}" cy="${y}" r="2.6" fill="#ffc21f"/></g>`)],
+  shadow: [ring('shadow', [[22, 104, 14], [98, 100, 16], [12, 76, 10], [108, 68, 11], [34, 112, 12], [84, 112, 13]], ([x, y, r]) =>
+    `<circle cx="${x}" cy="${y}" r="${r}" fill="#2a2350" opacity=".5"/>`), ''],
+  halo: [`<g class="aura aura-rays">${[0, 45, 90, 135, 180, 225, 270, 315].map(a => `<path transform="rotate(${a} 60 64)" d="M57 8L60-2l3 10z" fill="#ffd23f" opacity=".8"/>`).join('')}</g>`,
+    '<ellipse class="aura-ring" cx="60" cy="10" rx="24" ry="6" fill="none" stroke="#ffc53d" stroke-width="4"/>'],
+  cosmic: ['', `<g class="aura aura-orbit">${[[60, 8, '#ffc53d'], [112, 66, '#59d9ff'], [60, 122, '#c7baff'], [8, 66, '#ff8fb4']].map(([x, y, c]) => STAR(x, y, 7, c)).join('')}<circle cx="100" cy="24" r="2.5" fill="#fff"/><circle cx="20" cy="108" r="2.5" fill="#c7baff"/></g>`],
+  sigil: [`<g class="aura aura-sigil"><ellipse cx="60" cy="112" rx="58" ry="15" fill="#6a4cf0" opacity=".28"/><ellipse cx="60" cy="112" rx="56" ry="14" fill="none" stroke="#ffc53d" stroke-width="2.5"/>${[[10, 112], [22, 106], [22, 118], [98, 106], [98, 118], [110, 112], [36, 122], [84, 122]].map(([x, y], i) => `<path d="M${x} ${y - 4}l8 4-8 4-8-4z" fill="${i % 2 ? '#242149' : '#ffc53d'}"/>`).join('')}</g>`, ''],
+  orbit: ['', ring('pieces', [[6, 22], [96, 14], [4, 82], [100, 88]], ([x, y], i) => `<g transform="translate(${x} ${y})" fill="#6a4cf0" stroke="#242149" stroke-width="1.8">${[
+    '<circle cx="9" cy="5" r="4"/><path d="M5 18l2-9h4l2 9z"/>', '<path d="M3 2h3v3h2V2h3v3h2V2h3v6l-2 2v7H5v-7L3 8z"/>',
+    '<path d="M9 1q8 7 3 12l1 5H5l1-5Q1 8 9 1z"/>', '<path d="M4 18l1-6 6-4-6-1 4-6q9 2 7 17z"/>'][i]}</g>`)],
 };
+/* ---------- special-moment reactions ---------- */
+// The choreography is shared; every coach throws its own shape in its own colors.
+const BITS = {
+  classic: ['star', '#ffad1f', '#6a4cf0'], cute: ['heart', '#ff6f8d', '#ffc2d6'], warlord: ['flame', '#ff5a45', '#ffad1f'],
+  revenant: ['wisp', '#9c86ff', '#c7baff'], engine: ['square', '#1f9d57', '#9ff0bd'], onyx: ['gem', '#242149', '#ffad1f'],
+  gilded: ['coin', '#ffc53d', '#b97700'], crystal: ['gem', '#59b7ff', '#a8ecff'], cosmic: ['star', '#c7baff', '#59d9ff'], phoenix: ['flame', '#ff8a1f', '#d8323f'],
+};
+const bit = (shape, c) => ({
+  star: STAR(0, 0, 7, c), heart: HEART(0, 0, .8), flame: FLAME(0, 0, .65, c), wisp: `<path d="M0-9q8 5 2 11t-5 7q-1-7-3-10T0-9z" fill="${c}"/>`,
+  square: `<rect x="-4" y="-4" width="8" height="8" fill="${c}"/>`, gem: `<path d="M0-8l6 8-6 8-6-8z" fill="${c}"/>`,
+  coin: `<circle r="6" fill="${c}" stroke="#8a5a00" stroke-width="1.5"/><path d="M0-3v6" stroke="#8a5a00" stroke-width="1.5"/>`,
+})[shape];
+export function reaction(kind, skin, streak = 0) {
+  const [shape, a, b] = BITS[skin] || BITS.classic;
+  if (kind === 'think') return `<g class="rx">${[[88, 26, 3], [98, 18, 4.5], [110, 8, 6]].map(([x, y, r], i) => `<circle class="rx-dot" style="animation-delay:${i * .25}s" cx="${x}" cy="${y}" r="${r}" fill="${a}"/>`).join('')}</g>`;
+  const many = { great: 10, mate: 18, streak: 12, goal: 16 }[kind];
+  const bits = Array.from({ length: many }, (_, i) => {
+    const turn = i / many * Math.PI * 2, far = 46 + (i % 3) * 9;
+    const [x, y, dx, dy] = kind === 'mate' ? [8 + (i * 37) % 104, -10 - (i % 4) * 9, 0, 118]
+      : kind === 'streak' ? [i % 2 ? 12 + (i % 4) * 4 : 108 - (i % 4) * 4, 118, 0, -100 - (i % 3) * 8]
+        : [60, 60, Math.round(Math.cos(turn) * far), Math.round(Math.sin(turn) * far)];
+    return `<g transform="translate(${x} ${y})"><g class="rx-bit" style="--x:${dx}px;--y:${dy}px;animation-delay:${kind === 'mate' || kind === 'streak' ? (i % 6) * .12 : (i % 2) * .08}s">${bit(shape, i % 2 ? b : a)}</g></g>`;
+  }).join('');
+  const sign = kind === 'mate' ? '<path class="rx-sign" d="M40 14l10 10 10-18 10 18 10-10-4 22H44z" fill="#ffad1f" stroke="#c97c00" stroke-width="2" stroke-linejoin="round"/>'
+    : `<g class="rx-sign">${WORD({ great: '!!', streak: `×${streak}`, goal: 'GOAL!' }[kind], kind === 'goal' ? 60 : 98, 18, kind === 'goal' ? '#1f9d57' : a)}</g>`;
+  return `<g class="rx">${bits}${sign}</g>`;
+}
 let chosen = 'classic', worn = 'none';
 let drawn = 0;
 export const setSkin = key => (chosen = SKIN[key] ? key : 'classic');
@@ -233,7 +278,19 @@ const EMBLEM = {
   giant: '<path d="M32 10l18 40H14z" fill="#fff"/><path d="M25 26l14 14" stroke="#ffc53d" stroke-width="5" stroke-linecap="round"/>',
   collector: '<path d="M14 30h36v19H14z" fill="#fff"/><path d="M14 30c0-18 36-18 36 0z" fill="#ffc53d"/><rect x="28" y="27" width="8" height="10" rx="2" fill="#4a31bd"/>',
 };
+Object.assign(EMBLEM, {
+  rival1: '<path d="M18 16l28 32M46 16L18 48" stroke="#fff" stroke-width="6" stroke-linecap="round"/><path d="M15 40l10 10M49 40L39 50" stroke="#ffc53d" stroke-width="5" stroke-linecap="round"/>',
+  rival4: '<path d="M16 24l9 8 7-15 7 15 9-8-4 20H20z" fill="#fff"/><path d="M19 48h26" stroke="#ffc53d" stroke-width="5" stroke-linecap="round"/>' + [18, 27, 36, 45].map(x => `<circle cx="${x + 1}" cy="55" r="3" fill="#ffc53d"/>`).join(''),
+  gauntlet15: flame + txt('15', 57, 11),
+  daily7: '<rect x="14" y="17" width="36" height="32" rx="5" fill="#fff"/><path d="M14 27h36" stroke="#ffc53d" stroke-width="5"/>' + txt('7', 45, 17).replace('#fff', '#4a31bd'),
+  crowned: '<path d="M14 26l10 9 8-17 8 17 10-9-4 24H18z" fill="#ffc53d"/>' + txt('5', 45, 14).replace('#fff', '#4a31bd'),
+  lessons: '<path d="M32 16l24 10-24 10L8 26z" fill="#fff"/><path d="M19 33v11q13 10 26 0V33l-13 5z" fill="#fff"/><path d="M52 28v16" stroke="#ffc53d" stroke-width="4" stroke-linecap="round"/>',
+  drilled: '<circle cx="32" cy="32" r="18" fill="none" stroke="#fff" stroke-width="5"/><circle cx="32" cy="32" r="8" fill="#ffc53d"/>',
+  lookout: '<path d="M8 32q24-28 48 0-24 28-48 0z" fill="#fff"/><circle cx="32" cy="32" r="9" fill="#ffc53d"/><circle cx="32" cy="32" r="4" fill="#4a31bd"/>',
+  nemesis: '<path d="M32 12l18 7v13c0 11-8 17-18 21-10-4-18-10-18-21V19z" fill="#fff"/><path d="M23 32l7 7 12-14" fill="none" stroke="#ffc53d" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/>',
+});
 export const RARITY = {
+  rival1: 1, rival4: 3, gauntlet15: 2, daily7: 2, crowned: 3, lessons: 2, drilled: 1, lookout: 1, nemesis: 2,
   knightfork: 1, backrank: 1, redeemed: 2, underpromote: 3, slow: 2, giant: 3,
   first: 1, ten: 1, days3: 1, row5: 1, hundred: 2, days7: 2, fast: 2, learned: 2, level5: 2, brilliant: 2,
   fivehundred: 3, days30: 3, row15: 3, great: 3, collector: 3, mate25: 2, days14: 2, quests30: 2, mate100: 3, row25: 3,

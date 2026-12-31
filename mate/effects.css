@@ -68,3 +68,50 @@ i.mtrail.t-arc{box-shadow:0 0 8px 3px #9c86ff}
 [data-board=blaze]::before{content:"";position:absolute;inset:-7px;border-radius:20px;z-index:-1;background:linear-gradient(0deg,#ff3b1f,#ff8a1f 45%,#ffc21f);filter:blur(7px);will-change:opacity,transform;animation:blaze .9s ease-in-out infinite alternate}
 [data-board=blaze]>#board,.mini[data-board=blaze] .grid{outline:3px solid #ff8a1f;box-shadow:0 6px 0 #7a1d10}
 @keyframes blaze{from{opacity:.6;transform:scale(.989)}to{opacity:1;transform:scale(1.011)}}
+
+/* more coach auras */
+.aura-petals > * { animation: drift 2.8s ease-in-out infinite; }
+.aura-frost > * { animation: drift 3.4s ease-in-out infinite; }
+.aura-fireflies > * { animation: wander 2.6s ease-in-out infinite alternate; }
+.aura-shadow > * { animation: smoke 2.4s ease-in-out infinite alternate; transform-box: fill-box; transform-origin: center; }
+.aura-pieces > * { animation: wander 2.2s ease-in-out infinite alternate; }
+.aura-shadow { filter: blur(3px); }
+.aura-rays { animation: turn 14s linear infinite; transform-origin: 60px 64px; }
+.aura-orbit { animation: turn 9s linear infinite; transform-origin: 60px 66px; }
+.aura-ring { animation: wander 1.8s ease-in-out infinite alternate; }
+.aura-sigil { animation: glowpulse 1.8s ease-in-out infinite alternate; }
+.aura > *:nth-child(2n) { animation-delay: -.9s; }
+.aura > *:nth-child(3n) { animation-delay: -1.7s; }
+@keyframes drift { 0% { translate: 0 -8px; opacity: 0; } 30%, 70% { opacity: 1; } 100% { translate: 5px 14px; opacity: 0; } }
+@keyframes wander { to { translate: 3px -7px; } }
+@keyframes smoke { to { translate: 0 -10px; scale: 1.25; opacity: .5; } }
+@keyframes turn { to { rotate: 360deg; } }
+@keyframes glowpulse { from { opacity: .55; } to { opacity: 1; } }
+
+/* special-moment reactions */
+.mascot .rx { pointer-events: none; }
+.rx-bit { opacity: 0; animation: rxfly 1.2s cubic-bezier(.2, .7, .4, 1) forwards; }
+.mascot[data-react=streak] .rx-bit { animation-iteration-count: 2; }
+.mascot[data-react=mate] .rx-bit { animation: rxfall 1.6s ease-in 2 forwards; }
+.rx-sign { animation: rxsign 1.8s cubic-bezier(.2, 1.6, .4, 1) forwards; transform-box: fill-box; transform-origin: center; }
+.rx-dot { animation: rxdot 1.5s ease-in-out infinite both; }
+.mascot[data-skin][data-react=great] .m-body { animation: rxpop .7s ease-out; transform-origin: 60px 110px; }
+.mascot[data-skin][data-react=mate] .m-body { animation: rxleap 1.3s ease-in-out; transform-origin: 60px 70px; }
+.mascot[data-skin][data-react=streak] .m-body { animation: hop .45s ease-out 3; }
+.mascot[data-skin][data-react=goal] .m-body { animation: dance .7s ease-in-out 3; transform-origin: 60px 110px; }
+.mascot[data-skin][data-react=think] .m-body { animation: ponder 3.2s ease-in-out infinite; transform-origin: 60px 110px; }
+@keyframes rxfly { 0% { opacity: 1; scale: .3; } 70% { opacity: 1; } 100% { translate: var(--x) var(--y); opacity: 0; } }
+@keyframes rxfall { 0% { opacity: 0; } 15%, 80% { opacity: 1; } 100% { translate: 0 var(--y); rotate: 90deg; opacity: 0; } }
+@keyframes rxsign { 0% { opacity: 0; scale: .2; } 20%, 80% { opacity: 1; scale: 1; } 100% { opacity: 0; } }
+@keyframes rxdot { 0%, 100% { opacity: .2; } 45% { opacity: 1; } }
+@keyframes rxpop { 35% { scale: 1.2; } 60% { scale: .95; } }
+@keyframes rxleap { 30% { translate: 0 -16px; } 60% { translate: 0 -16px; rotate: 360deg; } 100% { rotate: 360deg; } }
+@keyframes ponder { 25% { rotate: -5deg; } 75% { rotate: 5deg; } }
+@media (prefers-reduced-motion: reduce) { .aura, .aura *, .mascot[data-react] .m-body, .rx * { animation: none !important; } .rx-bit { display: none; } }
+
+/* reward news, under the coach */
+#rewards { display: flex; flex-wrap: wrap; justify-content: center; gap: 6px; margin: 6px 8px 0; }
+#rewards[hidden] { display: none; }
+#rewards span { font-size: .78rem; font-weight: 900; padding: 3px 10px; border-radius: 99px; border: 2px solid var(--line); background: var(--card); animation: arrive .3s ease both; }
+#rewards span.xp { background: var(--gold); border-color: var(--gold-d); color: #3a2500; }
+#rewards span.big { border-color: var(--gold); }

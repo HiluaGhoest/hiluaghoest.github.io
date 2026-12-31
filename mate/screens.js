@@ -325,6 +325,7 @@ function openChest(items) {
 /* ---------- trophy room ---------- */
 const GROUPS = [['Solving', ['first', 'ten', 'hundred', 'fivehundred']], ['Streaks', ['days3', 'days7', 'days14', 'days30', 'row5', 'row15', 'row25']],
   ['Skill', ['brilliant', 'great', 'knightfork', 'backrank', 'fast', 'learned', 'redeemed', 'mate25', 'mate100']], ['Journey', ['level5', 'quests30', 'collector']],
+  ['Challenges', ['rival1', 'rival4', 'gauntlet15', 'daily7']], ['Training', ['crowned', 'lessons', 'drilled', 'lookout', 'nemesis']],
   ['Hidden', ['underpromote', 'slow', 'giant']]];
 let youTab = 'trophies';
 export const openYou = tab => (youTab = tab);

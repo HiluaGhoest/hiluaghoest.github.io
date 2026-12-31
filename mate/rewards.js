@@ -1,5 +1,5 @@
 // XP unlocks, daily quests and achievements. No DOM, so node can test it.
-import { rivalOf } from './modes.js';
+import { rivalOf, crown, LESSONS } from './modes.js';
 import { QUEST_XP } from './economy.js';
 // The path only unlocks looks. Puzzle topics are all open.
 export const PATH = [
@@ -17,6 +17,7 @@ export const PATH = [
   [2000, 'board', 'coral', 'Coral board'],
   [2200, 'texture', 'dots', 'Dots texture'],
   [2400, 'trail', 'frost', 'Frost trail'],
+  [2600, 'aura', 'petals', 'Falling petals aura'],
   [2800, 'pieces', 'kiwen-suwi', 'Kiwen-Suwi pieces'],
   [3000, 'board', 'forest', 'Forest board'],
   [3200, 'finisher', 'blade', 'Blade finisher'],
@@ -34,6 +35,7 @@ export const PATH = [
   [11400, 'sound', 'kalimba', 'Kalimba sounds'],
   [12400, 'pieces', 'cardinal', 'Cardinal pieces'],
   [13240, 'finisher', 'meteor', 'Meteor finisher'],
+  [14460, 'aura', 'frost', 'Frost aura'],
   [14920, 'trail', 'pixels', 'Pixel trail'],
   [15760, 'texture', 'ripples', 'Ripples texture'],
   [16180, 'texture', 'bricks', 'Bricks texture'],
@@ -55,6 +57,7 @@ export const PATH = [
   [38340, 'trail', 'arc', 'Electric arc trail'],
   [42520, 'finisher', 'graveyard', 'Graveyard finisher'],
   [43580, 'frame', 'foil', 'Gold foil card'],
+  [44300, 'aura', 'cosmic', 'Cosmic orbit aura'],
   [44620, 'board', 'desert', 'Desert board'],
   [45660, 'finish', 'gold', 'Gold and Silver finish'],
   [46720, 'texture', 'metal', 'Brushed metal texture'],
@@ -134,6 +137,7 @@ export function advance(s, today, event) {
 
 /* ---------- achievements ---------- */
 const count = k => s => s.count?.[k] || 0;
+const beatenRivals = s => Object.values(s.beaten || {}).filter(Boolean).length;
 export const ACHIEVEMENTS = [
   ['first', 'First step', 'Solve your first puzzle', 1, s => s.solved],
   ['ten', 'Warming up', 'Solve 10 puzzles', 10, s => s.solved],
@@ -161,6 +165,15 @@ export const ACHIEVEMENTS = [
   ['slow', 'Worth the wait', 'Solve cleanly after two minutes of thought', 1, count('slow')],
   ['giant', 'Giant slayer', 'Solve a puzzle rated 300 above you', 1, count('giant')],
   ['collector', 'Collector', 'Unlock the whole path', PATH.at(-1).xp, s => s.xp],
+  ['rival1', 'Challenger beaten', 'Beat a rival coach', 1, beatenRivals],
+  ['rival4', 'Champion', 'Beat all four rival coaches', 4, beatenRivals],
+  ['gauntlet15', 'Gauntlet runner', 'Solve 15 puzzles in one gauntlet', 15, s => s.best || 0],
+  ['daily7', 'Daily habit', 'Solve 7 daily puzzles', 7, s => Object.keys(s.daily || {}).length],
+  ['crowned', 'Crowned', 'Earn a crown in 5 topics', 5, s => Object.keys(s.stats || {}).filter(t => crown(s, t)).length],
+  ['lessons', 'Top of the class', 'Finish every lesson', Object.keys(LESSONS).length, s => Object.values(s.lessons || {}).filter(v => v === true).length],
+  ['drilled', 'Drilled', 'Finish a training set', 1, s => Object.values(s.sets || {}).reduce((n, set) => n + (set.runs || 0), 0)],
+  ['lookout', 'Lookout', 'Spot 20 threats', 20, count('spot')],
+  ['nemesis', 'Score settled', 'Beat a nemesis topic', 1, count('nemesis')],
 ].map(([id, name, text, goal, value]) => ({ id, name, text, goal, value, hidden: ['underpromote', 'slow', 'giant'].includes(id) }));
 export function award(s, today) {
   s.awards ||= {};
@@ -193,6 +206,8 @@ export const TROPHY_REWARDS = [
   ['mate25', 'finisher', 'dethroned', 'Dethroned finisher'],
   ['mate100', 'finisher', 'stampede', 'Stampede finisher'],
   ['quests30', 'trail', 'constellation', 'Constellation trail'],
+  ['rival1', 'aura', 'sigil', 'Board sigil aura'], ['rival4', 'aura', 'orbit', 'Piece orbit aura'],
+  ['gauntlet15', 'aura', 'shadow', 'Shadow smoke aura'], ['daily7', 'aura', 'fireflies', 'Fireflies aura'], ['crowned', 'aura', 'halo', 'Halo aura'],
 ].map(([trophy, type, key, name]) => ({ trophy, type, key, name }));
 
 // null when the player may use it, otherwise how to get it and how far along they are.
@@ -219,7 +234,7 @@ export const BACKDROP_XP = { courtyard: 9060, castle: 19940, throne: 29980 };
 export function maxed(s, today) {
   const t = structuredClone(s), most = Math.max(PATH.at(-1).xp + 500, t.xp);
   Object.assign(t, { xp: most, pathSeen: most, solved: Math.max(999, t.solved), bestStreak: 30, bestDayStreak: 60, dayStreak: 60, lastDay: today,
-    count: { brilliant: 20, great: 50, fast: 50, learned: 20, mate: 150, quests: 60 } });
+    count: { brilliant: 20, great: 50, fast: 50, learned: 20, mate: 150, quests: 60, spot: 20, nemesis: 1 } });
   t.beaten = { warlord: true, engine: true, revenant: true, onyx: true };
   t.awards = Object.fromEntries(ACHIEVEMENTS.map(a => [a.id, t.awards?.[a.id] || today]));
   t.awardsSeen = Object.keys(t.awards);

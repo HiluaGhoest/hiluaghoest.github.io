@@ -114,7 +114,26 @@ function quip(event, chance = 1) {
   $('quip').textContent = text;
   $('quip').hidden = !text;
 }
+// Special moments get a reaction of the coach's own, on top of the usual cheer.
+function cheer(kind, streak) {
+  const svg = $('mascot').firstElementChild;
+  svg.querySelector('.rx')?.remove();
+  delete svg.dataset.react;
+  if (!kind) return;
+  svg.insertAdjacentHTML('beforeend', A.reaction(kind, svg.dataset.skin, streak));
+  void svg.getBoundingClientRect();
+  svg.dataset.react = kind;
+}
+// A long think gets company.
+let thinking = 0;
+function showRewards(chips) {
+  $('rewards').replaceChildren(...chips.map(c => Object.assign(document.createElement('span'), { textContent: c.text, className: c.kind })));
+  $('rewards').hidden = !chips.length;
+}
 function act(kind) {
+  cheer('');
+  clearTimeout(thinking);
+  thinking = setTimeout(() => { if (screen === 'game' && state === 'solve') cheer('think'); }, 25000);
   const svg = $('mascot').firstElementChild;
   delete svg.dataset.act;
   if (kind) { void svg.getBoundingClientRect(); svg.dataset.act = kind; }
@@ -124,6 +143,7 @@ function say(title, sentences, { mood = 'idle', voice = false, label = null, eve
   $('title').innerHTML = (label ? board.badgeHtml(label) : '') + '<span></span>';
   $('title').lastChild.textContent = title;
   $('after').hidden = true;
+  showRewards([]);
   $('mascot').firstElementChild.dataset.mood = mood;
   act(mood === 'good' ? 'win' : mood === 'bad' ? 'lose' : '');
   if (event !== 'keep') quip(event, chance);
@@ -361,7 +381,7 @@ function markFailed(kind) {
 }
 // Returns a line about what the solve was worth.
 function reward() {
-  if (puzzle.solvedOnce) return { text: '', party() {} };
+  if (puzzle.solvedOnce) return { chips: [], party() {} };
   puzzle.solvedOnce = true;
   const startXp = store.xp;
   P.countSolve(store);
@@ -370,24 +390,27 @@ function reward() {
   const extra = run?.kind === 'daily' && !store.daily[run.day] ? (clean ? 60 : 30) : 0;   // the daily puzzle's own prize
   store.xp += extra;
   const xp = paid.xp + extra;
-  let text = !xp ? 'Solved' : paid.extra ? `+${xp} XP` : `+${xp} XP goal boost`;
+  // short labels shown under the coach, so the bubble can stay about the game
+  const chips = [];
+  const chip = (text, kind = '') => chips.push({ text, kind });
+  if (xp) chip(paid.extra ? `+${xp} XP` : `+${xp} XP goal boost`, 'xp');
   let news = null;
   if (helped) {
     // solved with a hint: no rating, the clean run is not extended, and it is asked again
     if (puzzle.review) P.postpone(store, puzzle.id);
     else P.addMistake(store, puzzle.raw);
-    text += ' with a hint. It comes back tomorrow.';
+    chip('Back tomorrow');
   } else if (clean && counted()) {
     store.streak++;
-    text += bonus > 1 ? ` (speed ×${bonus})` : '';
-    if (ranked()) text += `, rating +${P.rate(store, puzzle.rating, true)}`;
+    if (bonus > 1) chip(`Speed ×${bonus}`);
+    if (ranked()) chip(`Rating +${P.rate(store, puzzle.rating, true)}`);
     P.record(store, puzzle.themes, null);
     news = M.outcome(store, puzzle.themes, true);
-  } else if (puzzle.failed) text += run?.kind === 'lesson' ? '.' : '. It comes back tomorrow.';
+  } else if (puzzle.failed) { if (run?.kind !== 'lesson') chip('Back tomorrow'); }
   else if (puzzle.review && store.mistakes[puzzle.id]?.due <= P.dayOf()) {
     const result = P.passMistake(store, puzzle.id);
     if (result === 'learned') store.count.learned = (store.count.learned || 0) + 1;
-    text += result === 'learned' ? '. Learned: it leaves your mistake list.' : `. Next check on ${result.slice(5).replace('-', '/')} (month/day).`;
+    chip(result === 'learned' ? 'Learned for good' : `Again on ${result.slice(5).replace('-', '/')} (month/day)`);
   }
   if (run?.kind === 'daily') store.daily[run.day] ||= { clean, seconds: Math.round(thought()) };
   if (run && !(run.oneShot && puzzle.failed)) run.result(clean);
@@ -395,34 +418,34 @@ function reward() {
   // banked at once, so leaving before the result screen loses nothing
   if (run?.kind === 'gauntlet') store.best = Math.max(store.best, run.score);
   if (run?.kind === 'rival' && run.won()) store.beaten[run.foe.key] = true;
-  for (const [theme, level] of news?.crowns || []) text += ` ${M.CROWNS[level]} crown: ${P.THEMES[theme]}! ${M.crownMemory(store, theme)}`;
-  if (news?.beaten) text += ` Nemesis beaten: ${P.THEMES[news.beaten]}! (+${news.xp} XP)`;
-  if (text === 'Solved') text += '.';
-  if (paid.reached) text += ` Daily goal reached: ${GOAL_XP} XP bonus included!`;
+  let memory = '';
+  for (const [theme, level] of news?.crowns || []) { chip(`${M.CROWNS[level]} crown: ${P.THEMES[theme]}`, 'big'); memory = M.crownMemory(store, theme); }
+  if (news?.beaten) chip(`Nemesis beaten: ${P.THEMES[news.beaten]} +${news.xp} XP`, 'big');
+  if (paid.reached) chip(`Daily goal reached, ${GOAL_XP} XP bonus included`, 'big');
   store.bestStreak = Math.max(store.bestStreak, store.streak);
   if (bonus === 1.5) store.count.fast = (store.count.fast || 0) + 1;
   for (const q of R.advance(store, P.dayOf(), { clean, bonus, themes: puzzle.themes, hinted: puzzle.hinted, review: puzzle.review, row: clean ? store.streak : 0 }))
-    text += ` Quest done: ${q.text.toLowerCase()} (+${q.xp} XP).`;
+    chip(`Quest done +${q.xp} XP`);
   if (run?.kind !== 'lesson') {
     const spotlight = E.event(store).theme;
-    if (clean && E.eventSolve(store, puzzle.themes)) text += ` ${P.THEMES[spotlight]} week complete: badge earned (+${E.EVENT_XP} XP).`;
+    if (clean && E.eventSolve(store, puzzle.themes)) chip(`${P.THEMES[spotlight]} week badge +${E.EVENT_XP} XP`, 'big');
   }
-  if (E.payWeek(store)) text += ` Weekly goal reached (+${E.WEEK_XP} XP).`;
+  if (E.payWeek(store)) chip(`Weekly goal +${E.WEEK_XP} XP`, 'big');
   if (counted()) E.noteMonth(store, puzzle, clean);
   E.feats(store, { themes: puzzle.themes, fen: puzzle.startFen, line: puzzle.solution, clean: clean && (!run || counted()), review: puzzle.review, seconds: thought(), rating: puzzle.rating });
   const unlocked = R.crossed(startXp, store.xp).filter(u => !store.picked.includes(`${u.type}:${u.key}`)), won = R.award(store, P.dayOf());
   if (won.length) E.remember(store, won, puzzle.startFen, new Chess(puzzle.startFen).move(X.toMove(puzzle.solution[0])).san);
-  if (E.CHOICE_STOPS.some(stop => startXp < stop && store.xp >= stop)) text += ' A reward is waiting for you to choose on the Path.';
-  for (const u of unlocked) text += ` Unlocked: ${u.name}!`;
-  for (const foe of M.RIVALS) if (!store.beaten[foe.key] && startXp < foe.xp && store.xp >= foe.xp) text += ` ${foe.name[0].toUpperCase() + foe.name.slice(1)} challenges you: see the Path.`;
-  for (const a of won) text += ` Achievement: ${a.name}!`;
+  if (E.CHOICE_STOPS.some(stop => startXp < stop && store.xp >= stop)) chip('A reward to pick on the Path', 'big');
+  for (const u of unlocked) chip(`Unlocked: ${u.name}`, 'big');
+  for (const foe of M.RIVALS) if (!store.beaten[foe.key] && startXp < foe.xp && store.xp >= foe.xp) chip(`${foe.name[0].toUpperCase() + foe.name.slice(1)} challenges you`, 'big');
+  for (const a of won) chip(`Trophy: ${a.name}`, 'big');
   const today = P.entry(store);
   if (clean) today.clean++;
   today.xp += store.xp - startXp; today.rating = store.rating;
   save(); stats();
   const gained = store.xp - startXp, goal = paid.reached;
   if (goal && !run) puzzle.recap = true;
-  return { text, won, unlocked, goal, party: () => celebrate(gained, unlocked, won) };
+  return { chips, memory, won, unlocked, goal, party: () => celebrate(gained, unlocked, won) };
 }
 
 /* ---------- moving ---------- */
@@ -538,7 +561,12 @@ async function correct(fenBefore, rest, mine) {
   } else sfx.good();
   say(solved ? `${info.san}: solved` : `${info.san}: ${X.BADGES[label][1].toLowerCase()}`, info.sentences,
     { mood: 'good', voice: true, label, event, chance: solved || event === 'great' ? 1 : .4 });
-  if (worth?.text) after(worth.text);
+  if (worth) showRewards(worth.chips);
+  if (worth?.memory && store.chatter) { $('quip').textContent = worth.memory; $('quip').hidden = false; }
+  if (solved) {
+    const kind = worth.goal ? 'goal' : mated ? 'mate' : !puzzle.failed && store.streak && store.streak % 5 === 0 ? 'streak' : label === 'great' || label === 'brilliant' ? 'great' : '';
+    if (kind) cheer(kind, store.streak);
+  }
   // the daily goal and every fifth in a row get a flourish of their own
   if (solved && (worth.goal || (!puzzle.failed && store.streak && store.streak % 5 === 0))) buzz('reward');
   if (solved) offerSteps(puzzle.startFen, line);
@@ -816,10 +844,10 @@ function answerSpot(sq) {
   const t = puzzle.threat, ok = sq === t.to || (!!t.mate && sq === puzzle.king);
   run.result(ok);
   arrows = [[t.from, t.to]]; arrowKind = ok ? 'good' : 'bad';
-  if (ok) { sfx.good(); store.xp += 4; R.award(store, P.dayOf()); } else if (sq) sfx.bad();
+  if (ok) { sfx.good(); store.xp += 4; store.count.spot = (store.count.spot || 0) + 1; R.award(store, P.dayOf()); } else if (sq) sfx.bad();
   save();
   say(ok ? 'You saw it' : sq ? 'Not quite' : 'Here it is', X.threatWords(t), { mood: ok ? 'good' : 'bad' });
-  if (ok) after('+4 XP');
+  if (ok) showRewards([{ text: '+4 XP', kind: 'xp' }]);
   setState('done'); render(); stats();
 }
 
@@ -867,7 +895,7 @@ function finishRun() {
       '', ['Run it again', () => startMode.set(r.theme)], ['Home', leave]);
   } else if (r.kind === 'gauntlet') {
     const record = r.score > r.before;
-    store.best = Math.max(store.best, r.score); save();
+    store.best = Math.max(store.best, r.score); R.award(store, P.dayOf()); save();
     V.detail(A.icon('flame'), record ? 'A new best' : 'Run over', `You solved ${r.score}. Your best is ${store.best}.`, '', ['Run again', startMode.gauntlet], ['Home', leave]);
   } else if (r.kind === 'rival') {
     if (r.won()) {
