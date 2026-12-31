@@ -1,0 +1,76 @@
+// XP unlocks, daily quests and achievements. No DOM, so node can test it.
+// The path only unlocks looks. Puzzle topics are all open.
+export const PATH = [
+  [50, 'board', 'midnight', 'Midnight board'], [150, 'pieces', 'totoy', 'Totoy pieces'],
+  [300, 'texture', 'stripes', 'Stripes texture'], [500, 'board', 'coral', 'Coral board'],
+  [700, 'pieces', 'kiwen-suwi', 'Kiwen-Suwi pieces'], [900, 'texture', 'checks', 'Checks texture'],
+  [1200, 'board', 'mint', 'Mint board'], [1500, 'board', 'custom', 'Your own board colors'],
+  [1900, 'pieces', 'cardinal', 'Cardinal pieces'], [2300, 'texture', 'ripples', 'Ripples texture'],
+  [2800, 'pieces', 'gioco', 'Gioco pieces'], [3400, 'pieces', 'horsey', 'Horsey pieces'],
+  [4000, 'pieces', 'shapes', 'Shapes pieces'],
+].map(([xp, type, key, name]) => ({ xp, type, key, name }));
+
+export const lockedAt = (s, type, key) => {
+  const item = PATH.find(p => p.type === type && p.key === key);
+  if (!item || s.xp >= item.xp || s.kept?.includes(`${type}:${key}`)) return 0;
+  return item.xp;
+};
+export const nextUnlock = s => PATH.find(p => p.xp > s.xp) || null;
+export const crossed = (from, to) => PATH.filter(p => p.xp > from && p.xp <= to);
+
+/* ---------- daily quests ---------- */
+const QUESTS = {
+  solve: { text: 'Solve 5 puzzles', goal: 5, xp: 25, hit: () => true },
+  clean: { text: 'Solve 3 puzzles without a mistake', goal: 3, xp: 25, hit: e => e.clean },
+  fast: { text: 'Earn 2 speed bonuses', goal: 2, xp: 20, hit: e => e.bonus > 1 },
+  mate: { text: 'Solve 3 checkmate puzzles', goal: 3, xp: 20, hit: e => e.themes.includes('mate') },
+  nohint: { text: 'Solve 4 puzzles without hints', goal: 4, xp: 20, hit: e => !e.hinted },
+  fix: { text: 'Get 1 of your old mistakes right', goal: 1, xp: 20, hit: e => e.review && e.clean },
+};
+const hash = text => [...text].reduce((h, c) => Math.imul(h ^ c.charCodeAt(0), 16777619) >>> 0, 2166136261);
+// Three quests, the same all day.
+export function quests(s, today) {
+  if (s.quests?.day !== today) {
+    const pool = Object.keys(QUESTS).filter(k => k !== 'fix' || Object.values(s.mistakes).some(m => m.due <= today));
+    pool.sort((a, b) => hash(today + a) - hash(today + b));
+    s.quests = { day: today, list: pool.slice(0, 3).map(id => ({ id, n: 0 })) };
+  }
+  return s.quests.list.map(q => ({ ...q, ...QUESTS[q.id], done: q.n >= QUESTS[q.id].goal }));
+}
+// Returns the quests this solve finished, and pays their XP.
+export function advance(s, today, event) {
+  quests(s, today);
+  const finished = [];
+  for (const q of s.quests.list) {
+    const def = QUESTS[q.id];
+    if (q.n >= def.goal || !def.hit(event)) continue;
+    if (++q.n === def.goal) { s.xp += def.xp; finished.push(def); }
+  }
+  return finished;
+}
+
+/* ---------- achievements ---------- */
+const count = k => s => s.count?.[k] || 0;
+export const ACHIEVEMENTS = [
+  ['first', 'First step', 'Solve your first puzzle', 1, s => s.solved],
+  ['ten', 'Warming up', 'Solve 10 puzzles', 10, s => s.solved],
+  ['hundred', 'Regular', 'Solve 100 puzzles', 100, s => s.solved],
+  ['fivehundred', 'Devoted', 'Solve 500 puzzles', 500, s => s.solved],
+  ['days3', 'Habit forming', 'Keep a 3 day streak', 3, s => s.bestDayStreak],
+  ['days7', 'Full week', 'Keep a 7 day streak', 7, s => s.bestDayStreak],
+  ['days30', 'Full month', 'Keep a 30 day streak', 30, s => s.bestDayStreak],
+  ['row5', 'On a roll', 'Solve 5 in a row without a mistake', 5, s => Math.max(s.bestStreak || 0, s.streak)],
+  ['row15', 'Unstoppable', 'Solve 15 in a row without a mistake', 15, s => Math.max(s.bestStreak || 0, s.streak)],
+  ['brilliant', 'Brilliant!', 'Find a brilliant move', 1, count('brilliant')],
+  ['great', 'Quiet genius', 'Find 10 great moves', 10, count('great')],
+  ['fast', 'Lightning', 'Earn the ×1.5 speed bonus 10 times', 10, count('fast')],
+  ['learned', 'Lesson learned', 'Clear 5 puzzles from your mistake list', 5, count('learned')],
+  ['level5', 'Rising', 'Reach 700 XP', 700, s => s.xp],
+  ['collector', 'Collector', 'Unlock the whole path', PATH.at(-1).xp, s => s.xp],
+].map(([id, name, text, goal, value]) => ({ id, name, text, goal, value }));
+export function award(s, today) {
+  s.awards ||= {};
+  const fresh = ACHIEVEMENTS.filter(a => !s.awards[a.id] && a.value(s) >= a.goal);
+  fresh.forEach(a => (s.awards[a.id] = today));
+  return fresh;
+}

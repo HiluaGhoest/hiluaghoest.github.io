@@ -129,6 +129,15 @@ select{font:inherit;color:var(--ink);background:var(--card);border:2px solid var
 .row input[type=range]{width:55%}
 #preview .sq{display:block}
 #preview{display:grid;grid-template-columns:repeat(4,52px);grid-auto-rows:52px;justify-content:center;margin-top:8px}
+.quest{margin-top:8px}.quest div{display:flex;justify-content:space-between;gap:8px}.quest .meter{margin:4px 0 2px;height:8px}
+.quest.done{color:var(--good)}.theme.got{border-color:var(--gold)}
+.path{list-style:none;padding:0}
+.path li{display:flex;gap:14px;position:relative;padding-bottom:18px}
+.path li i{flex:none;width:30px;height:30px;border-radius:50%;background:var(--line);border-bottom:4px solid rgba(0,0,0,.18);z-index:1}
+.path li:not(:last-child)::after{content:"";position:absolute;left:13px;top:28px;bottom:0;width:4px;background:var(--line)}
+.path li.open i{background:var(--good)}.path li.open::after{background:var(--good)!important}
+.path li.next i{background:var(--gold);box-shadow:0 0 0 5px rgba(255,173,31,.3)}
+.path li.locked{opacity:.55}.path strong{display:block;font-weight:900}.path small{color:var(--soft)}
 @media (min-height:760px){.coach{min-height:128px}}
 @media (max-height:660px){.mascot{display:none}#say{-webkit-line-clamp:2}}
 @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}

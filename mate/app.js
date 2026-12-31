@@ -1,5 +1,6 @@
 import * as X from './explain.js';
 import * as P from './progress.js';
+import * as R from './rewards.js';
 import { Engine } from './engine.js';
 import * as speech from './speech.js';
 
@@ -9,12 +10,17 @@ const $ = id => document.getElementById(id);
 const engine = new Engine();
 const MODES = [['shuffle', 'Shuffle'], ...Object.entries(P.THEMES)];
 const PIECE_SETS = { cburnett: 'Classic', staunty: 'Staunty', merida: 'Merida', chessnut: 'Chessnut', maestro: 'Maestro',
-  california: 'California', fantasy: 'Fantasy', celtic: 'Celtic', spatial: 'Spatial', rhosgfx: 'RhosGFX', papercut: 'Papercut', pixel: 'Pixel' };
+  california: 'California', fantasy: 'Fantasy', celtic: 'Celtic', spatial: 'Spatial', rhosgfx: 'RhosGFX', papercut: 'Papercut', pixel: 'Pixel',
+  totoy: 'Totoy', 'kiwen-suwi': 'Kiwen-Suwi', cardinal: 'Cardinal', gioco: 'Gioco', horsey: 'Horsey', shapes: 'Shapes' };
 
 let store;
 try { store = P.load(localStorage.getItem('mate2')); } catch { store = P.load(null); }
 if (!MODES.some(m => m[0] === store.mode)) store.mode = 'shuffle';
 const seen = new Set(store.seen);
+// Anyone already using custom colors keeps them.
+store.kept ||= store.board === 'custom' ? ['board:custom'] : [];
+store.bestStreak = Math.max(store.bestStreak, store.streak);
+R.award(store, P.dayOf());
 function save() {
   store.seen = [...seen].slice(-6000);
   try { localStorage.setItem('mate2', JSON.stringify(store)); } catch {}
@@ -205,16 +211,18 @@ function stats() {
 /* ---------- screens ---------- */
 function show(name) {
   screen = name;
-  for (const id of ['home', 'game', 'insights']) $(id).hidden = id !== name;
+  for (const id of ['home', 'game', 'insights', 'path', 'awards']) $(id).hidden = id !== name;
   if (name !== 'game') {
     gen++; speech.stop(); $('sheet').hidden = true; $('promo').hidden = true;
     if (puzzle) setState(state === 'done' ? 'done' : 'busy');
   }
   if (name === 'home') home();
   if (name === 'insights') insights();
+  if (name === 'path') pathScreen();
+  if (name === 'awards') awardsScreen();
 }
 function go(name) { history.pushState({ name }, ''); show(name); }
-addEventListener('popstate', e => show(e.state?.name === 'insights' ? 'insights' : 'home'));
+addEventListener('popstate', e => show(['insights', 'path', 'awards'].includes(e.state?.name) ? e.state.name : 'home'));
 document.querySelectorAll('.back').forEach(b => (b.onclick = () => history.back()));
 
 // New game modes are added here.
@@ -223,6 +231,9 @@ const GAMES = [
   { title: 'Change topic', text: () => 'Mates, forks, pins, endgames and more', open: () => openTopics() },
   { title: 'Retry your mistakes', open: () => play('mistakes'),
     text: () => { const n = Object.keys(store.mistakes).length, d = P.due(store).length; return n ? `${d} due today, ${n} saved` : 'Puzzles you miss are saved here'; } },
+  { title: 'Skill path', open: () => go('path'),
+    text: () => { const n = R.nextUnlock(store); return n ? `Next: ${n.name}, ${n.xp - store.xp} XP to go` : 'Everything unlocked'; } },
+  { title: 'Achievements', open: () => go('awards'), text: () => `${Object.keys(store.awards).length} of ${R.ACHIEVEMENTS.length} earned` },
   { title: 'Insights', text: () => 'Ratings, streaks and your weak spots', open: () => go('insights') },
 ];
 function home() {
@@ -237,14 +248,38 @@ function home() {
   $('hXp').textContent = `level, ${lv.into}/${lv.need} XP`;
   $('hGoalText').textContent = `Today: ${store.today} of ${store.goal}`;
   $('hGoalFill').style.width = Math.min(100, store.today / store.goal * 100) + '%';
-  $('games').replaceChildren(...GAMES.map(g => {
+  $('quests').innerHTML = '<strong>Today’s quests</strong>' + R.quests(store, P.dayOf()).map(q =>
+    `<div class="quest${q.done ? ' done' : ''}"><div><span>${q.done ? '✓ ' : ''}${q.text}</span><b>${q.done ? 'Done' : `${q.n}/${q.goal}`}</b></div>
+     <span class="meter"><i style="width:${q.n / q.goal * 100}%"></i></span><small>+${q.xp} XP</small></div>`).join('');
+  save();
+  const cards = GAMES.map(g => {
     const b = document.createElement('button');
     b.className = 'card' + (g.main ? ' main' : '');
     b.append(Object.assign(document.createElement('strong'), { textContent: g.title }),
       Object.assign(document.createElement('small'), { textContent: g.text() }));
     b.onclick = g.open;
     return b;
-  }));
+  });
+  $('play').replaceChildren(cards[0]);
+  $('games').replaceChildren(...cards.slice(1));
+}
+function pathScreen() {
+  const next = R.nextUnlock(store);
+  const stop = (name, detail, cls) => `<li class="${cls}"><i></i><div><strong>${name}</strong><small>${detail}</small></div></li>`;
+  $('pathBody').innerHTML = `<p class="greet">You have ${store.xp} XP. Solve puzzles and finish quests to move down the path.</p><ol class="path">`
+    + stop('The basics', 'Every puzzle topic, plus the boards, textures and pieces you already had', 'open')
+    + R.PATH.map(p => {
+      const locked = R.lockedAt(store, p.type, p.key);
+      const kind = p.type === 'board' ? 'Board' : p.type === 'texture' ? 'Board texture' : 'Piece set';
+      return stop(p.name, locked ? `${kind}, at ${p.xp} XP` : `${kind}, unlocked`, locked ? (p === next ? 'next' : 'locked') : 'open');
+    }).join('') + '</ol>';
+}
+function awardsScreen() {
+  $('awardsBody').innerHTML = R.ACHIEVEMENTS.map(a => {
+    const got = store.awards[a.id], n = got ? a.goal : Math.min(a.goal, a.value(store));
+    return `<div class="theme${got ? ' got' : ''}"><div><strong>${got ? '🏅 ' : ''}${a.name}</strong><span>${n}/${a.goal}</span></div>
+      <small>${a.text}</small><span class="meter"><i style="width:${n / a.goal * 100}%"></i></span></div>`;
+  }).join('');
 }
 function insights() {
   P.rollDay(store);
@@ -351,7 +386,9 @@ function markFailed(kind) {
 }
 // Returns a line about what the solve was worth.
 function reward() {
+  if (puzzle.solvedOnce) return '';
   puzzle.solvedOnce = true;
+  const startXp = store.xp;
   P.countSolve(store);
   const bonus = bonusNow(), clean = !puzzle.failed;
   const xp = Math.round((clean ? 10 : 5) * bonus);
@@ -365,9 +402,16 @@ function reward() {
   } else if (puzzle.failed) text += '. It comes back tomorrow.';
   else if (store.mistakes[puzzle.id]?.due <= P.dayOf()) {
     const result = P.passMistake(store, puzzle.id);
+    if (result === 'learned') store.count.learned = (store.count.learned || 0) + 1;
     text += result === 'learned' ? '. Learned: it leaves your mistake list.' : `. Next check on ${result.slice(5).replace('-', '/')} (month/day).`;
   }
   if (store.today === store.goal) text += ' Daily goal reached!';
+  store.bestStreak = Math.max(store.bestStreak, store.streak);
+  if (bonus === 1.5) store.count.fast = (store.count.fast || 0) + 1;
+  for (const q of R.advance(store, P.dayOf(), { clean, bonus, themes: puzzle.themes, hinted: puzzle.hinted, review: puzzle.review }))
+    text += ` Quest done: ${q.text.toLowerCase()} (+${q.xp} XP).`;
+  for (const u of R.crossed(startXp, store.xp)) text += ` Unlocked: ${u.name}!`;
+  for (const a of R.award(store, P.dayOf())) text += ` Achievement: ${a.name}!`;
   save(); stats();
   return text;
 }
@@ -425,6 +469,8 @@ async function correct(fenBefore, rest, mine) {
   const label = X.judge(fenBefore, rest);
   arrows = info.arrows.slice(0, 5); arrowKind = 'good';
   badge = { sq: lastMove.to, key: label };
+  if (!puzzle.solvedOnce && !puzzle.failed && (label === 'brilliant' || label === 'great'))
+    store.count[label] = (store.count[label] || 0) + 1;
   step++;
   const more = !solved;
   let worth = '';
@@ -605,7 +651,8 @@ $('topics').onclick = e => {
 const BOARDS = {
   lavender: ['Lavender', '#e9e8f8', '#8f88c9'], green: ['Green', '#ebecd0', '#739552'],
   brown: ['Brown', '#f0d9b5', '#b58863'], blue: ['Blue', '#dee3e6', '#788fa8'],
-  grey: ['Grey', '#dcdcdc', '#8b8b8b'], custom: ['Custom'],
+  grey: ['Grey', '#dcdcdc', '#8b8b8b'], midnight: ['Midnight', '#9aa7c7', '#3d4a73'], coral: ['Coral', '#fde3d8', '#d9806a'],
+  mint: ['Mint', '#e3f5ea', '#5fae8a'], custom: ['Custom'],
 };
 // Textures are generated here and layered over whichever colors are chosen.
 const noise = (freq, octaves, tint, strength, cut) => `url("data:image/svg+xml,${encodeURIComponent(
@@ -617,6 +664,9 @@ const TEXTURES = {
   stone: ['Stone', noise('0.35', 3, 0, 1.3, -.5)],
   paper: ['Paper', noise('0.9', 2, 1, 1.1, -.35)],
   fabric: ['Fabric', 'repeating-linear-gradient(45deg,rgba(0,0,0,.1) 0 2px,transparent 2px 5px),repeating-linear-gradient(-45deg,rgba(255,255,255,.14) 0 2px,transparent 2px 5px)'],
+  stripes: ['Stripes', 'repeating-linear-gradient(90deg,rgba(0,0,0,.12) 0 3px,transparent 3px 8px)'],
+  checks: ['Checks', 'repeating-linear-gradient(0deg,rgba(0,0,0,.1) 0 6px,transparent 6px 12px),repeating-linear-gradient(90deg,rgba(255,255,255,.16) 0 6px,transparent 6px 12px)'],
+  ripples: ['Ripples', 'repeating-radial-gradient(circle at 30% 30%,rgba(255,255,255,.18) 0 3px,transparent 3px 11px)'],
 };
 const darkQuery = matchMedia('(prefers-color-scheme: dark)');
 function applyLook() {
@@ -639,7 +689,11 @@ darkQuery.onchange = applyLook;
 
 /* ---------- settings ---------- */
 const options = (id, entries, value) => {
-  $(id).replaceChildren(...entries.map(([k, n]) => new Option(n, k)));
+  $(id).replaceChildren(...entries.map(([k, n, at]) => {
+    const o = new Option(at ? `🔒 ${n} (${at} XP)` : n, k);
+    o.disabled = !!at;
+    return o;
+  }));
   $(id).value = value;
 };
 function fillSettings() {
@@ -650,9 +704,9 @@ function fillSettings() {
   $('speak').checked = store.speak;
   $('speak').disabled = !speech.supported();
   $('theme').value = store.theme;
-  options('boardStyle', Object.entries(BOARDS).map(([k, b]) => [k, b[0]]), store.board);
-  options('texture', Object.entries(TEXTURES).map(([k, t]) => [k, t[0]]), store.texture);
-  options('pieceSet', Object.entries(PIECE_SETS), store.pieces);
+  options('boardStyle', Object.entries(BOARDS).map(([k, b]) => [k, b[0], R.lockedAt(store, 'board', k)]), store.board);
+  options('texture', Object.entries(TEXTURES).map(([k, t]) => [k, t[0], R.lockedAt(store, 'texture', k)]), store.texture);
+  options('pieceSet', Object.entries(PIECE_SETS).map(([k, n]) => [k, n, R.lockedAt(store, 'pieces', k)]), store.pieces);
   $('custom').hidden = store.board !== 'custom';
   $('light').value = store.light;
   $('dark').value = store.dark;

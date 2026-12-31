@@ -1,4 +1,4 @@
-# Mate in One
+# Knightwise
 
 Offline chess puzzles with a coach that explains why a move works or fails.
 
@@ -19,17 +19,16 @@ On a computer: `python3 -m http.server 8000`, then open http://localhost:8000. O
 |---|---|
 | explain.js | Computes the facts: mate, fork, pin, skewer, discovered attack, material lost |
 | engine.js | Stockfish (lite, single thread) finds the reply to a wrong move |
-| coach.js | Optional on-device LLM that only rewords the facts |
 | speech.js | Reads explanations aloud with the phone's offline voices |
-| app.js | Screen, moves, progress |
+| app.js | Screens, board, moves, settings |
+| progress.js | Rating, streaks, speed bonus, mistake schedule, per-theme record |
+| rewards.js | Skill path unlocks, daily quests, achievements |
 
-The LLM never judges the chess. Its text is discarded if it names a square, move or piece idea that is
-not in the facts. That check cannot catch every wrong sentence, so "Show plain facts" stays available.
+No LLM is used: every sentence comes from the engine and the code.
 
 ## Tests
-`node test/explain.test.mjs` (every solution move, a few minutes; `STEP=40` for a quick run) and
-`node test/coach.test.mjs`.
+`node test/progress.test.mjs`, `node test/rewards.test.mjs` and `node test/explain.test.mjs` (every solution move, a few minutes; `STEP=40` for a quick run).
 
 ## Licences
 Stockfish is GPLv3: if you publish the app, keep its licence file and keep your source available.
-Pieces: Cburnett, CC BY-SA 3.0. chess.js: BSD. WebLLM: Apache 2.0. Nunito: OFL. Puzzles: Lichess, CC0.
+Pieces: see vendor/pieces/CREDITS.txt (Staunty, Maestro and California are non-commercial: remove them before selling the app). chess.js: BSD. Nunito: OFL. Puzzles: Lichess, CC0.
