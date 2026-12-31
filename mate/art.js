@@ -3,8 +3,7 @@ const svg = (box, body, cls = '') => `<svg class="${cls}" viewBox="0 0 ${box} ${
 
 /* ---------- the knight, our coach ---------- */
 const HEAD = 'M40 24l11 11c18-3 31 10 31 30 0 12-4 20-4 31H36c0-13 11-18 14-27-7 5-12 10-18 8-8-1-12-9-9-15l15-21c-2-6-2-12 2-17z';
-export const mascot = (mood = 'idle', cls = '') => `<svg class="mascot ${cls}" data-mood="${mood}" viewBox="0 0 120 128" aria-hidden="true">
-  <ellipse class="m-shadow" cx="60" cy="121" rx="42" ry="6"/>
+const CUTE = `<ellipse class="m-shadow" cx="60" cy="121" rx="42" ry="6"/>
   <g class="m-body">
     <path class="m-mane" d="M66 26c22 6 33 30 24 70H64z"/>
     <path class="m-mane" d="M70 27l16-2-7 12 16 4-10 9 13 9-12 6z"/>
@@ -19,7 +18,43 @@ export const mascot = (mood = 'idle', cls = '') => `<svg class="mascot ${cls}" d
     <path class="m-mouth m-line" d="M27 76q7 4 13 0"/>
     <path class="m-scarf" d="M37 92q23 9 41 0l2 9q-22 9-45 0z"/><path class="m-scarf" d="M70 99l9 15-10-3-3 8-6-18z"/>
     <path class="m-base" d="M28 104h60a5 5 0 015 5v8H23v-8a5 5 0 015-5z"/><path class="m-baselit" d="M28 108h60"/>
-  </g></svg>`;
+  </g>`;
+
+// The first knight the app had, on the same canvas as the others.
+const CLASSIC = `<ellipse class="m-shadow" cx="62" cy="121" rx="42" ry="5"/><g class="m-body"><g transform="translate(4 8) scale(1.75)">
+  <path style="fill:var(--violet-d)" d="M40 8c13 5 19 19 16 48H38z"/>
+  <path style="fill:var(--violet)" d="M20 6l8 8c14-2 22 8 22 22 0 9-3 15-3 22H18c0-9 8-13 10-19-5 3-9 7-13 6-6-1-9-6-7-11l11-15c-1-4-1-9 1-13z"/>
+  <circle class="m-open" fill="#fff" cx="29" cy="26" r="3.6"/>
+  <path class="m-happy" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round" d="M25 27q4-6 8 0"/>
+  <path class="m-brow" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round" d="M25 19l9 3"/>
+  <circle fill="#fff" cx="13" cy="38" r="1.8"/></g></g>`;
+
+// Flat skins share one head, one base and the same way of showing a mood.
+const P = (d, fill) => `<path d="${d}" fill="${fill}"/>`;
+const SKULL = 'M46 8L60 22C80 26 88 46 84 68L78 90H34C34 76 46 72 52 62L26 70L13 61L16 50L40 28Z';
+const BASE = fill => P('M32 90H80L84 98H28ZM22 98H90V108H22Z', fill);
+const line = (cls, d, color) => `<path class="${cls}" d="${d}" fill="none" stroke="${color}" stroke-width="4" stroke-linecap="round"/>`;
+const flat = (art, eye, [x, y], color) => `<ellipse class="m-shadow" cx="62" cy="123" rx="42" ry="5"/><g class="m-body"><g transform="translate(0 6) scale(1.1)">${art}
+  <g class="m-open">${eye}</g>${line('m-happy', `M${x - 8} ${y + 2}q8 -10 16 0`, color)}${line('m-brow', `M${x - 11} ${y - 11}L${x + 11} ${y - 2}M${x - 6} ${y + 3}h11`, color)}</g></g>`;
+const SKIN = {
+  classic: CLASSIC,
+  cute: CUTE,
+  warlord: flat(P('M58 14Q92 2 94 46Q84 32 72 34Z', '#d84232') + P(SKULL, '#242149') + P('M46 8L56 18L58 34L30 66L26 70L13 61L16 50L40 28Z', '#8f88c9')
+    + P('M42 30L16 8L48 20Z', '#ffad1f') + BASE('#4a31bd'), P('M31 39L52 37L47 44L35 45Z', '#d84232'), [42, 41], '#242149'),
+  revenant: flat(P('M56 14Q76 0 74 20Q96 14 84 40Q102 48 84 62Q96 78 74 84Z', '#6a4cf0') + P(SKULL, '#e9e8f8')
+    + P('M19 62L23 66L27 60L31 64L35 58L39 61L44 57L52 62L26 70Z', '#242149') + BASE('#242149'),
+    '<circle cx="43" cy="39" r="8.5" fill="#242149"/><circle cx="43" cy="39" r="3" fill="#8f88c9"/>', [43, 39], '#242149'),
+  engine: flat(P('M62 24H88L82 34H70ZM72 40H94L86 50H76ZM76 56H96L88 66H76Z', '#6a4cf0') + P(SKULL, '#8f88c9')
+    + P('M31 34L56 34L52 44L29 44Z', '#242149') + '<circle cx="66" cy="66" r="7" fill="#242149"/>' + BASE('#242149'),
+    P('M33 37.5H52L51 41H32Z', '#ff5a45'), [42, 39], '#ff5a45'),
+  onyx: flat(P('M58 14C92 24 94 60 82 90H70C84 62 80 38 60 24Z', '#ffad1f') + P(SKULL, '#242149') + BASE('#242149'),
+    P('M32 39H52Q48 47 40 46Q34 45 32 39Z', '#fff') + '<circle cx="40" cy="42" r="2.6" fill="#242149"/>', [42, 42], '#fff'),
+};
+export const SKINS = { classic: 'Classic', cute: 'Cute', warlord: 'Warlord', revenant: 'Revenant', engine: 'Engine', onyx: 'Onyx' };
+let chosen = 'classic';
+export const setSkin = key => (chosen = SKIN[key] ? key : 'classic');
+export const mascot = (mood = 'idle', cls = '', key = chosen) =>
+  `<svg class="mascot ${cls}" data-skin="${key}" data-mood="${mood}" viewBox="0 0 120 128" aria-hidden="true">${SKIN[key] || SKIN.classic}</svg>`;
 
 /* ---------- small icons ---------- */
 const I = {

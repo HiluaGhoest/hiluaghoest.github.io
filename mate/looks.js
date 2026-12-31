@@ -1,5 +1,6 @@
 // The boards, textures and piece sets a player can choose.
 import PIECES from './pieces.js';
+import { mascot } from './art.js';
 
 export const PIECE_SETS = { cburnett: 'Classic', staunty: 'Staunty', merida: 'Merida', chessnut: 'Chessnut', maestro: 'Maestro',
   california: 'California', fantasy: 'Fantasy', celtic: 'Celtic', spatial: 'Spatial', rhosgfx: 'RhosGFX', papercut: 'Papercut', pixel: 'Pixel',
@@ -25,7 +26,7 @@ export const TEXTURES = {
   ripples: ['Ripples', 'repeating-radial-gradient(circle at 30% 30%,rgba(255,255,255,.18) 0 3px,transparent 3px 11px)'],
 };
 
-export const KINDS = { board: 'Board', texture: 'Board texture', pieces: 'Piece set' };
+export const KINDS = { board: 'Board', texture: 'Board texture', pieces: 'Piece set', mascot: 'Coach skin' };
 const urls = {};
 // A drawing is turned into an image address the first time it is needed.
 export function pieceImg(set, color, type) {
@@ -35,6 +36,7 @@ export function pieceImg(set, color, type) {
 }
 // A small picture of one unlockable look.
 export function swatch(type, key, store) {
+  if (type === 'mascot') return `<span class="sw sw-mascot">${mascot('idle', '', key)}</span>`;
   if (type === 'pieces') return `<span class="sw sw-pieces">${pieceImg(key, 'w', 'n')}</span>`;
   const [, light, dark] = type === 'board' ? BOARDS[key] : BOARDS[store.board] || BOARDS.lavender;
   const tex = type === 'texture' ? `;--t:${TEXTURES[key][1].replaceAll('"', '&quot;')}` : '';

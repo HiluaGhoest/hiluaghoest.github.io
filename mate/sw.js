@@ -1,5 +1,5 @@
 // Bump VERSION whenever any file changes.
-const VERSION = 'knightwise-v7';
+const VERSION = 'knightwise-v8';
 const ASSETS = ['./', 'CREDITS.txt', 'app.css', 'app.js', 'art.js', 'chess.js', 'engine.js', 'explain.js', 'icon-192.png', 'icon-512.png', 'icon.svg', 'index.html', 'looks.js', 'manifest.webmanifest', 'nunito-latin-600-normal.woff2', 'nunito-latin-800-normal.woff2', 'nunito-latin-900-normal.woff2', 'pieces.js', 'progress.js', 'puzzles.json', 'rewards.js', 'screens.js', 'speech.js', 'stockfish-19-lite-single.js', 'stockfish-19-lite-single.wasm'];
 self.addEventListener('install', e => {
   e.waitUntil(caches.open(VERSION).then(c => c.addAll(ASSETS.map(u => new Request(u, { cache: 'reload' })))).then(() => self.skipWaiting()));

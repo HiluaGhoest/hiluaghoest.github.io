@@ -97,7 +97,7 @@ export function detail(art, title, text, extra = '', action) {
 const STAGES = { 0: 'The stables', 1500: 'The courtyard', 2800: 'The castle' };
 const X = [28, 66, 40, 74];              // where each stop sits, in percent
 const ROW = 150, BANNER = 82;            // must match .stop and .stage in app.css
-const inUse = (s, p) => s[p.type === 'board' ? 'board' : p.type === 'texture' ? 'texture' : 'pieces'] === p.key;
+const inUse = (s, p) => s[p.type] === p.key;
 export function path() {
   const s = app.store, next = R.nextUnlock(s);
   chips();
@@ -261,6 +261,7 @@ export function settingChoices(voices) {
   choices('theme', [['system', 'Same as phone'], ['light', 'Light'], ['dark', 'Dark']].map(([k, n]) => [k, `<span class="themeico ${k}"></span>${n}`]), s.theme);
   choices('boardStyle', Object.entries(BOARDS).map(([k, b]) => [k, `${swatch('board', k, s)}<span>${b[0]}</span>`, R.lockedAt(s, 'board', k), b[0]]), s.board);
   choices('texture', Object.entries(TEXTURES).map(([k, t]) => [k, `${swatch('texture', k, s)}<span>${t[0]}</span>`, R.lockedAt(s, 'texture', k), t[0]]), s.texture);
+  choices('mascotSkin', Object.entries(A.SKINS).map(([k, n]) => [k, `${swatch('mascot', k, s)}<span>${n}</span>`, R.lockedAt(s, 'mascot', k), n]), s.mascot);
   choices('pieceSet', Object.entries(PIECE_SETS).map(([k, n]) => [k, `${swatch('pieces', k, s)}<span>${n}</span>`, R.lockedAt(s, 'pieces', k), n]), s.pieces);
   const esc = t => t.replaceAll('<', '&lt;');
   choices('voice', [['', '<span>Phone default</span>'], ...voices.map(([k, n]) => [k, `<span>${esc(n)}</span>`])], voices.some(v => v[0] === s.voiceName) ? s.voiceName : '');

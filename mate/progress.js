@@ -3,7 +3,7 @@ export const DEFAULTS = {
   mode: 'shuffle', streak: 0, solved: 0, rating: 800, realRating: '', goal: 5, xp: 0,
   day: '', today: 0, dayStreak: 0, bestDayStreak: 0, lastDay: '',
   autoNext: false, sound: true, volume: 0.7, speak: false, voiceName: '', rate: 1,
-  theme: 'system', board: 'lavender', light: '#e9e8f8', dark: '#8f88c9', texture: 'none', pieces: 'cburnett',
+  theme: 'system', board: 'lavender', light: '#e9e8f8', dark: '#8f88c9', texture: 'none', pieces: 'cburnett', mascot: 'classic',
   log: {}, awardsSeen: null, pathSeen: null, seen: [], mistakes: {}, stats: {}, awards: {}, count: {}, quests: null, bestStreak: 0, kept: null,
 };
 export const dayOf = (date = new Date()) => date.toLocaleDateString('en-CA');

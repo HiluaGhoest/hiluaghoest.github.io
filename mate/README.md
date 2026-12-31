@@ -22,7 +22,7 @@ On a computer: `python3 -m http.server 8000`, then open http://localhost:8000. O
 | speech.js | Reads explanations aloud with the phone's offline voices |
 | app.js | Board, moves, settings, navigation |
 | screens.js | Home, practice, skill path, trophies, insights |
-| art.js | Mascot, icons, topic pictures and medals, drawn as SVG |
+| art.js | Coach skins, icons, topic pictures and medals, drawn as SVG |
 | looks.js, pieces.js | Boards, textures and piece drawings |
 | progress.js | Rating, streaks, speed bonus, mistake schedule, per-theme record |
 | rewards.js | Skill path unlocks, daily quests, achievements |

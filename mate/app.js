@@ -624,6 +624,8 @@ function applyLook() {
   root.style.setProperty('--sq-l', light || store.light);
   root.style.setProperty('--sq-d', deep || store.dark);
   root.style.setProperty('--tex', (TEXTURES[store.texture] || TEXTURES.none)[1]);
+  const skin = A.setSkin(store.mascot), coach = $('mascot').firstElementChild;
+  if (coach?.dataset.skin !== skin) $('mascot').innerHTML = A.mascot(coach?.dataset.mood);
   paintBars();
 }
 function paintBars() {
@@ -675,7 +677,7 @@ function testVoice() {
   read('Knight takes f3, check. This is how I sound.');
 }
 $('testVoice').onclick = testVoice;
-const PICKERS = { dailyGoal: 'goal', theme: 'theme', boardStyle: 'board', texture: 'texture', pieceSet: 'pieces', voice: 'voiceName' };
+const PICKERS = { dailyGoal: 'goal', theme: 'theme', boardStyle: 'board', texture: 'texture', pieceSet: 'pieces', mascotSkin: 'mascot', voice: 'voiceName' };
 $('settings').addEventListener('click', e => {
   const b = e.target.closest('.opt'), row = b?.parentElement.id;
   if (!b || !PICKERS[row]) return;
@@ -703,7 +705,6 @@ $('goalCard').onclick = () => openSettings('goalHead');
 
 /* ---------- boot ---------- */
 for (const el of document.querySelectorAll('[data-icon]')) el.insertAdjacentHTML('afterbegin', A.icon(el.dataset.icon));
-$('mascot').innerHTML = A.mascot();
 V.init({ store, save, play, go, ready: () => !!pack, chooseTopic, equip, openSettings });
 async function boot() {
   applyLook();

@@ -1,12 +1,22 @@
 // XP unlocks, daily quests and achievements. No DOM, so node can test it.
 // The path only unlocks looks. Puzzle topics are all open.
 export const PATH = [
-  [50, 'board', 'midnight', 'Midnight board'], [150, 'pieces', 'totoy', 'Totoy pieces'],
-  [300, 'texture', 'stripes', 'Stripes texture'], [500, 'board', 'coral', 'Coral board'],
-  [700, 'pieces', 'kiwen-suwi', 'Kiwen-Suwi pieces'], [900, 'texture', 'checks', 'Checks texture'],
-  [1200, 'board', 'mint', 'Mint board'], [1500, 'board', 'custom', 'Your own board colors'],
-  [1900, 'pieces', 'cardinal', 'Cardinal pieces'], [2300, 'texture', 'ripples', 'Ripples texture'],
-  [2800, 'pieces', 'gioco', 'Gioco pieces'], [3400, 'pieces', 'horsey', 'Horsey pieces'],
+  [50, 'board', 'midnight', 'Midnight board'],
+  [150, 'pieces', 'totoy', 'Totoy pieces'],
+  [300, 'texture', 'stripes', 'Stripes texture'],
+  [400, 'mascot', 'warlord', 'Warlord knight'],
+  [500, 'board', 'coral', 'Coral board'],
+  [700, 'pieces', 'kiwen-suwi', 'Kiwen-Suwi pieces'],
+  [900, 'texture', 'checks', 'Checks texture'],
+  [1050, 'mascot', 'engine', 'Engine knight'],
+  [1200, 'board', 'mint', 'Mint board'],
+  [1500, 'board', 'custom', 'Your own board colors'],
+  [1900, 'pieces', 'cardinal', 'Cardinal pieces'],
+  [2100, 'mascot', 'revenant', 'Revenant knight'],
+  [2300, 'texture', 'ripples', 'Ripples texture'],
+  [2800, 'pieces', 'gioco', 'Gioco pieces'],
+  [3400, 'pieces', 'horsey', 'Horsey pieces'],
+  [3700, 'mascot', 'onyx', 'Onyx knight'],
   [4000, 'pieces', 'shapes', 'Shapes pieces'],
 ].map(([xp, type, key, name]) => ({ xp, type, key, name }));
 
