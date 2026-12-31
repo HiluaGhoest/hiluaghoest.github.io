@@ -38,16 +38,16 @@ assert.deepEqual(E.recap(s, '2026-12'), { month: '2026-12', puzzles: 5, days: 2,
 assert.equal(E.recap(s, '2026-11').puzzles, 0);
 
 // choosing one of three: unlocks just that one, once
-s = fresh(); s.xp = 3600;
-assert.deepEqual(E.pending(s), [1000, 3400]);
+s = fresh(); s.xp = 3700;
+assert.deepEqual(E.pending(s), [1000, 3620]);
 const three = E.options(s, 1000);
 assert.equal(three.length, 3);
-assert(three.every(p => p.xp > 3600 && R.lockedAt(s, p.type, p.key)));
+assert(three.every(p => p.xp > 3700 && R.lockedAt(s, p.type, p.key)));
 assert.equal(new Set(three.map(p => p.type)).size, 3);
 assert(E.choose(s, 1000, three[1])); assert(!E.choose(s, 1000, three[0]));
 assert.equal(R.lockedAt(s, three[1].type, three[1].key), 0); assert(R.lockedAt(s, three[0].type, three[0].key));
-assert.deepEqual(E.pending(s), [3400]);
-assert(!E.options(s, 3400).includes(three[1]));
+assert.deepEqual(E.pending(s), [3620]);
+assert(!E.options(s, 3620).includes(three[1]));
 s.xp = 80000; assert.deepEqual(E.pending(s), []);
 
 // training sets

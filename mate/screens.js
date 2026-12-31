@@ -195,7 +195,7 @@ export function reveal(key, line, use, later) {
 const COACH_NAMES = { warlord: 'The Warlord', engine: 'The Engine', revenant: 'The Revenant', onyx: 'Onyx', gilded: 'The Gilded knight', crystal: 'The Crystal knight', phoenix: 'The Phoenix', cosmic: 'The Cosmic knight' };
 
 /* ---------- skill path ---------- */
-const STAGES = { 0: 'The stables', 1500: 'The courtyard', 2800: 'The castle', 4000: 'The throne room' };
+const STAGES = { 0: 'The stables', 9060: 'The courtyard', 19940: 'The castle', 29980: 'The throne room' };
 const X = [28, 66, 40, 74];              // where each stop sits, in percent
 const ROW = 150, BANNER = 82;            // must match .stop and .stage in app.css
 // a sound pack is "in use" when every category plays it

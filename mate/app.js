@@ -370,7 +370,7 @@ function reward() {
   const extra = run?.kind === 'daily' && !store.daily[run.day] ? (clean ? 60 : 30) : 0;   // the daily puzzle's own prize
   store.xp += extra;
   const xp = paid.xp + extra;
-  let text = !xp ? 'Solved' : paid.extra ? `+${xp} XP extra practice` : `+${xp} XP`;
+  let text = !xp ? 'Solved' : paid.extra ? `+${xp} XP` : `+${xp} XP goal boost`;
   let news = null;
   if (helped) {
     // solved with a hint: no rating, the clean run is not extended, and it is asked again
@@ -1083,7 +1083,7 @@ async function boot() {
   if (!store.welcomed) welcome();
   else if (store.planNote) {
     store.planNote = false; save();
-    V.detail(A.icon('flame'), 'Daily plans are here', 'Quests and rewards now follow the plan you pick. Your XP and the path both grew four times, so nothing you unlocked is lost.', '',
+    V.detail(A.icon('flame'), 'Daily plans are here', 'Quests and rewards now follow the plan you pick. Your XP was converted along with the path, so nothing you unlocked is lost.', '',
       ['Choose my plan', () => V.askPlan()], ['Later']);
   }
   engine.start().catch(console.error);

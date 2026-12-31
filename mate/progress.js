@@ -1,7 +1,7 @@
 // Saved progress and the rules around it. No DOM here, so it can be tested in node.
 import { migrate } from './economy.js';
 export const DEFAULTS = {
-  mode: 'shuffle', streak: 0, solved: 0, rating: 800, realRating: '', goal: 20, nextGoal: 0, economy: 2, goalPaid: '', part: null, planNote: false, xp: 0,
+  mode: 'shuffle', streak: 0, solved: 0, rating: 800, realRating: '', goal: 20, nextGoal: 0, economy: 3, goalPaid: '', part: null, planNote: false, xp: 0,
   day: '', today: 0, dayStreak: 0, bestDayStreak: 0, lastDay: '',
   autoNext: false, sound: true, volume: 0.7, speak: false, voiceName: '', rate: 1,
   theme: 'system', board: 'lavender', light: '#e9e8f8', dark: '#8f88c9', texture: 'none', pieces: 'cburnett', mascot: 'classic',

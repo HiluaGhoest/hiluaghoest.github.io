@@ -68,7 +68,7 @@ export function recap(s, month) {
 }
 
 /* ---------- choose one of three ---------- */
-export const CHOICE_STOPS = [1000, 3400, 6800, 10000, 14800, 20800, 30400];
+export const CHOICE_STOPS = [1000, 3620, 10740, 17420, 27460, 40020, 60100];
 const open = (s, p) => !lockedAt(s, p.type, p.key);
 // Looks from further along the path, of different kinds where possible. The rest still unlock in their turn.
 export function options(s, stop) {

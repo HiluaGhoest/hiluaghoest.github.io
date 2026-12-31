@@ -109,11 +109,11 @@ export function gauntlet(store, pack, rnd) {
 export const RIVALS = [
   { key: 'warlord', name: 'the Warlord', place: 'The stables', xp: 1600, hp: 5, offset: -150, themes: ['hangingPiece', 'fork'],
     intro: 'You leave pieces lying around? I collect them.', win: 'Well fought. I ride with you now.', lose: 'Come back when your pieces are guarded.' },
-  { key: 'engine', name: 'the Engine', place: 'The courtyard', xp: 6040, hp: 6, offset: -50, themes: ['pin', 'skewer', 'discoveredAttack'],
+  { key: 'engine', name: 'the Engine', place: 'The courtyard', xp: 9140, hp: 6, offset: -50, themes: ['pin', 'skewer', 'discoveredAttack'],
     intro: 'I have calculated your lines. All of them.', win: 'Result unexpected. Updating loyalties.', lose: 'Outcome as predicted.' },
-  { key: 'revenant', name: 'the Revenant', place: 'The castle', xp: 11240, hp: 7, offset: 0, themes: ['mateIn1', 'mateIn2'],
+  { key: 'revenant', name: 'the Revenant', place: 'The castle', xp: 20020, hp: 7, offset: 0, themes: ['mateIn1', 'mateIn2'],
     intro: 'Every king falls. Show me you know how.', win: 'Then I will haunt them for you.', lose: 'The dead are patient.' },
-  { key: 'onyx', name: 'Onyx', place: 'The throne room', xp: 16040, hp: 8, offset: 100, themes: ['deflection', 'quietMove', 'sacrifice'],
+  { key: 'onyx', name: 'Onyx', place: 'The throne room', xp: 30060, hp: 8, offset: 100, themes: ['deflection', 'quietMove', 'sacrifice'],
     intro: 'The quiet moves decide who rules.', win: 'You see in the dark. I am yours.', lose: 'Not yet.' },
 ];
 export const rivalOf = key => RIVALS.find(r => r.key === key);
@@ -133,7 +133,7 @@ export function rival(store, pack, key, rnd) {
 export function seedRivals(s) {
   if (s.rivalsSeeded) return;
   s.beaten ||= {};
-  for (const [key, xp] of [['warlord', 1600], ['engine', 4200], ['revenant', 8400], ['onyx', 14800]])
+  for (const [key, xp] of [['warlord', 1600], ['engine', 5300], ['revenant', 14080], ['onyx', 27460]])
     if (s.xp >= xp || s.mascot === key) s.beaten[key] = true;
   s.rivalsSeeded = true;
 }
