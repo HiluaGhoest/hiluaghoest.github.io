@@ -550,3 +550,11 @@ i.mtrail.t-ember{box-shadow:0 0 8px 2px rgba(255,90,31,.7)}
 @media (min-width:900px) and (min-height:560px){#style{max-width:640px}}
 @media (prefers-reduced-motion:reduce){i.mtrail{display:none}}
 @media (max-width:379px){h1{font-size:20px}}
+
+/* ---------- test mode ---------- */
+.code{display:flex;gap:8px}
+.code input{flex:1;min-width:0;font:800 16px Nunito,sans-serif;color:var(--ink);background:var(--card);border:2px solid var(--line);border-radius:14px;padding:8px 12px}
+#testLeave{width:100%}
+.chip.test{background:var(--gold);border-color:var(--gold-d);color:#3a2500;padding:2px 8px}
+@media (max-width:379px){.chip.test~.chip.lvl{display:none}}
+@media (max-width:379px){header:has(.chip.test) h1{font-size:17px}}

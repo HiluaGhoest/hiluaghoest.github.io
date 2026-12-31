@@ -24,8 +24,10 @@ export const modeName = () => (modes().find(m => m[0] === app.store.mode) || mod
 
 export function chips() {
   const s = app.store, lv = P.level(s.xp);
+  let test = false;
+  try { test = !!localStorage.getItem('mate2-real'); } catch {}
   for (const el of document.querySelectorAll('.stats')) {
-    el.innerHTML = `<span class="chip" title="Day streak">${A.icon('flame', s.dayStreak ? '' : 'off')}<b>${s.dayStreak}</b></span>
+    el.innerHTML = `${test ? '<span class="chip test" title="Test mode is on">Test</span>' : ''}<span class="chip" title="Day streak">${A.icon('flame', s.dayStreak ? '' : 'off')}<b>${s.dayStreak}</b></span>
       <span class="chip" title="Experience points">${A.icon('xp')}<b>${s.xp}</b></span>
       <span class="chip lvl" title="Level ${lv.level}, ${lv.into} of ${lv.need} XP" style="--p:${lv.into / lv.need * 100}"><b>${lv.level}</b></span>`;
   }

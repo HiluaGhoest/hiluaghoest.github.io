@@ -121,6 +121,17 @@ export function lockInfo(s, type, key) {
 // Home-screen places open with the same milestones as the path's three stages.
 export const BACKDROP_XP = { courtyard: 1500, castle: 2800 };
 
+// A copy of the save with everything unlocked, for trying things out. The original is not touched.
+export function maxed(s, today) {
+  const t = structuredClone(s), most = Math.max(5000, t.xp);
+  Object.assign(t, { xp: most, pathSeen: most, solved: Math.max(999, t.solved), bestStreak: 30, bestDayStreak: 60, dayStreak: 60, lastDay: today,
+    count: { brilliant: 20, great: 50, fast: 50, learned: 20 } });
+  t.awards = Object.fromEntries(ACHIEVEMENTS.map(a => [a.id, t.awards?.[a.id] || today]));
+  t.awardsSeen = Object.keys(t.awards);
+  t.seenItems = earned(t);
+  return t;
+}
+
 // Everything earned so far, as "type:key".
 export function earned(s) {
   return [...TROPHY_REWARDS, ...PATH, ...Object.keys(BACKDROP_XP).map(key => ({ type: 'backdrop', key }))]

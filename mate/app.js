@@ -24,7 +24,12 @@ const seen = new Set(store.seen);
 store.kept ||= store.board === 'custom' ? ['board:custom'] : [];
 store.bestStreak = Math.max(store.bestStreak, store.streak);
 R.award(store, P.dayOf());
+// Test mode keeps the real save aside under BACKUP until the player leaves it.
+const BACKUP = 'mate2-real';
+const testing = () => { try { return !!localStorage.getItem(BACKUP); } catch { return false; } };
+let frozen = false;                      // set while the save is being swapped, just before reloading
 function save() {
+  if (frozen) return;
   store.seen = [...seen].slice(-6000);
   try { localStorage.setItem('mate2', JSON.stringify(store)); } catch {}
 }
@@ -729,9 +734,37 @@ $('settings').addEventListener('click', e => {
 });
 const equip = (type, key) => changed(type, key);
 for (const id of ['topics', 'settings', 'detail']) $(id).addEventListener('close', paintBars);
+function showTestMode(message) {
+  const on = testing();
+  $('testEntry').hidden = on;
+  $('testLeave').hidden = !on;
+  $('testNote').textContent = message || (on ? 'Test mode is on: everything is unlocked. Your real progress is kept aside, and anything you do now is thrown away when you leave.' : '');
+}
+function swapSave(write) {
+  try { write(); } catch { return showTestMode('This browser would not store the copy, so nothing changed.'); }
+  frozen = true;
+  location.reload();
+}
+function applyCode() {
+  const code = $('testCode').value.trim().toLowerCase();
+  if (code !== 'unlockall') return showTestMode(code ? 'That code does nothing.' : '');
+  save();
+  swapSave(() => {
+    localStorage.setItem(BACKUP, JSON.stringify(store));
+    localStorage.setItem('mate2', JSON.stringify(R.maxed(store, P.dayOf())));
+  });
+}
+$('testApply').onclick = applyCode;
+$('testCode').onkeydown = e => { if (e.key === 'Enter') applyCode(); };
+$('testLeave').onclick = () => swapSave(() => {
+  localStorage.setItem('mate2', localStorage.getItem(BACKUP));
+  localStorage.removeItem(BACKUP);
+});
 function openSettings(section) {
   autoHeld = true;
   fillSettings();
+  $('testCode').value = '';
+  showTestMode();
   $('offline').textContent = navigator.serviceWorker?.controller
     ? 'Saved on this device. You can use it without internet.'
     : 'Not saved yet. Open the app once over https while online.';

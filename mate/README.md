@@ -43,3 +43,6 @@ No LLM is used: every sentence comes from the engine and the code.
 ## Licences
 Stockfish is GPLv3: if you publish the app, keep its licence text (CREDITS.txt) and keep your source available.
 Pieces: see CREDITS.txt (Staunty, Maestro and California are non-commercial: remove them before selling the app). chess.js: BSD. Nunito: OFL. Puzzles: Lichess, CC0.
+
+## Testing
+Settings > Testing, enter `unlockall` to open every cosmetic and trophy. Your real progress is set aside and comes back with "Leave test mode".
