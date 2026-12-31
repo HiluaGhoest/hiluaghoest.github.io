@@ -300,7 +300,7 @@ async function start(p) {
   step = 0; selected = null; lastMove = null; hintLevel = 0; arrows = []; badge = null; clearDrawings();
   board.reset(); autoHeld = false; gone = null;
   stopFinisher($('boardwrap'));
-  $('toast').hidden = true; $('fx').replaceChildren();
+  $('fx').replaceChildren();               // a trophy notice stays for its own few seconds
   $('promo').hidden = true;
   const side = puzzle.solver === 'w' ? 'White' : 'Black';
   puzzle.mate = puzzle.themes.includes('mate') ? solverMoves() : 0;
@@ -544,8 +544,7 @@ async function correct(fenBefore, rest, mine) {
   if (solved) offerSteps(puzzle.startFen, line);
   if (quiet) addThreat(info, played, solved);
   setButtons(); render();
-  if (mated) endGame().then(() => screen === 'game' && worth.party());
-  else worth?.party();
+  const party = mated ? endGame().then(() => screen === 'game' && worth.party()) : Promise.resolve(worth?.party());
   if (more) {
     await wait(1100);
     if (mine !== gen) return;
@@ -555,9 +554,16 @@ async function correct(fenBefore, rest, mine) {
     after(`They answered ${lastMove.san}. Your move.`);
     setState('solve'); render();
   } else if (store.autoNext) {
-    await wait(3000);
+    // time to read, and never before the finisher, the rewards and the voice are done
+    await Promise.all([party, wait(3000)]);
+    await voiceDone();
     if (mine === gen && !autoHeld && screen === 'game' && !document.querySelector('dialog[open]')) onward();
   }
+}
+async function voiceDone() {
+  if (!speech.speaking()) return;
+  for (let i = 0; i < 100 && speech.speaking(); i++) await wait(300);   // some phones never say they finished
+  await wait(400);
 }
 // On to the next puzzle, stopping once to sum up the day when the goal has just been reached.
 function onward() {
@@ -899,16 +905,21 @@ function offerLesson(topic, otherwise) {
 
 /* ---------- celebrating ---------- */
 let toastTimer = 0;
+// Resolves once nothing here still needs the player to stay on this puzzle.
 function celebrate(xp, unlocked, won) {
   const colors = ['#6a4cf0', '#ffad1f', '#1f9d57', '#8f88c9', '#ff6a5a'];
   $('fx').innerHTML = !xp ? '' : `<b class="xpfly">+${xp} XP</b>` + (still.matches ? '' : Array.from({ length: 28 }, (_, i) =>
     `<i style="--x:${Math.cos(i * 2.4) * (30 + i * 4)}px;--y:${-70 - (i % 7) * 22}px;--r:${i * 67}deg;background:${colors[i % 5]}"></i>`).join(''));
   const coach = unlocked.find(u => u.type === 'mascot');
-  if (coach) setTimeout(() => screen === 'game' && V.reveal(coach.key, quipFor(coach.key, 'home'), () => equip('mascot', coach.key)), 1300);
+  const shown = !coach ? wait(xp ? 1700 : 0) : wait(1300).then(() => {
+    if (screen !== 'game') return;
+    V.reveal(coach.key, quipFor(coach.key, 'home'), () => equip('mascot', coach.key));
+    return new Promise(done => $('reveal').addEventListener('close', done, { once: true }));
+  });
   const gifts = R.TROPHY_REWARDS.filter(r => won.some(a => a.id === r.trophy));
   const prize = won[0] ? [A.medal(won[0].id), `Trophy earned: ${won[0].name}`, gifts.length ? `New in Style: ${gifts.map(g => g.name).join(', ')}` : won[0].text, gifts.length ? 'style' : 'you']
     : unlocked[0] ? [A.icon('xp'), 'Unlocked on your path', unlocked[0].name, 'path'] : null;
-  if (!prize) return;
+  if (!prize) return shown;
   sound(store, 'trophy'); buzz('reward');
   if (gifts.length || unlocked.length) setTimeout(() => sound(store, 'unlock'), 550);
   const [art, head, name, to] = prize;
@@ -924,6 +935,7 @@ function celebrate(xp, unlocked, won) {
   };
   clearTimeout(toastTimer);
   toastTimer = setTimeout(() => ($('toast').hidden = true), 4500);
+  return shown;
 }
 
 /* ---------- topics ---------- */

@@ -12,6 +12,7 @@ export const keyOf = v => [v.voiceURI, v.name, v.lang].join('|');
 if (supported()) speechSynthesis.getVoices();   // some phones only load the list after the first ask
 
 let current = null, timer = 0, watchdog = 0;    // keeping `current` stops Chrome discarding it mid-sentence
+export const speaking = () => supported() && (speechSynthesis.speaking || speechSynthesis.pending);
 export function stop() {
   clearTimeout(timer); clearTimeout(watchdog);
   current = null;
