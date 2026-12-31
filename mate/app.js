@@ -706,7 +706,6 @@ function finishRun() {
 /* ---------- welcome and lessons ---------- */
 const topicArt = k => `<span class="art t-${k}">${A.topic(k)}</span>`;
 function welcome() {
-  store.welcomed = true; save();
   V.detail(A.mascot('good', 'bob'), 'Welcome to Knightwise', 'I will be your coach. Play a move and I will tell you why it works, or why it does not. How well do you know chess?',
     `<div class="levels">${M.LEVELS.map(([k, label]) => `<button type="button" class="btn ghost" data-level="${k}">${label}</button>`).join('')}</div>`, null, ['Skip', () => {}]);
   $('detailBody').onclick = e => {
@@ -717,7 +716,9 @@ function welcome() {
     store.rating = level[2]; save();
     startMode.placement();
   };
-  $('detail').addEventListener('close', () => ($('detailBody').onclick = null), { once: true });
+  // done only once it has been answered or skipped: seeing it is not enough, or installing the app
+  // from the browser with it still open would mean the app never shows it
+  $('detail').addEventListener('close', () => { $('detailBody').onclick = null; store.welcomed = true; save(); }, { once: true });
 }
 // The first time a topic is picked, offer its short lesson.
 function offerLesson(topic, otherwise) {
