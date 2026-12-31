@@ -2,24 +2,32 @@
 // The path only unlocks looks. Puzzle topics are all open.
 export const PATH = [
   [50, 'board', 'midnight', 'Midnight board'],
+  [75, 'board', 'walnut', 'Walnut board'],
   [100, 'sound', 'marble', 'Marble sounds'],
   [150, 'pieces', 'totoy', 'Totoy pieces'],
+  [185, 'texture', 'felt', 'Felt texture'],
   [220, 'trail', 'bubbles', 'Bubble trail'],
+  [260, 'board', 'ocean', 'Ocean board'],
   [300, 'texture', 'stripes', 'Stripes texture'],
   [350, 'finisher', 'frozen', 'Frozen finisher'],
   [400, 'mascot', 'warlord', 'Warlord knight'],
   [450, 'sound', 'glass', 'Glass sounds'],
   [500, 'board', 'coral', 'Coral board'],
+  [550, 'texture', 'dots', 'Dots texture'],
   [600, 'trail', 'frost', 'Frost trail'],
   [700, 'pieces', 'kiwen-suwi', 'Kiwen-Suwi pieces'],
+  [750, 'board', 'forest', 'Forest board'],
   [800, 'finisher', 'blade', 'Blade finisher'],
   [900, 'texture', 'checks', 'Checks texture'],
   [1000, 'sound', 'water', 'Water sounds'],
   [1050, 'mascot', 'engine', 'Engine knight'],
   [1130, 'trail', 'petals', 'Petal trail'],
   [1200, 'board', 'mint', 'Mint board'],
+  [1280, 'board', 'sakura', 'Sakura board'],
   [1350, 'finisher', 'pixel', 'Pixel burst finisher'],
+  [1420, 'texture', 'leather', 'Leather texture'],
   [1500, 'board', 'custom', 'Your own board colors'],
+  [1580, 'board', 'rosewood', 'Rosewood board'],
   [1650, 'trail', 'hoofprints', 'Hoofprint trail'],
   [1780, 'sound', 'kalimba', 'Kalimba sounds'],
   [1900, 'pieces', 'cardinal', 'Cardinal pieces'],
@@ -27,10 +35,14 @@ export const PATH = [
   [2100, 'mascot', 'revenant', 'Revenant knight'],
   [2200, 'trail', 'pixels', 'Pixel trail'],
   [2300, 'texture', 'ripples', 'Ripples texture'],
+  [2350, 'texture', 'bricks', 'Bricks texture'],
   [2450, 'sound', 'space', 'Space sounds'],
   [2620, 'trail', 'ink', 'Ink brush trail'],
+  [2700, 'board', 'emerald', 'Emerald board'],
   [2800, 'pieces', 'gioco', 'Gioco pieces'],
+  [2900, 'texture', 'carbon', 'Carbon texture'],
   [3000, 'finisher', 'petrify', 'Petrify finisher'],
+  [3100, 'board', 'sunset', 'Sunset board'],
   [3200, 'trail', 'notes', 'Music note trail'],
   [3400, 'pieces', 'horsey', 'Horsey pieces'],
   [3550, 'trail', 'shadow', 'Shadow trail'],
@@ -40,6 +52,19 @@ export const PATH = [
   [4600, 'sound', 'crypt', 'Crypt sounds'],
   [5000, 'trail', 'arc', 'Electric arc trail'],
   [5500, 'finisher', 'graveyard', 'Graveyard finisher'],
+  [5750, 'board', 'desert', 'Desert board'],
+  [6000, 'texture', 'metal', 'Brushed metal texture'],
+  [6250, 'board', 'wine', 'Wine board'],
+  [6500, 'texture', 'diamonds', 'Diamonds texture'],
+  [6750, 'board', 'ebony', 'Ebony board'],
+  [7000, 'texture', 'slate', 'Slate texture'],
+  [7250, 'board', 'candy', 'Candy board'],
+  [7500, 'texture', 'hexagons', 'Hexagons texture'],
+  [7750, 'board', 'arctic', 'Arctic board'],
+  [8000, 'texture', 'granite', 'Granite texture'],
+  [8300, 'board', 'obsidian', 'Obsidian board'],
+  [8650, 'texture', 'starry', 'Starry texture'],
+  [9000, 'board', 'royal', 'Royal board'],
 ].map(([xp, type, key, name]) => ({ xp, type, key, name }));
 
 export const lockedAt = (s, type, key) => {
@@ -153,8 +178,8 @@ export function lockInfo(s, type, key) {
   if (!xp || s.xp >= xp) return null;
   return { how: `Reach ${xp} XP on the skill path`, short: `${xp} XP`, part: s.xp / xp, progress: `${s.xp} of ${xp} XP` };
 }
-// Home-screen places open with the same milestones as the path's three stages.
-export const BACKDROP_XP = { courtyard: 1500, castle: 2800 };
+// Home-screen places open with the same milestones as the path's four stages.
+export const BACKDROP_XP = { courtyard: 1500, castle: 2800, throne: 4000 };
 
 // A copy of the save with everything unlocked, for trying things out. The original is not touched.
 export function maxed(s, today) {

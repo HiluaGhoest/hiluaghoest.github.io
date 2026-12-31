@@ -573,7 +573,8 @@ i.mtrail.t-arc{box-shadow:0 0 8px 3px #9c86ff}
 #testLeave{width:100%}
 .chip.test{background:var(--gold);border-color:var(--gold-d);color:#3a2500;padding:2px 8px}
 @media (max-width:379px){.chip.test~.chip.lvl{display:none}}
-@media (max-width:379px){header:has(.chip.test) h1{font-size:17px}}
+header:has(.chip.test) .chip.lvl{display:none}
+@media (max-width:379px){header:has(.chip.test) h1{font-size:17px}header:has(.chip.test) .chip[title="Day streak"]{display:none}}
 @media (prefers-reduced-motion:reduce){i.mtrail,.mtrail-line{display:none}}
 
 /* ---------- speeds and finisher tiles ---------- */
@@ -586,3 +587,18 @@ i.mtrail.t-arc{box-shadow:0 0 8px 3px #9c86ff}
 .sw-trail.t-petals i{border-radius:90% 0}.sw-trail.t-pixels i{border-radius:0}.sw-trail.t-hoofprints i{background:none;border:3px solid var(--c);border-bottom-color:transparent}
 .sw-trail.t-bubbles i{background:none;border:2px solid var(--c)}
 .n-finisher,.n-trail,.n-sound{border-radius:22px}
+
+/* ---------- custom board picker ---------- */
+.picker{background:var(--card);border:2px solid var(--line);border-radius:20px;padding:12px;margin-top:10px}
+.sides{display:flex;gap:8px}
+.sides button{flex:1;display:flex;align-items:center;justify-content:center;gap:8px;border:2px solid var(--line);border-bottom-width:4px;border-radius:14px;padding:6px;font-weight:900;font-size:13.5px}
+.sides button[aria-pressed=true]{border-color:var(--violet);background:color-mix(in srgb,var(--violet) 14%,var(--card))}
+.sides i{width:22px;height:22px;border-radius:7px;box-shadow:0 0 0 2px var(--line)}
+.dabs{display:grid;grid-template-columns:repeat(7,1fr);gap:8px;margin:12px 0 6px}
+.dabs button{aspect-ratio:1;border-radius:10px;background:var(--c);box-shadow:inset 0 -4px rgba(0,0,0,.18),0 0 0 2px var(--line)}
+.dabs button[aria-pressed=true]{outline:3px solid var(--ink);outline-offset:2px}
+.slide{display:flex;align-items:center;gap:10px;margin-top:8px}.slide span{width:78px;flex:none;font-weight:800;font-size:13px}
+.slide input{flex:1;min-width:0;appearance:none;height:18px;border-radius:99px;background:var(--track);box-shadow:inset 0 0 0 2px rgba(0,0,0,.12)}
+.slide input::-webkit-slider-thumb{appearance:none;width:28px;height:28px;border-radius:50%;background:#fff;border:4px solid var(--violet);box-shadow:0 2px 5px rgba(0,0,0,.35);cursor:pointer}
+.slide input::-moz-range-thumb{width:20px;height:20px;border-radius:50%;background:#fff;border:4px solid var(--violet);cursor:pointer}
+.picker .warn{margin:8px 0 0;color:var(--bad);font-weight:800}.picker .warn:empty{display:none}

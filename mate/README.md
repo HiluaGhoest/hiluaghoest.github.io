@@ -25,6 +25,7 @@ On a computer: `python3 -m http.server 8000`, then open http://localhost:8000. O
 | art.js | Coach skins, icons, topic pictures and medals, drawn as SVG |
 | style.js | The Style screen and the player card |
 | looks.js, pieces.js | Every cosmetic's catalog, boards, textures and piece drawings |
+| picker.js | The Custom board's color picker |
 | persona.js | Each coach's personality and lines |
 | sound.js | Sound packs and finisher sounds, synthesized (no audio files) |
 | effects.js | Checkmate finishers and move trails |

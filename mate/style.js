@@ -6,6 +6,7 @@ import { CATALOG, BOARDS, TEXTURES, ARROWS, TITLES, FRAMES, swatch, pieceImg } f
 import { CATEGORIES, PACKS, setup, sample, finisherSound } from './sound.js';
 import { finisher, stop, trail, SPEEDS } from './effects.js';
 import { COACHES, say } from './persona.js';
+import * as picker from './picker.js';
 
 const $ = id => document.getElementById(id);
 let app;                                        // { store, save, equip, play }
@@ -19,7 +20,10 @@ let cat = 'coach', pick = null /* { type, key } being looked at */, soundCat = '
 
 const equippedKey = type => (type === 'sound' ? setup(app.store, soundCat).pack : app.store[type]);
 // What the previews show: the player's real choices with the thing being tried on laid over them.
-const look = () => ({ ...app.store, ...(pick && pick.type !== 'sound' ? { [pick.type]: pick.key } : {}) });
+const look = () => ({ ...app.store, ...(pick && pick.type !== 'sound' ? { [pick.type]: pick.key } : {}), ...(editing() ? picker.colors() : {}) });
+// The picker is open while the Custom board is the one being looked at (or worn).
+const editing = () => cat === 'board' && (pick?.type === 'board' ? pick.key : app.store.board) === 'custom' && !R.lockInfo(app.store, 'board', 'custom');
+const unsaved = () => editing() && (picker.colors().light !== app.store.light || picker.colors().dark !== app.store.dark);
 export const unseen = s => R.earned(s).filter(id => !s.seenItems.includes(id));
 
 /* ---------- player card (also used on the home screen) ---------- */
@@ -35,7 +39,7 @@ export function playerCard(s, choice = s) {
 /* ---------- previews ---------- */
 function mini(choice, pieces, cls = '') {
   const s = app.store, [, light, dark] = BOARDS[choice.board] || BOARDS.lavender;
-  const vars = `--sq-l:${light || s.light};--sq-d:${dark || s.dark};--tex:${(TEXTURES[choice.texture] || TEXTURES.none)[1].replaceAll('"', '&quot;')}`;
+  const vars = `--sq-l:${light || choice.light};--sq-d:${dark || choice.dark};--tex:${(TEXTURES[choice.texture] || TEXTURES.none)[1].replaceAll('"', '&quot;')}`;
   let html = '';
   for (let i = 0; i < 12; i++) {
     const p = pieces[i];
@@ -66,7 +70,7 @@ function preview(choice) {
   if (cat === 'places') return `<div class="place">${A.scenery(placeFor(app.store, choice.backdrop))}<div class="talk">${say(choice.mascot, 'home')}</div><div class="who">${A.mascot('idle', '', choice.mascot, choice.aura)}</div></div>`;
   return '';
 }
-export const placeFor = (s, key) => (key !== 'auto' ? key : s.xp >= R.BACKDROP_XP.castle ? 'castle' : s.xp >= R.BACKDROP_XP.courtyard ? 'courtyard' : 'stables');
+export const placeFor = (s, key) => (key !== 'auto' ? key : s.xp >= R.BACKDROP_XP.throne ? 'throne' : s.xp >= R.BACKDROP_XP.castle ? 'castle' : s.xp >= R.BACKDROP_XP.courtyard ? 'courtyard' : 'stables');
 
 function stage() {
   if (cat === 'rewards') return '';
@@ -74,13 +78,15 @@ function stage() {
   const type = pick?.type, lock = pick && R.lockInfo(s, type, pick.key);
   const on = pick && equippedKey(type) === pick.key;
   const base = type && CATALOG[type].base;
-  let bar = '<p class="hint">Tap anything below to try it on.</p>';
+  let bar = unsaved() ? '<div class="about"><strong>Custom</strong><small>Not saved yet</small></div><button class="btn primary" data-equip>Save colors</button>'
+    : '<p class="hint">Tap anything below to try it on.</p>';
   if (pick) {
     const label = names(type)[pick.key];
     const info = lock ? `<small>${lock.how} (${lock.progress})</small><span class="meter"><i style="width:${Math.min(1, lock.part) * 100}%"></i></span>`
       : `<small>${CATALOG[type].kind}${on ? ', equipped' : ''}</small>`;
     const button = lock ? `<button class="btn ghost" disabled>${A.icon('lock')}Locked</button>`
       : !on ? '<button class="btn primary" data-equip>Equip</button>'
+      : type === 'board' && unsaved() ? '<button class="btn primary" data-equip>Save colors</button>'
       : pick.key !== base && type !== 'sound' ? '<button class="btn ghost" data-unequip>Unequip</button>'
       : `<button class="btn ghost" disabled>${A.icon('check')}Equipped</button>`;
     bar = `<div class="about"><strong>${label}</strong>${info}</div>${button}`;
@@ -110,8 +116,7 @@ const toggle = (id, label, on) => `<label class="row"><span>${label}</span><inpu
 function body() {
   const s = app.store;
   if (cat === 'coach') return tiles('mascot') + tiles('aura') + toggle('chatter', 'Coach comments during puzzles', s.chatter);
-  if (cat === 'board') return tiles('board', 'Board colors')
-    + (s.board === 'custom' && !R.lockInfo(s, 'board', 'custom') ? `<label class="row"><span>Light squares</span><input type="color" id="light" value="${s.light}"></label><label class="row"><span>Dark squares</span><input type="color" id="dark" value="${s.dark}"></label>` : '')
+  if (cat === 'board') return (editing() ? picker.html() : '') + tiles('board', 'Board colors')
     + tiles('texture') + tiles('pieces', 'Pieces');
   if (cat === 'finisher') return toggle('respawn', 'King respawns after the finisher', s.respawn) + tiles('finisher', 'Plays when you deliver checkmate');
   if (cat === 'effects') return speeds('slide', 'Piece slide') + speeds('trailSpeed', 'Trail fade') + tiles('trail') + '<h2 class="group">Arrow colors</h2>' + arrowRow('arrowUser', 'Your drawings') + arrowRow('arrowGood', 'Good ideas') + arrowRow('arrowBad', 'Threats');
@@ -155,11 +160,12 @@ function markSeen() {
 }
 export function show(open) {
   if (open) { cat = open; pick = null; }
+  picker.load(app.store);
   fresh = new Set(unseen(app.store));
   markSeen();
   paint({ keep: false });
 }
-export function leave() { pick = null; if ($('stage')) stop($('stage')); }
+export function leave() { pick = null; picker.load(app.store); if ($('stage')) stop($('stage')); }
 
 function demo() {
   const s = app.store, choice = look(), box = $('stage').querySelector('.mini');
@@ -190,9 +196,14 @@ export function bind() {
     const el = e.target.closest('button');
     if (!el) return;
     const d = el.dataset, s = app.store;
-    if (d.cat) { cat = d.cat; pick = null; fresh = new Set(unseen(s)); markSeen(); return paint({ keep: false }); }
+    if (picker.click(d)) { paint(); return; }
+    if (d.cat) { picker.load(s); cat = d.cat; pick = null; fresh = new Set(unseen(s)); markSeen(); return paint({ keep: false }); }
     if (d.goto) { cat = HOME[d.goto]; if (d.goto === 'sound') soundCat = 'move'; pick = { type: d.goto, key: d.key }; fresh = new Set(unseen(s)); markSeen(); paint({ keep: false }); return requestAnimationFrame(demo); }
-    if (d.type) { pick = { type: d.type, key: d.key }; paint(); return requestAnimationFrame(demo); }
+    if (d.type) {
+      pick = { type: d.type, key: d.key };
+      paint({ keep: !(d.type === 'board' && d.key === 'custom' && editing()) });   // the picker is at the top
+      return requestAnimationFrame(demo);
+    }
     if (d.react) {
       const skin = look().mascot, svg = $('tryCoach').firstElementChild, bad = d.react === 'mistake';
       svg.dataset.mood = bad ? 'bad' : d.react === 'home' ? 'idle' : 'good';
@@ -202,11 +213,13 @@ export function bind() {
       return;
     }
     if ('demo' in d) return demo();
+    if ('equip' in d && !pick) pick = { type: 'board', key: 'custom' };
     if ('equip' in d || 'unequip' in d) {
       const type = pick.type, key = 'unequip' in d ? CATALOG[type].base : pick.key;
       pick = { type, key };
       if (type === 'sound') app.equip('sounds', { ...s.sounds, [soundCat]: { ...setup(s, soundCat), pack: key, mute: false } });
       else app.equip(type, key);
+      if (type === 'board' && key === 'custom') { const c = picker.colors(); app.equip('light', c.light); app.equip('dark', c.dark); }
       paint();
       $('stage').querySelector('.show').classList.add('equipped');
       return;
@@ -227,13 +240,19 @@ export function bind() {
       return paint();
     }
   });
+  // dragging a slider: update the preview without rebuilding the slider under the finger
+  screen.addEventListener('input', e => {
+    if (!picker.input(e.target, screen)) return;
+    pick = { type: 'board', key: 'custom' };
+    $('stage').innerHTML = stage();
+  });
   screen.addEventListener('change', e => {
     const { id, checked, value } = e.target, s = app.store;
     const sounds = patch => app.equip('sounds', { ...s.sounds, [soundCat]: { ...setup(s, soundCat), ...patch } });
     if (id === 'chatter' || id === 'respawn') app.equip(id, checked);
     if (id === 'catOn') sounds({ mute: !checked });
     if (id === 'catVol') sounds({ vol: +value });
-    if (id === 'light' || id === 'dark') app.equip(id, value);
+    if (e.target.dataset.hsl) return;
     paint();
     if (id === 'catOn' && checked || id === 'catVol') sample(s, soundCat, setup(s, soundCat).pack);
   });

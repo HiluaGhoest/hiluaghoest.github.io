@@ -101,8 +101,14 @@ const SCENE = {
   castle: towers(0, 62, 44, .17) + towers(298, 62, 44, .17) + towers(62, 236, 100, .11) + towers(132, 96, 66, .2)
     + `<path d="M166 150v-26q14-18 28 0v26Z" fill="#242149" fill-opacity=".35"/><path d="M31 44V22M329 44V22M180 66V42" stroke="#fff" stroke-opacity=".5" stroke-width="3"/><path d="M31 22h22l-7 7 7 7H31ZM329 22h22l-7 7 7 7h-22ZM180 42h22l-7 7 7 7h-22Z" fill="#ffad1f" fill-opacity=".85"/>`,
 };
-export const PLACES = { classic: 'Chess floor', stables: 'The stables', courtyard: 'The courtyard', castle: 'The castle' };
-export const scenery = key => `<svg class="scenery" viewBox="0 0 360 150" preserveAspectRatio="xMidYMax slice" aria-hidden="true">${SCENE[key] || ''}</svg>`;
+// The throne stands to the right, where the coach stands on the home screen.
+SCENE.throne = [34, 112, 190].map(x => `<rect x="${x}" y="16" width="22" height="134" ${w(.13)}/><rect x="${x - 5}" y="10" width="32" height="9" rx="3" ${w(.22)}/>`).join('')
+  + [70, 148].map(x => `<path d="M${x} 14h28v62l-14-11-14 11z" fill="#ffad1f" fill-opacity=".75"/><path d="M${x + 7} 40l3-9 4 7 4-7 3 9z" fill="#4a31bd"/>`).join('')
+  + `<path d="M262 138V54q0-24 34-28 34 4 34 28v84Z" fill="#ffad1f" fill-opacity=".9"/><path d="M272 130V60q0-18 24-21 24 3 24 21v70Z" fill="#9c2f55"/>`
+  + `<path d="M296 8l5 10 11-5-3 15h-26l-3-15 11 5z" fill="#ffc53d"/><rect x="250" y="102" width="16" height="40" rx="6" fill="#ffad1f"/><rect x="326" y="102" width="16" height="40" rx="6" fill="#ffad1f"/>`
+  + `<rect x="232" y="138" width="128" height="12" ${w(.3)}/><path d="M278 138h36l12 12h-60z" fill="#9c2f55"/>`;
+export const PLACES = { classic: 'Chess floor', stables: 'The stables', courtyard: 'The courtyard', castle: 'The castle', throne: 'The throne room' };
+export const scenery = (key, view = '0 0 360 150') => `<svg class="scenery" viewBox="${view}" preserveAspectRatio="xMidYMax slice" aria-hidden="true">${SCENE[key] || ''}</svg>`;
 
 /* ---------- small icons ---------- */
 const I = {
