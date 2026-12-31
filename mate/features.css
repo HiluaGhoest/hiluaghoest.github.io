@@ -1,0 +1,36 @@
+/* Home cards, lessons, chests, rivals and the coach reveal */
+#nemesisCard[hidden] { display: none; }
+.card .dots { display: flex; gap: 5px; margin-top: 6px; }
+.card .dots i { width: 9px; height: 9px; border-radius: 50%; background: rgba(127, 127, 200, .3); }
+.card .dots i.on { background: #ffad1f; }
+.meter.hp i { background: #ff6a5a; }
+.week li.frozen i, #week li.frozen i { color: #59b8ff; font-style: normal; }
+.goal.run #goalText { white-space: nowrap; }
+.lessons { display: flex; flex-wrap: wrap; gap: 8px; padding-bottom: 8px; }
+.lessons .opt { display: inline-flex; align-items: center; gap: 6px; }
+.lessons .opt svg { width: 14px; height: 14px; }
+.levels { display: grid; gap: 8px; margin: 8px 0; }
+.share { white-space: pre-wrap; font: inherit; font-weight: 800; padding: 10px; border-radius: 12px; background: rgba(127, 127, 200, .15); }
+.node.n-chest .face svg { width: 74%; height: 74%; }
+.stop.landmark .node { transform: translateX(-50%) scale(1.18); }
+.stop.landmark .node:active { transform: translateX(-50%) scale(1.12); }
+.node.n-rival.locked .face > * { filter: brightness(.25); }
+.chestlist { list-style: none; margin: 8px 0; padding: 0; text-align: left; }
+.chestlist li { display: flex; align-items: center; gap: 12px; padding: 8px 0; border-bottom: 2px solid rgba(127, 127, 200, .2); }
+.chestlist li > :first-child { width: 44px; height: 44px; flex: none; border-radius: 10px; overflow: hidden; }
+.chestlist li > span:nth-child(2) { flex: 1; display: grid; }
+.chestlist li.shut > :first-child { opacity: .45; }
+.chestlist li > svg { width: 20px; height: 20px; }
+.chestlist em { font-style: normal; font-weight: 800; }
+#reveal { border: 0; padding: 28px 22px; width: min(92vw, 380px); border-radius: 26px; text-align: center; color: #fff; background: #211d4d; }
+#reveal::backdrop { background: rgba(10, 8, 30, .88); }
+#reveal[open] { display: grid; gap: 10px; justify-items: center; }
+#reveal h3 { margin: 0; font-size: 1.5rem; }
+#reveal .btn { width: 100%; }
+#reveal .btn.ghost { color: #fff; background: transparent; border: 2px solid rgba(255, 255, 255, .35); box-shadow: none; }
+#reveal .who svg { width: 190px; height: 200px; animation: unveil 1.6s ease forwards; }
+@keyframes unveil { 0% { filter: brightness(0); transform: scale(.7); } 45% { filter: brightness(0); transform: scale(1.04); } 100% { filter: none; transform: none; } }
+@media (prefers-reduced-motion: reduce) { #reveal .who svg { animation: none; } }
+#detail .art { margin: 0 auto; }
+#detailBody .levels .btn { width: 100%; }
+#gauntletCard .art .ic, #gauntletCard .art .ic * { color: #fff; fill: #fff; }

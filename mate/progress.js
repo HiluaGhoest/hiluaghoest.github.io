@@ -6,6 +6,7 @@ export const DEFAULTS = {
   theme: 'system', board: 'lavender', light: '#e9e8f8', dark: '#8f88c9', texture: 'none', pieces: 'cburnett', mascot: 'classic',
   aura: 'none', finisher: 'shatter', trail: 'off', slide: 'normal', trailSpeed: 'normal', respawn: true, arrowUser: 'orange', arrowGood: 'green', arrowBad: 'red',
   sounds: {}, title: 'newcomer', frame: 'plain', finish: 'none', glow: 'none', glowColors: ['#6a4cf0', '#59d9ff', '#ff6fd8'], glowMove: 'flow', showcase: [], backdrop: 'auto', chatter: true, seenItems: null,
+  freezes: 0, frozen: [], recentBy: {}, misses: [], nemesis: null, spared: {}, beaten: {}, rivalsSeeded: false, lessons: {}, welcomed: false, daily: {}, dailyMissed: '', best: 0,
   log: {}, awardsSeen: null, pathSeen: null, seen: [], mistakes: {}, stats: {}, awards: {}, count: {}, quests: null, bestStreak: 0, kept: null,
 };
 export const dayOf = (date = new Date()) => date.toLocaleDateString('en-CA');
@@ -31,8 +32,17 @@ export function readBackup(text) {
 }
 export function rollDay(s, today = dayOf()) {
   if (s.day !== today) { s.day = today; s.today = 0; }
-  if (s.lastDay && s.lastDay < addDays(today, -1)) s.dayStreak = 0;
+  const yesterday = addDays(today, -1);
+  if (!s.lastDay || s.lastDay >= yesterday || !s.dayStreak) return;
+  const missed = [];
+  for (let d = addDays(s.lastDay, 1); d <= yesterday && missed.length <= MAX_FREEZES; d = addDays(d, 1)) missed.push(d);
+  if (missed.length > (s.freezes || 0)) { s.dayStreak = 0; return; }
+  // freezes cover the gap: the streak waits, it does not grow
+  s.freezes -= missed.length;
+  s.frozen = [...(s.frozen || []), ...missed].slice(-60);
+  s.lastDay = yesterday;
 }
+export const MAX_FREEZES = 2;
 export function countSolve(s, today = dayOf()) {
   rollDay(s, today);
   s.solved++; s.today++;
@@ -40,6 +50,7 @@ export function countSolve(s, today = dayOf()) {
   if (s.lastDay !== today) {
     s.dayStreak = s.lastDay === addDays(today, -1) ? s.dayStreak + 1 : 1;
     s.lastDay = today;
+    if (s.dayStreak % 7 === 0) s.freezes = Math.min(MAX_FREEZES, (s.freezes || 0) + 1);
   }
   s.bestDayStreak = Math.max(s.bestDayStreak, s.dayStreak);
 }
@@ -59,7 +70,8 @@ export function days(s, count, today = dayOf()) {
     const day = addDays(today, i - count + 1), e = s.log?.[day];
     // Days of the current streak count as played even if they predate the log.
     const streak = s.dayStreak > 0 && s.lastDay && day <= s.lastDay && day > addDays(s.lastDay, -s.dayStreak);
-    return { day, n: 0, clean: 0, miss: 0, xp: 0, rating: 0, ...e, played: !!e?.n || streak };
+    const frozen = !e?.n && !!s.frozen?.includes(day);
+    return { day, n: 0, clean: 0, miss: 0, xp: 0, rating: 0, ...e, frozen, played: !frozen && (!!e?.n || streak) };
   });
 }
 
@@ -85,7 +97,7 @@ export const level = xp => {
 /* ---------- mistakes come back ---------- */
 const GAPS = [1, 3, 7];   // days until the next visit after each clean solve
 export function addMistake(s, raw, today = dayOf()) {
-  s.mistakes[raw[0]] = { raw, stage: 0, due: addDays(today, 1) };
+  s.mistakes[raw[0]] = { raw, stage: 0, due: addDays(today, 1), on: today };
 }
 export function passMistake(s, id, today = dayOf()) {
   const m = s.mistakes[id];

@@ -1,6 +1,7 @@
 import * as X from './explain.js';
 import * as P from './progress.js';
 import * as R from './rewards.js';
+import * as M from './modes.js';
 import { Engine } from './engine.js';
 import * as speech from './speech.js';
 import * as A from './art.js';
@@ -26,6 +27,8 @@ const seen = new Set(store.seen);
 store.kept ||= store.board === 'custom' ? ['board:custom'] : [];
 store.bestStreak = Math.max(store.bestStreak, store.streak);
 R.award(store, P.dayOf());
+M.seedRivals(store);
+if (store.solved || store.xp) store.welcomed = true;
 let frozen = false;                      // set while the save is being swapped, just before reloading
 function save() {
   if (frozen) return;
@@ -40,6 +43,7 @@ let state = 'loading';                   // solve | busy | review | done
 let selected = null, lastMove = null, hintLevel = 0, arrows = [], arrowKind = '', badge = null;
 const marks = new Set();                 // squares the player painted red
 let userArrows = [], drawToggle = false, drawHeld = false, drawUsed = false, drawFrom = null;
+let run = null;                          // a placement, lesson, daily puzzle, gauntlet or rival match in progress
 let gen = 0;                             // bumps on every new puzzle or screen change so stale timers do nothing
 let sinceReturn = 1;                     // fresh puzzles served since the last returning mistake
 const wait = ms => new Promise(r => setTimeout(r, ms));
@@ -81,13 +85,14 @@ document.addEventListener('click', e => { if (e.target.closest('button:not(.sq)'
 
 /* ---------- board ---------- */
 let gone = null;                          // where a finished-off king stays hidden (respawn off)
+// "Punish it" turns the board round so the player sits where the opponent does.
+const facing = () => (puzzle.punished ? (puzzle.solver === 'w' ? 'b' : 'w') : puzzle.solver);
 function render() {
-  const solver = puzzle.solver;
-  board.draw({ game, flip: solver === 'b', selected, lastMove, marks, badge, gone, hint: hintLevel >= 2 && state === 'solve' ? line[step].slice(0, 2) : null });
+  board.draw({ game, flip: facing() === 'b', selected, lastMove, marks, badge, gone, hint: hintLevel >= 2 && state === 'solve' && !puzzle.punishing ? line[step].slice(0, 2) : null });
   drawArrows();
 }
 function drawArrows() {
-  board.arrows(puzzle.solver === 'b', [...arrows.map(a => [a, arrowKind]), ...userArrows.map(a => [a, 'user'])]);
+  board.arrows(facing() === 'b', [...arrows.map(a => [a, arrowKind]), ...userArrows.map(a => [a, 'user'])]);
   $('clearBtn').disabled = !marks.size && !userArrows.length;
 }
 function clearDrawings() { marks.clear(); userArrows = []; }
@@ -117,7 +122,7 @@ function say(title, sentences, { mood = 'idle', voice = false, label = null, eve
   act(mood === 'good' ? 'win' : mood === 'bad' ? 'lose' : '');
   if (event !== 'keep') quip(event, chance);
   $('bubble').className = 'bubble ' + (mood === 'good' || mood === 'bad' ? mood : '');
-  for (const id of ['lineBtn', 'answerBtn']) $(id).hidden = true;
+  for (const id of ['lineBtn', 'answerBtn', 'punishBtn']) $(id).hidden = true;
   $('whyBtn').hidden = short === full.join(' ') && short.length < 110;
   $('sheet').hidden = true;
   speech.stop();
@@ -142,10 +147,13 @@ $('whyBtn').onclick = () => {
 $('sheetClose').onclick = () => ($('sheet').hidden = true);
 
 function setButtons() {
-  $('hint').disabled = state !== 'solve';
-  $('reset').disabled = state === 'loading';
+  const spent = run?.oneShot && puzzle?.failed, punishing = puzzle?.punishing;
+  $('hint').disabled = state !== 'solve' || punishing || run?.hints === false;
+  $('reset').disabled = state === 'loading' || !!run?.oneShot;
   $('main').disabled = state === 'loading';
-  $('main').textContent = state === 'review' ? 'Try again' : state === 'done' ? (session === 'mistakes' ? 'Next mistake' : 'Next puzzle') : 'Skip puzzle';
+  const onwardText = run?.over() ? 'See result' : session === 'mistakes' ? 'Next mistake' : 'Next puzzle';
+  $('main').textContent = punishing ? 'Back to puzzle' : state === 'review' ? (spent ? onwardText : 'Try again') : state === 'done' ? onwardText
+    : run?.oneShot ? (run.kind === 'placement' ? 'I do not know' : 'Give up') : run?.kind === 'daily' ? 'Leave' : 'Skip puzzle';
 }
 function stats() {
   P.rollDay(store);
@@ -155,6 +163,12 @@ function stats() {
   $('goal').classList.toggle('full', store.today >= store.goal);
   $('goalText').textContent = store.today >= store.goal ? `Goal done (${store.today})` : `${n} of ${store.goal}`;
   $('goal').setAttribute('aria-label', `Daily goal: ${$('goalText').textContent}`);
+  $('goal').classList.toggle('run', !!run);
+  if (run) {
+    $('goalFill').style.width = '0';
+    $('goalText').textContent = run.hud();
+    $('goal').setAttribute('aria-label', run.hud());
+  }
 }
 
 /* ---------- screens ---------- */
@@ -200,6 +214,7 @@ function pick() {
 }
 const fresh = (raw, review, returning) => ({ raw, review, returning, session, failed: false, hinted: false, solvedOnce: false, think: 0 });
 function next() {
+  if (run) return run.over() ? finishRun() : start(fresh(run.next(), false, false));
   const lastId = puzzle?.id, waiting = P.due(store).filter(m => m.raw[0] !== lastId);
   let p;
   if (session === 'mistakes') {
@@ -224,7 +239,7 @@ async function start(p) {
   const [id, fen, moves, rating, themes] = p.raw;
   const [setup, ...solution] = moves.split(' ');
   game = new Chess(fen);
-  puzzle = Object.assign(p, { id, rating, themes: themes.split(' '), solution, solver: game.turn() === 'w' ? 'b' : 'w' });
+  puzzle = Object.assign(p, { punishing: false, punished: false, id, rating, themes: themes.split(' '), solution, solver: game.turn() === 'w' ? 'b' : 'w' });
   line = solution.slice();
   step = 0; selected = null; lastMove = null; hintLevel = 0; arrows = []; badge = null; clearDrawings();
   board.reset(); autoHeld = false; gone = null;
@@ -244,12 +259,17 @@ async function start(p) {
   lastMove = game.move(X.toMove(setup));
   sfx.move(lastMove);
   say(task, `${intro}They played ${lastMove.san}. You play ${side}.`, { event: 'keep' });
+  const remembered = puzzle.review && store.chatter && M.againMemory(store, store.mistakes[puzzle.id]?.on);
+  if (remembered) { $('quip').textContent = remembered; $('quip').hidden = false; }
+  if (run?.kind === 'lesson') after(M.LESSONS[run.topic][1]);
+  if (run?.kind === 'rival' && !run.count) { $('quip').textContent = run.foe.intro; $('quip').hidden = false; }
   setState('solve'); render();
 }
 function play(name) {
   if (!pack) return;
   if (name === 'mistakes' && !Object.keys(store.mistakes).length)
     return V.home('No mistakes saved yet. Any puzzle you miss from now on will appear here.');
+  run = null;
   session = name;
   $('topicsBtn').hidden = name !== 'puzzles';
   $('topicName').textContent = V.modeName();
@@ -260,14 +280,21 @@ function play(name) {
   else next();
 }
 
+// Only ordinary puzzles move the rating; lessons and the daily puzzle leave topic records alone too.
+const ranked = () => !run && !puzzle.review;
+const counted = () => (run ? !['lesson', 'daily'].includes(run.kind) : !puzzle.review);
 function markFailed(kind) {
   if (puzzle.failed || puzzle.solvedOnce) return;
   puzzle.failed = true;
-  if (!puzzle.review) {
+  if (ranked()) P.rate(store, puzzle.rating, false);
+  if (counted()) {
     store.streak = 0;
-    P.rate(store, puzzle.rating, false);
     P.record(store, puzzle.themes, kind);
+    M.outcome(store, puzzle.themes, false);
   }
+  if (run?.oneShot) run.result(false);
+  if (run?.kind === 'daily') store.dailyMissed = run.day;   // leaving and coming back is not a first try
+  if (run?.kind === 'lesson' || run?.kind === 'placement') return save(), stats(), showTimer();
   P.addMistake(store, puzzle.raw);
   const today = P.entry(store);
   today.miss++; today.rating = store.rating;
@@ -279,26 +306,38 @@ function reward() {
   puzzle.solvedOnce = true;
   const startXp = store.xp;
   P.countSolve(store);
-  const bonus = bonusNow(), helped = puzzle.hinted && !puzzle.failed, clean = !puzzle.failed && !helped;
-  const xp = Math.round((clean ? 10 : 5) * bonus);
+  const bonus = bonusNow(), helped = puzzle.hinted && !puzzle.failed && !run?.free, clean = !puzzle.failed && !helped && !(run?.kind === 'daily' && store.dailyMissed === run.day);
+  let xp = Math.round((clean ? 10 : 5) * bonus);
+  if (run?.kind === 'lesson') xp = 0;          // paid once, when the lesson is finished
+  if (run?.kind === 'daily') xp = store.daily[run.day] ? 0 : clean ? 20 : 10;
   store.xp += xp;
-  let text = `+${xp} XP`;
+  let text = xp ? `+${xp} XP` : 'Solved';
+  let news = null;
   if (helped) {
     // solved with a hint: no rating, the clean run is not extended, and it is asked again
     if (puzzle.review) P.postpone(store, puzzle.id);
     else P.addMistake(store, puzzle.raw);
     text += ' with a hint. It comes back tomorrow.';
-  } else if (clean && !puzzle.review) {
+  } else if (clean && counted()) {
     store.streak++;
-    const delta = P.rate(store, puzzle.rating, true);
+    text += bonus > 1 ? ` (speed ×${bonus})` : '';
+    if (ranked()) text += `, rating +${P.rate(store, puzzle.rating, true)}`;
     P.record(store, puzzle.themes, null);
-    text += `${bonus > 1 ? ` (speed ×${bonus})` : ''}, rating +${delta}`;
-  } else if (puzzle.failed) text += '. It comes back tomorrow.';
-  else if (store.mistakes[puzzle.id]?.due <= P.dayOf()) {
+    news = M.outcome(store, puzzle.themes, true);
+  } else if (puzzle.failed) text += run?.kind === 'lesson' ? '.' : '. It comes back tomorrow.';
+  else if (puzzle.review && store.mistakes[puzzle.id]?.due <= P.dayOf()) {
     const result = P.passMistake(store, puzzle.id);
     if (result === 'learned') store.count.learned = (store.count.learned || 0) + 1;
     text += result === 'learned' ? '. Learned: it leaves your mistake list.' : `. Next check on ${result.slice(5).replace('-', '/')} (month/day).`;
   }
+  if (run?.kind === 'daily') store.daily[run.day] ||= { clean, seconds: Math.round(thought()) };
+  if (run && !(run.oneShot && puzzle.failed)) run.result(clean);
+  // banked at once, so leaving before the result screen loses nothing
+  if (run?.kind === 'gauntlet') store.best = Math.max(store.best, run.score);
+  if (run?.kind === 'rival' && run.won()) store.beaten[run.foe.key] = true;
+  for (const [theme, level] of news?.crowns || []) text += ` ${M.CROWNS[level]} crown: ${P.THEMES[theme]}! ${M.crownMemory(store, theme)}`;
+  if (news?.beaten) text += ` Nemesis beaten: ${P.THEMES[news.beaten]}! (+${news.xp} XP)`;
+  if (text === 'Solved') text += '.';
   if (store.today === store.goal) text += ' Daily goal reached!';
   store.bestStreak = Math.max(store.bestStreak, store.streak);
   if (bonus === 1.5) store.count.fast = (store.count.fast || 0) + 1;
@@ -306,18 +345,51 @@ function reward() {
     text += ` Quest done: ${q.text.toLowerCase()} (+${q.xp} XP).`;
   const unlocked = R.crossed(startXp, store.xp), won = R.award(store, P.dayOf());
   for (const u of unlocked) text += ` Unlocked: ${u.name}!`;
+  for (const foe of M.RIVALS) if (!store.beaten[foe.key] && startXp < foe.xp && store.xp >= foe.xp) text += ` ${foe.name[0].toUpperCase() + foe.name.slice(1)} challenges you: see the Path.`;
   for (const a of won) text += ` Achievement: ${a.name}!`;
   const today = P.entry(store);
   if (clean) today.clean++;
   today.xp += store.xp - startXp; today.rating = store.rating;
   save(); stats();
   const gained = store.xp - startXp, goal = store.today === store.goal;
-  if (goal) puzzle.recap = true;
+  if (goal && !run) puzzle.recap = true;
   return { text, won, unlocked, goal, party: () => celebrate(gained, unlocked, won) };
 }
 
 /* ---------- moving ---------- */
+function punish() {
+  gen++;
+  game = new Chess(puzzle.undo.fen);
+  puzzle.punishing = puzzle.punished = true;
+  puzzle.punishMisses = 0;
+  selected = null; arrows = []; badge = null; clearDrawings();
+  say('Punish it', `You are ${game.turn() === 'w' ? 'White' : 'Black'} now. Show why that move was bad.`);
+  setState('solve'); render();
+}
+function answerPunish(mv) {
+  const want = new Chess(puzzle.undo.fen).move(X.toMove(puzzle.undo.line[0]));
+  const played = game.move(mv);
+  const worth = { p: 1, n: 3, b: 3, r: 5, q: 9 };
+  const same = X.uciOf(played) === puzzle.undo.line[0] || game.in_checkmate() ||
+    (want.captured && played.captured && played.to === want.to && worth[played.captured] >= worth[want.captured]);
+  selected = null; clearDrawings();
+  if (!same) {
+    game.undo(); sfx.bad();
+    // after two misses the reply is shown, so nobody gets stuck here
+    if (++puzzle.punishMisses < 2) say('Not that one', 'Look again at what your move left open. There is a stronger reply.', { mood: 'bad' });
+    else {
+      say('Not that one', `The strongest reply is ${want.san}. Play it to see it land.`, { mood: 'bad' });
+      arrows = [[want.from, want.to]]; arrowKind = '';
+    }
+    return render();
+  }
+  lastMove = played; arrows = []; sfx.move(played); sfx.good();
+  puzzle.punishing = false;
+  say(`${played.san}: that is the punishment`, ['That is what your move allowed.', ...[].concat(puzzle.undo.sentences)], { mood: 'good' });
+  setState('review'); render();
+}
 async function attempt(mv) {
+  if (puzzle.punishing) return answerPunish(mv);
   const mine = gen, fenBefore = game.fen(), previous = lastMove;
   setState('busy');
   const played = game.move(mv);
@@ -339,7 +411,7 @@ async function attempt(mv) {
     const reply = game.game_over() ? { cp: 0, pv: [] } : await engine.analyse(game.fen(), 700);
     const top = best.game_over() ? null : await engine.analyse(best.fen(), 700);
     if (mine !== gen) return;
-    verdict = X.explainWrong({ fen: fenBefore, uci, reply, best: top, mateIn });
+    verdict = X.explainWrong({ fen: fenBefore, uci, reply, best: top, mateIn, solution: line.slice(step), themes: puzzle.themes });
   } catch (e) {
     console.error(e);
     if (mine !== gen) return;
@@ -358,7 +430,10 @@ async function attempt(mv) {
   arrows = verdict.arrows; arrowKind = 'bad';
   say(`${verdict.san}: ${X.BADGES[label][1].toLowerCase()}`, verdict.sentences, { mood: penalty ? 'bad' : 'idle', voice: true, label, event: penalty ? 'mistake' : 'ok' });
   $('lineBtn').hidden = !verdict.line.length;
-  $('answerBtn').hidden = !penalty;
+  $('answerBtn').hidden = !penalty || !!run?.oneShot;
+  puzzle.undo.sentences = verdict.sentences;
+  // only when there is one clear punishment to find
+  $('punishBtn').hidden = !(penalty && verdict.line.length && (verdict.mistake === 'material' || verdict.mistake === 'mated'));
   setState('review'); render();
 }
 
@@ -403,6 +478,7 @@ async function correct(fenBefore, rest, mine) {
 }
 // On to the next puzzle, stopping once to sum up the day when the goal has just been reached.
 function onward() {
+  if (run?.over()) return finishRun();
   if (!puzzle.recap) return next();
   puzzle.recap = false;
   const t = P.entry(store), back = Object.values(store.mistakes).filter(m => m.due === P.addDays(P.dayOf(), 1)).length;
@@ -426,6 +502,7 @@ function endGame() {
 function retry() {
   const u = puzzle.undo;
   gen++;
+  puzzle.punishing = puzzle.punished = false;
   game = new Chess(u.fenBefore);
   lastMove = u.previous; arrows = []; selected = null; badge = null; clearDrawings();
   say('Your move', 'Have another go. Hint gives you a nudge.');
@@ -559,9 +636,95 @@ $('board').addEventListener('click', e => {   // keyboard
 
 $('hint').onclick = hint;
 $('reset').onclick = () => start(puzzle);
-$('main').onclick = () => (state === 'review' ? retry() : state === 'done' ? onward() : next());
+$('main').onclick = () => {
+  if (puzzle.punishing) return retry();
+  if (state === 'review') return run?.oneShot && puzzle.failed ? onward() : retry();
+  if (state === 'done') return onward();
+  if (run?.oneShot) return giveUp();
+  if (run?.kind === 'daily') return history.back();
+  next();
+};
+$('punishBtn').onclick = punish;
 $('lineBtn').onclick = showLine;
 $('answerBtn').onclick = showAnswer;
+
+/* ---------- runs ---------- */
+function giveUp() {
+  markFailed('gaveUp');
+  const m = new Chess(game.fen()).move(X.toMove(line[step]));
+  arrows = [[m.from, m.to]]; arrowKind = '';
+  say(`The move was ${m.san}`, run.over() ? 'That is the end of this one.' : 'On to the next when you are ready.', { event: 'answer' });
+  setState('review'); render();
+}
+function startRun(next) {
+  if (!pack) return;
+  run = next; run.before = store.best; session = next.kind; puzzle = null;
+  $('topicsBtn').hidden = true;
+  if (screen === 'home') go('game');
+  else if (screen !== 'game') { history.replaceState({ name: 'game' }, ''); show('game'); }
+  start(fresh(run.next(), false, false));
+}
+const startMode = {
+  placement: () => startRun(M.placement(store, pack)),
+  lesson: topic => startRun(M.lesson(store, pack, topic)),
+  daily: () => startRun(M.daily(store, pack, P.dayOf())),
+  gauntlet: () => startRun(M.gauntlet(store, pack)),
+  rival: key => startRun(M.rival(store, pack, key)),
+};
+const leave = () => { if (screen === 'game') history.back(); else draw(screen); };
+function finishRun() {
+  const r = run;
+  run = null; session = 'puzzles'; $('topicsBtn').hidden = false; $('topicName').textContent = V.modeName();
+  stats(); setButtons();
+  if (r.kind === 'placement') {
+    store.welcomed = true; save();
+    V.detail(A.mascot('good'), 'You are set', `Your starting rating is ${store.rating}. ${r.clean} of ${r.count} solved. It will keep adjusting as you play.`, '', ['Start training', next]);
+  } else if (r.kind === 'lesson') {
+    const first = store.lessons[r.topic] !== true;
+    store.lessons[r.topic] = true;
+    if (first) store.xp += 15;
+    R.award(store, P.dayOf()); save();
+    V.detail(topicArt(r.topic), `${M.LESSONS[r.topic][0]}: done`, `${first ? '+15 XP. ' : ''}Now try it without the guide.`, '', ['Practice this topic', () => chooseTopic(r.topic)], ['Home', leave]);
+  } else if (r.kind === 'daily') {
+    const entry = store.daily[r.day];
+    V.detail(A.icon('crown'), 'Daily puzzle done', entry?.clean ? 'Solved first try.' : 'Solved.',
+      `<pre class="share">${M.shareText(r.day, entry)}</pre>`, ['Copy result', () => { navigator.clipboard?.writeText(M.shareText(r.day, entry)).catch(() => {}); leave(); }], ['Home', leave]);
+  } else if (r.kind === 'gauntlet') {
+    const record = r.score > r.before;
+    store.best = Math.max(store.best, r.score); save();
+    V.detail(A.icon('flame'), record ? 'A new best' : 'Run over', `You solved ${r.score}. Your best is ${store.best}.`, '', ['Run again', startMode.gauntlet], ['Home', leave]);
+  } else if (r.kind === 'rival') {
+    if (r.won()) {
+      store.beaten[r.foe.key] = true; store.xp += 50;
+      R.award(store, P.dayOf()); save();
+      sound(store, 'unlock');
+      V.reveal(r.foe.key, r.foe.win, () => { equip('mascot', r.foe.key); leave(); }, leave);
+    } else V.detail(A.mascot('idle', '', r.foe.key, 'none'), 'Not this time', r.foe.lose, '', ['Try again', () => startMode.rival(r.foe.key)], ['Home', leave]);
+  }
+}
+
+/* ---------- welcome and lessons ---------- */
+const topicArt = k => `<span class="art t-${k}">${A.topic(k)}</span>`;
+function welcome() {
+  store.welcomed = true; save();
+  V.detail(A.mascot('good', 'bob'), 'Welcome to Knightwise', 'I will be your coach. Play a move and I will tell you why it works, or why it does not. How well do you know chess?',
+    `<div class="levels">${M.LEVELS.map(([k, label]) => `<button type="button" class="btn ghost" data-level="${k}">${label}</button>`).join('')}</div>`, null, ['Skip', () => {}]);
+  $('detailBody').onclick = e => {
+    const level = M.LEVELS.find(l => l[0] === e.target.closest('[data-level]')?.dataset.level);
+    if (!level) return;
+    $('detailBody').onclick = null;
+    $('detail').close();
+    store.rating = level[2]; save();
+    startMode.placement();
+  };
+  $('detail').addEventListener('close', () => ($('detailBody').onclick = null), { once: true });
+}
+// The first time a topic is picked, offer its short lesson.
+function offerLesson(topic, otherwise) {
+  if (!M.LESSONS[topic] || store.lessons[topic] || store.stats[topic]) return otherwise();
+  store.lessons[topic] = 'offered'; save();
+  V.detail(topicArt(topic), M.LESSONS[topic][0], 'New here? Three guided puzzles show the idea first.', '', ['Take the lesson', () => startMode.lesson(topic)], ['Just practise', otherwise]);
+}
 
 /* ---------- celebrating ---------- */
 let toastTimer = 0;
@@ -569,6 +732,8 @@ function celebrate(xp, unlocked, won) {
   const colors = ['#6a4cf0', '#ffad1f', '#1f9d57', '#8f88c9', '#ff6a5a'];
   $('fx').innerHTML = `<b class="xpfly">+${xp} XP</b>` + (still.matches ? '' : Array.from({ length: 28 }, (_, i) =>
     `<i style="--x:${Math.cos(i * 2.4) * (30 + i * 4)}px;--y:${-70 - (i % 7) * 22}px;--r:${i * 67}deg;background:${colors[i % 5]}"></i>`).join(''));
+  const coach = unlocked.find(u => u.type === 'mascot');
+  if (coach) setTimeout(() => screen === 'game' && V.reveal(coach.key, quipFor(coach.key, 'home'), () => equip('mascot', coach.key)), 1300);
   const gifts = R.TROPHY_REWARDS.filter(r => won.some(a => a.id === r.trophy));
   const prize = won[0] ? [A.medal(won[0].id), `Trophy earned: ${won[0].name}`, gifts.length ? `New in Style: ${gifts.map(g => g.name).join(', ')}` : won[0].text, gifts.length ? 'style' : 'awards']
     : unlocked[0] ? [A.icon('xp'), 'Unlocked on your path', unlocked[0].name, 'path'] : null;
@@ -598,7 +763,7 @@ function openTopics() {
 function chooseTopic(k) {
   if (!pack) return;
   store.mode = k; save();
-  puzzle = null; play('puzzles');
+  offerLesson(k, () => { puzzle = null; play('puzzles'); });
 }
 $('topicsBtn').onclick = openTopics;
 $('topics').onclick = e => {
@@ -607,7 +772,11 @@ $('topics').onclick = e => {
   if (!k || !pack) return;
   store.mode = k; save();
   $('topicName').textContent = V.modeName();
-  next();
+  offerLesson(k, next);
+};
+$('lessonList').onclick = e => {
+  const k = e.target.closest('[data-lesson]')?.dataset.lesson;
+  if (k) startMode.lesson(k);
 };
 $('practiceList').onclick = e => {
   const k = e.target.closest('[data-k]')?.dataset.k;
@@ -656,7 +825,8 @@ function changed(key, value, then) {
 }
 const equip = (type, key) => changed(type, key);
 const openSettings = section => { autoHeld = true; settings.open(section); };
-for (const id of ['topics', 'settings', 'detail']) $(id).addEventListener('close', paintBars);
+for (const id of ['topics', 'settings', 'detail', 'reveal']) $(id).addEventListener('close', paintBars);
+$('detail').addEventListener('close', () => ($('detailBody').onclick = null));
 document.querySelectorAll('.openSettings').forEach(b => (b.onclick = () => openSettings()));
 
 $('playBtn').onclick = () => play('puzzles');
@@ -679,7 +849,7 @@ for (const [type, c] of Object.entries(CATALOG)) if (type !== 'sound' && R.lockI
 for (const k of Object.keys(CATEGORIES)) if (R.lockInfo(store, 'sound', setup(store, k).pack)) store.sounds[k] = { ...setup(store, k), pack: 'classic' };
 // Trophy rewards already earned show up as new; what was there before does not.
 store.seenItems ||= R.earned(store).filter(id => !R.TROPHY_REWARDS.some(r => `${r.type}:${r.key}` === id));
-V.init({ store, save, play, go, ready: () => !!pack, chooseTopic, equip, openSettings, openStyle: type => openStyle(type === 'sound' ? 'sound' : { mascot: 'coach', aura: 'coach', pieces: 'board', texture: 'board', finish: 'board', glow: 'board', backdrop: 'places', title: 'card', frame: 'card', trail: 'effects', finisher: 'finisher', board: 'board' }[type]) });
+V.init({ store, save, play, go, startMode, ready: () => !!pack, chooseTopic, equip, openSettings, openStyle: type => openStyle(type === 'sound' ? 'sound' : { mascot: 'coach', aura: 'coach', pieces: 'board', texture: 'board', finish: 'board', glow: 'board', backdrop: 'places', title: 'card', frame: 'card', trail: 'effects', finisher: 'finisher', board: 'board' }[type]) });
 Style.init({ store, save, equip });
 board.init({ store });
 settings.init({ store, save, changed, read, sfx, paintBars, freeze: () => (frozen = true) });
@@ -700,6 +870,7 @@ async function boot() {
     return;
   }
   if (screen !== 'game') draw(screen);
+  if (!store.welcomed) welcome();
   engine.start().catch(console.error);
 }
 boot();

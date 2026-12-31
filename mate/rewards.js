@@ -1,4 +1,5 @@
 // XP unlocks, daily quests and achievements. No DOM, so node can test it.
+import { rivalOf } from './modes.js';
 // The path only unlocks looks. Puzzle topics are all open.
 export const PATH = [
   [50, 'board', 'midnight', 'Midnight board'],
@@ -20,19 +21,18 @@ export const PATH = [
   [800, 'finisher', 'blade', 'Blade finisher'],
   [900, 'texture', 'checks', 'Checks texture'],
   [1000, 'sound', 'water', 'Water sounds'],
-  [1050, 'mascot', 'engine', 'Engine knight'],
   [1130, 'trail', 'petals', 'Petal trail'],
   [1200, 'board', 'mint', 'Mint board'],
   [1280, 'board', 'sakura', 'Sakura board'],
   [1350, 'finisher', 'pixel', 'Pixel burst finisher'],
   [1420, 'texture', 'leather', 'Leather texture'],
   [1500, 'board', 'custom', 'Your own board colors'],
+  [1510, 'mascot', 'engine', 'Engine knight'],
   [1580, 'board', 'rosewood', 'Rosewood board'],
   [1650, 'trail', 'hoofprints', 'Hoofprint trail'],
   [1780, 'sound', 'kalimba', 'Kalimba sounds'],
   [1900, 'pieces', 'cardinal', 'Cardinal pieces'],
   [2000, 'finisher', 'meteor', 'Meteor finisher'],
-  [2100, 'mascot', 'revenant', 'Revenant knight'],
   [2200, 'trail', 'pixels', 'Pixel trail'],
   [2300, 'texture', 'ripples', 'Ripples texture'],
   [2350, 'texture', 'bricks', 'Bricks texture'],
@@ -40,14 +40,15 @@ export const PATH = [
   [2620, 'trail', 'ink', 'Ink brush trail'],
   [2700, 'board', 'emerald', 'Emerald board'],
   [2800, 'pieces', 'gioco', 'Gioco pieces'],
+  [2810, 'mascot', 'revenant', 'Revenant knight'],
   [2900, 'texture', 'carbon', 'Carbon texture'],
   [3000, 'finisher', 'petrify', 'Petrify finisher'],
   [3100, 'board', 'sunset', 'Sunset board'],
   [3200, 'trail', 'notes', 'Music note trail'],
   [3400, 'pieces', 'horsey', 'Horsey pieces'],
   [3550, 'trail', 'shadow', 'Shadow trail'],
-  [3700, 'mascot', 'onyx', 'Onyx knight'],
   [4000, 'pieces', 'shapes', 'Shapes pieces'],
+  [4010, 'mascot', 'onyx', 'Onyx knight'],
   [4300, 'finisher', 'deleted', 'Deleted finisher'],
   [4600, 'sound', 'crypt', 'Crypt sounds'],
   [5000, 'trail', 'arc', 'Electric arc trail'],
@@ -81,12 +82,15 @@ export const PATH = [
 ].map(([xp, type, key, name]) => ({ xp, type, key, name }));
 
 export const lockedAt = (s, type, key) => {
+  if (type === 'mascot' && rivalOf(key)) return s.beaten?.[key] || s.kept?.includes(`${type}:${key}`) ? 0 : rivalOf(key).xp;
   const item = PATH.find(p => p.type === type && p.key === key);
   if (!item || s.xp >= item.xp || s.kept?.includes(`${type}:${key}`)) return 0;
   return item.xp;
 };
-export const nextUnlock = s => PATH.find(p => p.xp > s.xp) || null;
-export const crossed = (from, to) => PATH.filter(p => p.xp > from && p.xp <= to);
+// Rival coaches are not handed out by XP, so they are never "next" or "just unlocked".
+const given = PATH.filter(p => !(p.type === 'mascot' && rivalOf(p.key)));
+export const nextUnlock = s => given.find(p => p.xp > s.xp) || null;
+export const crossed = (from, to) => given.filter(p => p.xp > from && p.xp <= to);
 
 /* ---------- daily quests ---------- */
 const QUESTS = {
@@ -187,6 +191,11 @@ export function lockInfo(s, type, key) {
     const a = ACHIEVEMENTS.find(x => x.id === prize.trophy), n = Math.min(a.goal, a.value(s));
     return { trophy: a.id, how: `Trophy “${a.name}”: ${a.text.toLowerCase()}`, short: a.name, part: n / a.goal, progress: `${n} of ${a.goal}` };
   }
+  const foe = type === 'mascot' && rivalOf(key);
+  if (foe) {
+    if (!lockedAt(s, type, key)) return null;
+    return { how: `Beat ${foe.name} on the skill path`, short: 'Rival match', part: Math.min(1, s.xp / foe.xp), progress: s.xp >= foe.xp ? 'The match is open' : `Opens at ${foe.xp} XP` };
+  }
   const xp = type === 'backdrop' ? BACKDROP_XP[key] || 0 : lockedAt(s, type, key);
   if (!xp || s.xp >= xp) return null;
   return { how: `Reach ${xp} XP on the skill path`, short: `${xp} XP`, part: s.xp / xp, progress: `${s.xp} of ${xp} XP` };
@@ -199,6 +208,7 @@ export function maxed(s, today) {
   const t = structuredClone(s), most = Math.max(PATH.at(-1).xp + 500, t.xp);
   Object.assign(t, { xp: most, pathSeen: most, solved: Math.max(999, t.solved), bestStreak: 30, bestDayStreak: 60, dayStreak: 60, lastDay: today,
     count: { brilliant: 20, great: 50, fast: 50, learned: 20, mate: 150, quests: 60 } });
+  t.beaten = { warlord: true, engine: true, revenant: true, onyx: true };
   t.awards = Object.fromEntries(ACHIEVEMENTS.map(a => [a.id, t.awards?.[a.id] || today]));
   t.awardsSeen = Object.keys(t.awards);
   t.seenItems = earned(t);

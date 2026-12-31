@@ -33,6 +33,7 @@ On a computer: `python3 -m http.server 8000`, then open http://localhost:8000. O
 | persona.js | Each coach's personality and lines |
 | sound.js | Sound packs and finisher sounds, synthesized (no audio files) |
 | effects.js | Checkmate finishers and move trails |
+| modes.js | Placement, lessons, daily puzzle, gauntlet, rival matches, mastery, nemesis and the coach's memory |
 | progress.js | Rating, streaks, speed bonus, mistake schedule, per-theme record |
 | rewards.js | Skill path unlocks, trophy rewards, daily quests, achievements |
 
@@ -43,7 +44,7 @@ On a computer: `python3 -m http.server 8000`, then open http://localhost:8000. O
 No LLM is used: every sentence comes from the engine and the code.
 
 ## Tests
-`node test-progress.mjs`, `node test-rewards.mjs`, `node test-persona.mjs` and `node test-explain.mjs` (every solution move, a few minutes; `STEP=40` for a quick run).
+`node test-modes.mjs`, `node test-progress.mjs`, `node test-rewards.mjs`, `node test-persona.mjs` and `node test-explain.mjs` (every solution move, a few minutes; `STEP=40` for a quick run).
 
 ## Licences
 Stockfish is GPLv3: if you publish the app, keep its licence text (CREDITS.txt) and keep your source available.

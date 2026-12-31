@@ -16,6 +16,7 @@
 <link rel="stylesheet" href="effects.css">
 <link rel="stylesheet" href="style.css">
 <link rel="stylesheet" href="rewards.css">
+<link rel="stylesheet" href="features.css">
 </head>
 <body>
 
@@ -38,7 +39,10 @@
     </div>
     <div>
       <div id="quests" class="panel"></div>
+      <button id="dailyCard" class="card"></button>
+      <button id="nemesisCard" class="card" hidden></button>
       <button id="mistakeCard" class="card"></button>
+      <button id="gauntletCard" class="card"></button>
       <button id="nextCard" class="card"></button>
     </div>
   </div></div>
@@ -46,7 +50,7 @@
 
 <section id="practice" class="screen hub" hidden>
   <header class="bar"><h1>Practice</h1><div class="stats"></div></header>
-  <div class="scroll"><p class="lead">Pick what to train. Stars show how well you know it.</p><div id="practiceList" class="tiles"></div></div>
+  <div class="scroll"><p class="lead">Pick what to train. Crowns show how well you know it.</p><div id="practiceList" class="tiles"></div><h2 class="group">Lessons</h2><div id="lessonList" class="lessons"></div></div>
 </section>
 
 <section id="game" class="screen" hidden>
@@ -79,6 +83,7 @@
           <button id="whyBtn" hidden>Why?</button>
           <button id="lineBtn" hidden>Show me</button>
           <button id="answerBtn" hidden>Show answer</button>
+          <button id="punishBtn" hidden>Punish it</button>
         </div>
       </div>
     </div>
@@ -131,7 +136,8 @@
 
 <dialog id="topics"><div class="dialoghead"><h3>Choose what to practice</h3><button class="icon shut" data-icon="close" aria-label="Close"></button></div><div id="topicList" class="tiles"></div></dialog>
 
-<dialog id="detail"><div id="detailBody"></div><form method="dialog"><button id="detailAction" type="button" class="btn primary"></button><button class="btn ghost">Close</button></form></dialog>
+<dialog id="detail"><div id="detailBody"></div><form method="dialog"><button id="detailAction" type="button" class="btn primary"></button><button id="detailOther" class="btn ghost">Close</button></form></dialog>
+<dialog id="reveal" aria-label="New coach"></dialog>
 
 <dialog id="settings">
   <div class="dialoghead"><h3>Settings</h3><form method="dialog"><button class="icon" data-icon="close" aria-label="Close settings"></button></form></div>

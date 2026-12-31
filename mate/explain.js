@@ -207,6 +207,44 @@ function motifs(fen, uci, spoil = true) {
   return { m, game: g, sentences, arrows };
 }
 
+/* ---------- what a move changes on the board ---------- */
+const at = (map, s) => `${NAME[map[s].type]} on ${s}`;
+// Attacked by something cheaper, or attacked and not defended at all.
+function inDanger(map, sq) {
+  const p = map[sq], foes = attackers(map, sq, other(p.color));
+  if (!foes.length) return false;
+  return !attackers(map, sq, p.color).length || foes.some(f => map[f].type !== 'k' && VAL[map[f].type] < VAL[p.type]);
+}
+const passed = (map, sq) => {
+  const [f, r] = xy(sq), me = map[sq].color, dir = me === 'w' ? 1 : -1;
+  return !Object.keys(map).some(s => map[s].type === 'p' && map[s].color !== me && Math.abs(xy(s)[0] - f) <= 1 && (xy(s)[1] - r) * dir > 0);
+};
+// Plain effects of one move, most important first. Nothing here depends on moves still to come.
+export function deeds(fen, uci) {
+  const g = new Chess(fen), checked = g.in_check(), before = pieces(g);
+  const m = g.move(toMove(uci)), map = pieces(g), me = m.color, them = other(me), out = [];
+  if (checked) out.push('It gets you out of check.');
+  const newly = Object.keys(map).filter(s => map[s].color === them && !'pk'.includes(map[s].type) && inDanger(map, s) &&
+    !(before[s]?.color === them && inDanger(before, s))).sort((a, b) => VAL[map[b].type] - VAL[map[a].type])[0];
+  if (newly) out.push(`It attacks the ${at(map, newly)}.`);
+  const saved = Object.keys(map).find(s => s !== m.to && map[s].color === me && map[s].type !== 'k' && before[s] && inDanger(before, s) && !inDanger(map, s));
+  if (saved) out.push(`It takes care of your ${at(map, saved)}, which was in danger.`);
+  if (m.piece !== 'k' && before[m.from] && inDanger(before, m.from) && !inDanger(map, m.to) && !m.captured)
+    out.push(`It moves your ${NAME[m.piece]} out of danger.`);
+  const king = kingOf(map, them), [kf, kr] = xy(king);
+  const sealed = DIRS.q.map(([dx, dy]) => sqn(kf + dx, kr + dy)).filter(s => s && !map[s] && hits(map, m.to, s) && !attackers(before, s, me).length);
+  if (sealed.length) out.push(`It takes ${list(sealed)} away from their king.`);
+  if (m.piece === 'p' && !m.promotion && passed(map, m.to)) out.push('It pushes your passed pawn closer to promoting.');
+  const men = Object.values(map).filter(p => !'pk'.includes(p.type)).length;
+  if (m.piece === 'k' && men <= 3 && !checked) out.push('It brings your king into the fight, which matters with so few pieces left.');
+  if ('rq'.includes(m.piece)) {
+    const [f, r] = xy(m.to), file = Object.keys(map).filter(s => xy(s)[0] === f && map[s].type === 'p');
+    if (!file.length && xy(m.from)[0] !== f) out.push(`It puts your ${NAME[m.piece]} on the open ${FILES[f]} file.`);
+    else if (r === (me === 'w' ? 6 : 1) && xy(m.from)[1] !== r) out.push(`It plants your ${NAME[m.piece]} on their second rank.`);
+  }
+  return out.slice(0, 2);
+}
+
 // line[0] is the correct move being explained; the rest is how it plays out.
 // The puzzle's own tags, used when the board alone gives nothing specific to say. Most telling first.
 const ABOUT = {
@@ -268,9 +306,15 @@ export function explainCorrect(fen, line, { spoil = true, themes = [] } = {}) {
       ? `Your pawn is now ${toGo === 1 ? 'one step' : 'two steps'} from promoting.`
       : 'It is a quiet move that improves your position.');
   }
-  const idea = about(themes);
-  // the idea goes first, so it is what shows in the coach's bubble
-  if (idea && sentences.every(x => GENERIC.test(x))) sentences.unshift(idea);
+  if (sentences.every(x => GENERIC.test(x))) {
+    const idea = about(themes), done = deeds(fen, line[0]);
+    if (done.length) {
+      // say what the move does, and drop the lines that said nothing
+      const rest = sentences.filter(x => !/^(That is the right idea|It is a quiet move|It creates a serious threat|It gives check)/.test(x));
+      sentences.splice(0, sentences.length, ...done, ...rest);
+      if (idea) sentences.push(idea);
+    } else if (idea) sentences.unshift(idea);      // first, so it is what shows in the coach's bubble
+  }
   return { san: m.san, sentences, arrows };
 }
 
@@ -300,7 +344,36 @@ function replyWords(fen, uci) {
  * best: same for the position after the intended move (may be null).
  * mateIn: solver moves still needed if the puzzle is a forced mate, else 0.
  */
-export function explainWrong({ fen, uci, reply, best, mateIn }) {
+// The most concrete thing that can be said about why this try does not work.
+function cause({ fen, uci, pv, mateIn, solution, themes }) {
+  const g = new Chess(fen), before = pieces(g), m = g.move(toMove(uci)), map = pieces(g), me = m.color, them = other(me);
+  const gaveCheck = g.in_check(), who = SIDE(them);
+  if (mateIn && gaveCheck && pv[0]) {
+    const r = new Chess(g.fen()).move(toMove(pv[0]));
+    if (r.piece === 'k' && !r.captured) return `Their king slips away to ${r.to}.`;
+    if (r.captured && r.to === m.to) return `${who} simply takes the piece that gave check.`;
+    return `${who} can block the check, so it is not mate.`;
+  }
+  const dropped = Object.keys(map).find(s => s !== m.to && map[s].color === me && map[s].type !== 'k' && before[s] && !inDanger(before, s) && inDanger(map, s));
+  if (dropped) return `It leaves your ${at(map, dropped)} without enough protection.`;
+  if (map[m.to] && inDanger(map, m.to) && !(m.captured && VAL[m.captured] >= VAL[m.piece]))
+    return `On ${m.to} your ${NAME[map[m.to].type]} can be taken by something worth less, or with nothing to take back.`;
+  const ignored = Object.keys(map).find(s => map[s].color === me && !'pk'.includes(map[s].type) && before[s] && inDanger(before, s) && inDanger(map, s));
+  if (ignored) return `Your ${at(map, ignored)} was already in danger, and this does not deal with it.`;
+  if (mateIn) return `It is not a check, so ${who} gets a free turn to defend.`;
+  if (solution?.length) {
+    const end = new Chess(fen);
+    solution.forEach(u => end.move(toMove(u)));
+    if (end.in_checkmate()) return 'There was a forced checkmate here, and this lets it go.';
+    const s = swing(fen, solution, me, solution.length);
+    if (end.history({ verbose: true }).some((x, i) => i % 2 === 0 && x.promotion)) return 'The right move gets a pawn through to promote. This one does not.';
+    if (s.diff > 0 && s.won.length) return `The right move ends up winning ${aPieces(s.won)}. This one lets that go.`;
+  }
+  const idea = about(themes || []);
+  return idea ? idea.replace(/\.$/, ', and this move does not set it up.') : '';
+}
+
+export function explainWrong({ fen, uci, reply, best, mateIn, solution, themes }) {
   const g = new Chess(fen), m = g.move(toMove(uci)), me = m.color, them = SIDE(other(me));
   const after = g.fen();
   const out = (kind, sentences, line = [], arrows, mistake) => ({
@@ -345,14 +418,10 @@ export function explainWrong({ fen, uci, reply, best, mateIn }) {
 
   const sentences = [];
   if (first) sentences.push(first);
-  if (mateIn) {
-    sentences.push(g.in_check()
-      ? `It is check, but not mate, and the forced mate in ${mateIn} is gone.`
-      : `That gives ${them} time to defend, so the mate in ${mateIn} is gone.`);
-  } else {
-    const gap = bestCp == null ? 0 : bestCp - userCp;
-    sentences.push(`After that ${verdict(userCp)}. ${gap > 150 ? 'The right move gets you much more.' : 'There is a stronger move.'}`);
-  }
+  const why = cause({ fen, uci, pv, mateIn, solution, themes });
+  if (why) sentences.push(why);
+  if (mateIn) sentences.push(`The mate in ${mateIn} is gone.`);
+  else sentences.push(`After that ${verdict(userCp)}.${why ? '' : ' There is a stronger move.'}`);
   return out('miss', sentences, pv.slice(0, 3), undefined, mateIn ? 'missedMate' : 'slow');
 }
 

@@ -1,6 +1,7 @@
 // Home, practice tiles, skill path, trophy room and insights.
 import * as P from './progress.js';
 import * as R from './rewards.js';
+import * as M from './modes.js';
 import * as A from './art.js';
 import { KINDS, swatch } from './looks.js';
 import { playerCard, placeFor } from './style.js';
@@ -47,7 +48,8 @@ export function home(message) {
     : left > 0 ? `${plural(left, 'puzzle')} to go for today’s goal.` : 'Daily goal done! Anything extra is a bonus.';
   // the coach's greeting stays the same until something about it changes
   const event = left <= 0 ? 'homeDone' : back ? 'homeBack' : 'home', id = `${s.mascot}:${event}`;
-  if (greeting.id !== id) greeting = { id, text: say(s.mascot, event) };
+  const remembered = s.chatter && M.greetingMemory(s);
+  if (greeting.id !== id) greeting = { id, text: remembered || say(s.mascot, event) };
   $('greet').textContent = fact;
   if (!message && app.ready()) $('greet').insertAdjacentHTML('afterbegin', `<b>${greeting.text}</b>`);
   $('heroMascot').innerHTML = A.mascot(left <= 0 ? 'good' : 'idle', 'bob');
@@ -59,13 +61,13 @@ export function home(message) {
   $('playBtn').disabled = !app.ready();
   $('playBtn').classList.toggle('loading', !app.ready());
 
-  $('hGoalText').textContent = `${s.today} of ${s.goal}`;
+  $('hGoalText').textContent = `${s.today} of ${s.goal}${s.freezes ? ` · ❄ ${s.freezes} streak ${s.freezes === 1 ? 'freeze' : 'freezes'}` : ''}`;
   $('hGoal').innerHTML = s.goal <= 10
     ? Array.from({ length: s.goal }, (_, i) => `<i class="${i < s.today ? 'on' : ''}"></i>`).join('')
     : meter(s.today / s.goal);
   $('hGoal').className = s.goal <= 10 ? 'pips' : '';
   $('week').innerHTML = P.days(s, 7).map((d, i) =>
-    `<li class="${d.played ? 'on' : ''}${i === 6 ? ' today' : ''}"><span>${fmt(d.day, { weekday: 'narrow' })}</span><i>${d.played ? A.icon('flame') : ''}</i></li>`).join('');
+    `<li class="${d.played ? 'on' : ''}${d.frozen ? ' frozen' : ''}${i === 6 ? ' today' : ''}"><span>${fmt(d.day, { weekday: 'narrow' })}</span><i>${d.played ? A.icon('flame') : d.frozen ? '❄' : ''}</i></li>`).join('');
 
   const quests = R.quests(s, P.dayOf()), done = quests.filter(q => q.done).length;
   $('quests').innerHTML = `<div class="cardhead"><h2>Daily quests</h2><span>${done} of ${quests.length}</span></div>` + quests.map(q =>
@@ -74,6 +76,21 @@ export function home(message) {
 
   $('mistakeCard').innerHTML = `<span class="art a-gold">${A.icon('retry')}</span><span><strong>Retry your mistakes</strong><small>${
     saved ? `${back} due today, ${saved} saved` : 'Puzzles you miss are saved here'}</small></span>${back ? `<em>${back}</em>` : ''}`;
+  const today = P.dayOf(), solved = s.daily[today];
+  const dots = P.days(s, 7).map(d => `<i class="${s.daily[d.day] ? 'on' : ''}"></i>`).join('');
+  $('dailyCard').innerHTML = `<span class="art a-gold">${A.icon(solved ? 'check' : 'crown')}</span><span><strong>Daily puzzle</strong><small>${solved ? 'Done. Tap to copy your result' : 'One puzzle, the same for everyone'}</small><span class="dots" aria-hidden="true">${dots}</span></span>`;
+  $('gauntletCard').innerHTML = `<span class="art a-gold">${A.icon('flame')}</span><span><strong>Gauntlet</strong><small>Three lives, harder each time. Best: ${s.best}</small></span>`;
+  const foe = M.nemesis(s);
+  $('nemesisCard').hidden = !foe;
+  if (foe) $('nemesisCard').innerHTML = `<span class="art">${A.topic(foe.theme)}</span><span><strong>Nemesis: ${P.THEMES[foe.theme]}</strong><small>Solve it cleanly to wear it down</small>${meter(foe.hp / foe.max, 'hp')}</span>`;
+  $('dailyCard').disabled = $('gauntletCard').disabled = !app.ready();
+  $('dailyCard').onclick = () => {
+    if (!solved) return app.startMode.daily();
+    const text = M.shareText(today, solved);
+    detail(A.icon('crown'), 'Today’s result', 'A new puzzle arrives tomorrow.', `<pre class="share">${text}</pre>`, ['Copy result', () => navigator.clipboard?.writeText(text).catch(() => {})]);
+  };
+  $('gauntletCard').onclick = () => app.startMode.gauntlet();
+  $('nemesisCard').onclick = () => app.chooseTopic(foe.theme);
   const next = R.nextUnlock(s), prev = [...R.PATH].reverse().find(p => p.xp <= s.xp)?.xp || 0;
   $('nextCard').innerHTML = next
     ? `<span class="art">${swatch(next.type, next.key, s)}</span><span><strong>Next reward: ${next.name}</strong><small>${next.xp - s.xp} XP to go</small>${meter((s.xp - prev) / (next.xp - prev))}</span>`
@@ -82,31 +99,46 @@ export function home(message) {
 }
 
 /* ---------- practice ---------- */
-const STARS = { 'Getting there': 1, Strong: 2, Mastered: 3 };
 export function topicTiles() {
   const s = app.store;
   return modes().map(([k, name]) => {
-    const x = s.stats[k], sum = x && P.summary(x), stars = sum ? STARS[sum.mastery] || 0 : 0;
+    const x = s.stats[k], sum = x && P.summary(x), level = M.crown(s, k);
     const info = k === 'shuffle' ? 'A bit of everything' : !sum ? 'Not tried yet' : `${x.right} of ${sum.tried} first try`;
     return `<button class="tile t-${k}${k === s.mode ? ' on' : ''}" data-k="${k}" aria-pressed="${k === s.mode}">
       <span class="art">${A.topic(k)}</span><strong>${name}</strong><small>${info}</small>
-      ${k === 'shuffle' ? '' : `<span class="stars" aria-label="${stars} of 3 stars">${[1, 2, 3].map(n => A.icon('star', n <= stars ? 'got' : '')).join('')}</span>`}
+      ${k === 'shuffle' ? '' : `<span class="stars" aria-label="${level ? M.CROWNS[level] + ' crown' : 'No crown yet'}">${[1, 2, 3].map(n => A.icon('crown', n <= level ? 'got' : '')).join('')}</span>`}
       ${k === s.mode ? `<span class="tick">${A.icon('check')}</span>` : ''}</button>`;
   }).join('');
 }
 export function practice() {
   chips();
   $('practiceList').innerHTML = topicTiles();
+  $('lessonList').innerHTML = Object.entries(M.LESSONS).map(([k, [name]]) =>
+    `<button class="opt${app.store.lessons[k] === true ? ' done' : ''}" data-lesson="${k}">${app.store.lessons[k] === true ? A.icon('check') : ''}${P.THEMES[k]}</button>`).join('');
 }
 
 /* ---------- detail pop-up ---------- */
-export function detail(art, title, text, extra = '', action) {
+export function detail(art, title, text, extra = '', action, other) {
   $('detailBody').innerHTML = `<div class="bigart">${art}</div><h3>${title}</h3><p>${text}</p>${extra}`;
   const button = $('detailAction');
   button.hidden = !action;
   if (action) { button.textContent = action[0]; button.onclick = () => { $('detail').close(); action[1](); }; }
-  $('detail').showModal();
+  const second = $('detailOther');
+  second.textContent = other ? other[0] : 'Close';
+  second.onclick = other ? () => setTimeout(other[1]) : null;
+  if (!$('detail').open) $('detail').showModal();
 }
+// A new coach gets a moment of its own: a shadow first, then the face.
+export function reveal(key, line, use, later) {
+  const box = $('reveal');
+  box.innerHTML = `<p>A new coach joins you</p><div class="who">${A.mascot('good', '', key, 'none')}</div><h3>${COACH_NAMES[key]}</h3><p class="says">${line}</p>
+    <button type="button" class="btn primary" data-use>Use this coach</button><button type="button" class="btn ghost" data-later>Later</button>`;
+  box.onclick = e => {
+    if (e.target.closest('[data-use]')) { box.close(); use(); } else if (e.target.closest('[data-later]')) { box.close(); later?.(); }
+  };
+  if (!box.open) box.showModal();
+}
+const COACH_NAMES = { warlord: 'The Warlord', engine: 'The Engine', revenant: 'The Revenant', onyx: 'Onyx', gilded: 'The Gilded knight', crystal: 'The Crystal knight', phoenix: 'The Phoenix', cosmic: 'The Cosmic knight' };
 
 /* ---------- skill path ---------- */
 const STAGES = { 0: 'The stables', 1500: 'The courtyard', 2800: 'The castle', 4000: 'The throne room' };
@@ -115,46 +147,97 @@ const ROW = 150, BANNER = 82;            // must match .stop and .stage in app.c
 // a sound pack is "in use" when every category plays it
 const inUse = (s, p) => (p.type === 'sound' ? Object.keys(CATEGORIES).every(k => setup(s, k).pack === p.key) : s[p.type] === p.key);
 const use = p => (p.type === 'sound' ? app.equip('sounds', Object.fromEntries(Object.keys(CATEGORIES).map(k => [k, { ...setup(app.store, k), pack: p.key }]))) : app.equip(p.type, p.key));
+const CHEST = 4;
+// [{type:'start'}, {type:'stage'}, {type:'coach', item}, {type:'chest', items}]
+function stops() {
+  const list = [], edges = Object.keys(STAGES).map(Number);
+  let chest = null, stage = 0;
+  const open = n => { list.push({ type: 'stage', xp: edges[n], n }); chest = null; };
+  open(0);
+  list.push({ type: 'start', xp: 0 });
+  for (const item of R.PATH) {
+    while (stage + 1 < edges.length && item.xp >= edges[stage + 1]) open(++stage);
+    if (item.type === 'mascot' || item.key === 'custom') { list.push({ type: item.type === 'mascot' ? 'coach' : 'milestone', xp: item.xp, item }); chest = null; continue; }
+    if (!chest || chest.items.length >= CHEST) list.push(chest = { type: 'chest', items: [], xp: item.xp });
+    chest.items.push(item);
+    chest.xp = item.xp;
+  }
+  return list;
+}
 export function path() {
-  const s = app.store, next = R.nextUnlock(s);
+  const s = app.store, next = R.nextUnlock(s), list = stops();
   chips();
-  const stops = [{ xp: 0, name: 'The basics', type: 'start' }, ...R.PATH];
-  let html = '', stage = 0;
-  stops.forEach((p, i) => {
-    if (p.xp in STAGES) {
+  const locked = p => R.lockedAt(s, p.type, p.key);
+  let html = '', place = 0;
+  const nodes = list.filter(p => p.type !== 'stage');
+  list.forEach((p, i) => {
+    if (p.type === 'stage') {
       const open = s.xp >= p.xp;
-      html += `<li class="stage${open ? ' open' : ''}"><span>${A.icon(open ? 'crown' : 'lock')}</span><div><strong>${STAGES[p.xp]}</strong><small>Stage ${++stage} of 4</small></div></li>`;
+      html += `<li class="stage${open ? ' open' : ''}"><span>${A.icon(open ? 'crown' : 'lock')}</span><div><strong>${STAGES[p.xp]}</strong><small>Stage ${p.n + 1} of 4</small></div></li>`;
+      return;
     }
-    const locked = p.type !== 'start' && R.lockedAt(s, p.type, p.key);
-    const isNext = p === next, x = X[i % X.length], y = stops[i + 1];
-    const fresh = !locked && p.xp > s.pathSeen;
-    const art = p.type === 'start' ? A.icon('check') : swatch(p.type, p.key, s);
-    const kind = p.key === 'custom' ? 'milestone' : p.type;
-    // the road to the next stop bends like a knight move; a stage banner in between makes it longer
-    const nx = X[(i + 1) % X.length], drop = y ? ROW + (y.xp in STAGES ? BANNER : 0) : 0;
+    const k = place++, x = X[k % X.length], y = nodes[k + 1], stageNext = list[i + 1]?.type === 'stage';
+    const nx = X[(k + 1) % X.length], drop = y ? ROW + (stageNext ? BANNER : 0) : 0;
     const road = y ? `<svg class="road ${s.xp >= y.xp ? 'walked' : ''}" style="height:${drop + 45}px" viewBox="0 0 100 ${drop + 45}" preserveAspectRatio="none" aria-hidden="true"><path d="M${x} 45H${nx}V${drop + 45}"/></svg>` : '';
-    html += `<li class="stop ${x > nx ? 'right' : 'left'}" style="--x:${x}%">${road}
-      <button class="node n-${kind} ${locked ? (isNext ? 'next' : 'locked') : 'open'}${fresh ? ' fresh' : ''}" data-i="${i}" aria-label="${p.name}, ${locked ? `locked until ${p.xp} XP` : 'unlocked'}">
-        <span class="face">${art}</span>${locked ? `<span class="pin">${A.icon('lock')}</span>` : ''}</button>
-      <div class="stopname"><strong>${p.name}</strong><small>${locked ? `${p.xp} XP` : p.type !== 'start' && inUse(s, p) ? 'In use' : 'Unlocked'}</small>
-        ${isNext ? meter(s.xp / p.xp) : ''}</div>
-      ${isNext ? `<span class="here">${A.mascot('idle', 'bob')}<em>${p.xp - s.xp} XP to go</em></span>` : ''}</li>`;
+    let art, name, sub, cls, isNext = false, pin = '';
+    if (p.type === 'start') { art = A.icon('check'); name = 'The basics'; sub = 'Unlocked'; cls = 'open'; }
+    else if (p.type === 'chest') {
+      const got = p.items.filter(q => !locked(q)).length;
+      isNext = p.items.includes(next);
+      art = A.chest(got === p.items.length);
+      name = got === p.items.length ? 'Opened chest' : 'Chest';
+      sub = `${got} of ${p.items.length} unlocked`;
+      cls = `n-chest ${got === p.items.length ? 'open' : isNext ? 'next' : got ? 'open' : 'locked'}${p.items.some(q => !locked(q) && q.xp > s.pathSeen) ? ' fresh' : ''}`;
+    } else {
+      const shut = locked(p.item), foe = p.type === 'coach' && M.rivalOf(p.item.key), ready = foe && shut && s.xp >= foe.xp;
+      isNext = p.item === next || ready;
+      art = swatch(p.item.type, p.item.key, s);
+      name = p.item.name;
+      sub = !shut ? (inUse(s, p.item) ? 'In use' : 'Unlocked') : foe ? (ready ? 'Challenge!' : `Rival · ${foe.xp} XP`) : `${p.item.xp} XP`;
+      cls = `n-${p.type === 'coach' ? 'coach' : 'milestone'} ${shut ? (isNext ? 'next' : 'locked') : 'open'}${foe ? ' n-rival' : ''}`;
+      if (shut && !ready) pin = `<span class="pin">${A.icon('lock')}</span>`;
+    }
+    html += `<li class="stop ${x > nx ? 'right' : 'left'}${p.type === 'coach' ? ' landmark' : ''}" style="--x:${x}%">${road}
+      <button class="node ${cls}" data-i="${i}" aria-label="${name}, ${sub}"><span class="face">${art}</span>${pin}</button>
+      <div class="stopname"><strong>${name}</strong><small>${sub}</small>${isNext && s.xp < p.xp ? meter(s.xp / p.xp) : ''}</div>
+      ${isNext && next && s.xp < p.xp ? `<span class="here">${A.mascot('idle', 'bob')}<em>${next.xp - s.xp} XP to go</em></span>` : ''}</li>`;
   });
   $('pathBody').innerHTML = `<ol class="trail">${html}</ol>`;
   $('pathBody').onclick = e => {
     const b = e.target.closest('.node');
     if (!b) return;
-    const p = stops[b.dataset.i];
+    const p = list[b.dataset.i];
     if (p.type === 'start') return detail(A.mascot('good'), 'The basics', 'Every puzzle topic, plus the boards, textures and pieces you started with.', '', ['Practice now', () => app.play('puzzles')]);
-    const locked = R.lockedAt(s, p.type, p.key);
-    detail(swatch(p.type, p.key, s), p.name, `${KINDS[p.type]}. ${locked ? `Unlocks at ${p.xp} XP, ${p.xp - s.xp} to go.` : 'Unlocked.'}`,
-      locked ? meter(s.xp / p.xp) : '',
-      locked ? ['Earn XP now', () => app.play('puzzles')] : inUse(s, p) ? null : ['Use it', () => { use(p); path(); }]);
+    if (p.type === 'chest') return openChest(p.items);
+    const item = p.item, shut = locked(item), foe = item.type === 'mascot' && M.rivalOf(item.key), art = swatch(item.type, item.key, s);
+    if (foe && shut) {
+      const ready = s.xp >= foe.xp;
+      return detail(art, `Rival: ${foe.name}`, `“${foe.intro}” Solve ${foe.hp} puzzles before you lose 3 lives, and this coach joins you.`,
+        ready ? '' : meter(s.xp / foe.xp) + `<p class="small">The match opens at ${foe.xp} XP.</p>`,
+        ready ? ['Start match', () => app.startMode.rival(foe.key)] : ['Earn XP now', () => app.play('puzzles')]);
+    }
+    detail(art, item.name, `${KINDS[item.type]}. ${shut ? `Unlocks at ${item.xp} XP, ${item.xp - s.xp} to go.` : 'Unlocked.'}`,
+      shut ? meter(s.xp / item.xp) : '',
+      shut ? ['Earn XP now', () => app.play('puzzles')] : inUse(s, item) ? null : ['Use it', () => { use(item); path(); }]);
   };
   const changed = s.pathSeen !== s.xp;
   s.pathSeen = s.xp;
   if (changed) app.save();
   requestAnimationFrame(() => $('pathBody').querySelector('.node.next')?.scrollIntoView({ block: 'center' }));
+}
+function openChest(items) {
+  const s = app.store;
+  const rows = items.map((item, i) => {
+    const shut = R.lockedAt(s, item.type, item.key);
+    return `<li class="${shut ? 'shut' : ''}">${swatch(item.type, item.key, s)}<span><strong>${item.name}</strong><small>${shut ? `${item.xp} XP` : KINDS[item.type]}</small></span>
+      ${shut ? A.icon('lock') : inUse(s, item) ? '<em>In use</em>' : `<button type="button" class="opt" data-use="${i}">Use</button>`}</li>`;
+  }).join('');
+  detail(A.chest(items.every(q => !R.lockedAt(s, q.type, q.key))), 'Chest', 'What is inside:', `<ul class="chestlist">${rows}</ul>`);
+  $('detailBody').onclick = e => {
+    const b = e.target.closest('[data-use]');
+    if (!b) return;
+    use(items[b.dataset.use]); path(); openChest(items);
+  };
 }
 
 /* ---------- trophy room ---------- */
