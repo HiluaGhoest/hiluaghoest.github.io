@@ -992,12 +992,27 @@ Style.init({ store, save, equip });
 board.init({ store });
 settings.init({ store, save, changed, read, sfx, paintBars, freeze: () => (frozen = true) });
 Style.bind();
+// A new version installs behind the running one. Offer the restart once it has taken over.
+function watchForUpdates() {
+  const sw = navigator.serviceWorker;
+  if (!sw) return;
+  let had = !!sw.controller;   // the very first install is not an update
+  sw.addEventListener('controllerchange', () => {
+    if (had) $('updateBtn').hidden = false;
+    had = true;
+  });
+  $('updateBtn').onclick = () => location.reload();
+  sw.register('sw.js').then(reg => {
+    // An installed app can stay open for days, so look again whenever it comes back into view.
+    document.addEventListener('visibilitychange', () => { if (!document.hidden) reg.update().catch(() => {}); });
+  }).catch(console.warn);
+}
 async function boot() {
   applyLook();
   window.caches?.keys().then(keys => keys.filter(k => k.startsWith('webllm')).forEach(k => caches.delete(k)));
   history.replaceState({ name: 'home' }, '');
   stats(); show('home');
-  if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(console.warn);
+  watchForUpdates();
   navigator.storage?.persist?.().catch(() => {});
   try {
     const res = await fetch('puzzles.json');

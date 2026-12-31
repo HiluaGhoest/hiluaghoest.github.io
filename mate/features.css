@@ -59,3 +59,6 @@ input#playerName { max-width: 55%; font: inherit; font-weight: 800; padding: 8px
 .node.n-choice .face > svg { width: 62%; height: 62%; color: #ffad1f; }
 /* right and wrong never differ by colour alone: the arrow against you is dashed, and badges carry a symbol */
 #arrows g.bad polyline { stroke-dasharray: .3 .24; }
+#updateBtn { display: flex; justify-content: space-between; align-items: center; gap: 10px; width: 100%; margin: 0 0 12px; padding: 12px 16px; border-radius: 16px; background: var(--violet); color: #fff; text-align: left; }
+#updateBtn[hidden] { display: none; }
+#updateBtn span { font-size: .85rem; text-decoration: underline; }
