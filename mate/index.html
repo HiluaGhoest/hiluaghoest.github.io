@@ -58,11 +58,6 @@
   </header>
   <main>
     <div class="turn"><strong id="turn"></strong><span id="timer"></span><span id="meta"></span>
-      <span class="tools">
-        <button id="drawBtn" data-icon="pencil" aria-pressed="false" aria-label="Draw">Draw</button>
-        <button id="clearBtn" data-icon="close" aria-label="Clear drawings" disabled>Clear</button>
-        <button id="readBtn" data-icon="speaker" aria-label="Read aloud">Read</button>
-      </span>
     </div>
     <div id="boardwrap">
       <span class="aglow" aria-hidden="true"><i></i></span><span class="asheen" aria-hidden="true"><i></i></span>
@@ -72,13 +67,20 @@
       <div id="fx" aria-hidden="true"></div>
     </div>
     <div class="coach" aria-live="polite">
-      <div id="mascot"></div>
+      <div class="coachside">
+        <div id="mascot"></div>
+        <div class="tools">
+          <button id="drawBtn" data-icon="pencil" aria-pressed="false" aria-label="Draw">Draw</button>
+          <button id="clearBtn" data-icon="close" aria-label="Clear drawings" disabled>Clear</button>
+        </div>
+      </div>
       <div class="bubble" id="bubble">
         <p id="quip" hidden></p>
         <h2 id="title"></h2>
         <p id="say"></p>
         <p id="after" hidden></p>
         <p id="note" class="small" role="status" hidden></p>
+        <button id="readBtn" data-icon="speaker" aria-label="Read aloud">Read</button>
       </div>
     </div>
     <div id="sheet" hidden role="dialog" aria-label="Full explanation">
