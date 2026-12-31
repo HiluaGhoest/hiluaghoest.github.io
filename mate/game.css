@@ -147,3 +147,6 @@ dialog>form{margin-top:16px;display:flex}
 .recap div { display: flex; justify-content: space-between; gap: 12px; padding: 7px 0; border-bottom: 2px solid var(--line, rgba(127, 127, 200, .25)); }
 .recap dt { font-weight: 600; }
 .recap dd { margin: 0; font-weight: 900; }
+#boardwrap .lifted { position: absolute; left: 0; top: 0; z-index: 6; pointer-events: none; filter: drop-shadow(0 7px 5px rgba(20, 16, 60, .45)); will-change: transform; }
+#boardwrap .dropzone { position: absolute; left: 0; top: 0; z-index: 5; pointer-events: none; box-sizing: border-box; border: 3px solid #fff; border-radius: 6px; box-shadow: 0 0 0 2px rgba(106, 76, 240, .9); }
+#boardwrap .dropzone[hidden] { display: none; }

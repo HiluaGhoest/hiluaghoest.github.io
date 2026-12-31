@@ -59,7 +59,47 @@ export function draw({ game, flip, selected, lastMove, marks, hint, badge, gone 
 
 // Slides every piece that changed square since the last draw: moves, castling, take-backs.
 let drawn = null, slides = [];
-export function reset() { drawn = null; slides = []; }
+export function reset() { drop(); drawn = null; slides = []; landing = ''; }
+
+// A dragged piece is lifted off the board: a bigger copy follows the finger and the square under it lights up.
+let held = null, landing = '';
+export function lift(from, touch) {
+  drop();
+  const home = square(from), img = home?.querySelector('img');
+  if (!img) return;
+  const size = home.offsetWidth, ghost = img.cloneNode(), ring = document.createElement('i');
+  ghost.className = 'lifted'; ring.className = 'dropzone';
+  ghost.style.width = ghost.style.height = `${size * .94}px`;
+  ring.style.width = ring.style.height = `${size}px`;
+  $('boardwrap').append(ring, ghost);
+  img.style.opacity = '0';
+  // a finger hides what is under it, so on touch screens the piece rides above
+  held = { from, img, ghost, ring, size, raise: touch ? size * .75 : 0, at: '' };
+}
+export function carry(x, y, over) {
+  if (!held) return;
+  const box = $('boardwrap').getBoundingClientRect(), { ghost, ring, size, raise } = held;
+  ghost.style.transform = held.at = `translate(${x - box.left - size * .47}px, ${y - box.top - size * .47 - raise}px) scale(1.6)`;
+  const el = over && square(over);
+  ring.hidden = !el;
+  if (el) ring.style.transform = `translate(${el.offsetLeft}px, ${el.offsetTop}px)`;
+}
+export function drop() {
+  if (!held) return;
+  held.ghost.remove(); held.ring.remove(); held.img.style.opacity = '';
+  held = null;
+}
+// Let go somewhere it cannot move to: it flies home.
+export function putBack() {
+  const h = held, home = h && square(h.from);
+  if (!h || !home || still.matches) return drop();
+  held = null; h.ring.remove();
+  const done = () => { h.ghost.remove(); h.img.style.opacity = ''; };
+  h.ghost.animate([{ transform: h.at }, { transform: `translate(${home.offsetLeft + h.size * .03}px, ${home.offsetTop + h.size * .03}px) scale(1)` }],
+    { duration: 140, easing: 'ease-out' }).finished.then(done, done);
+}
+// The player carried this piece there, so it settles instead of sliding from where it was.
+export const landed = (from, to) => (landing = from + to);
 function slide(position) {
   const time = SLIDES[app.store.slide] || SLIDES.normal, now = {};
   position.forEach((row, r) => row.forEach((p, c) => { if (p) now['abcdefgh'[c] + (8 - r)] = p.color + p.type; }));
@@ -71,11 +111,13 @@ function slide(position) {
       if (i < 0) continue;
       const [from] = left.splice(i, 1);
       slides = slides.filter(x => x.to !== to);
-      slides.push({ from, to, start: performance.now() });
+      if (from + to === landing) square(to)?.querySelector('img')?.animate([{ transform: 'scale(1.35)' }, { transform: 'none' }], { duration: 140, easing: 'ease-out' });
+      else slides.push({ from, to, start: performance.now() });
       trailFrom(from, to);
     }
   }
   drawn = now;
+  landing = '';
   slides = slides.filter(x => performance.now() - x.start < time);
   for (const x of slides) {
     const a = square(x.from), b = square(x.to), img = b?.querySelector('img');

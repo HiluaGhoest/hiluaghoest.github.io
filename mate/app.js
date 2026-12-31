@@ -683,13 +683,13 @@ $('clearBtn').onclick = () => { clearDrawings(); render(); };
 $('board').addEventListener('contextmenu', e => e.preventDefault());
 
 // Tap a piece then a square, or drag from one to the other.
-let downSq = null;
+let downSq = null, drag = null;
 const squareAt = e => document.elementFromPoint(e.clientX, e.clientY)?.closest('#board .sq')?.dataset.sq;
 $('board').addEventListener('pointerdown', e => {
   const sq = e.target.closest('.sq')?.dataset.sq;
   if (!sq) return;
   if (drawing()) { drawFrom = { sq, id: e.pointerId }; drawUsed = true; return; }
-  if (state !== 'solve') return;
+  if (state !== 'solve' || (drag?.lifted && e.pointerId !== drag.id)) return;
   if (run?.kind === 'spot') return answerSpot(sq);
   if (selected && moveTo(sq)) return;
   const p = game.get(sq), held = selected;
@@ -697,7 +697,23 @@ $('board').addEventListener('pointerdown', e => {
   if (selected) buzz('select');
   else if (held) buzz('tick');   // not a square that piece can reach
   downSq = selected;
+  drag = selected ? { sq, id: e.pointerId, x: e.clientX, y: e.clientY, touch: e.pointerType !== 'mouse', lifted: false } : null;
   render();
+});
+document.addEventListener('pointermove', e => {
+  if (!drag || e.pointerId !== drag.id) return;
+  if (state !== 'solve' || selected !== drag.sq) { drag = null; return board.drop(); }
+  if (!drag.lifted) {
+    if (Math.hypot(e.clientX - drag.x, e.clientY - drag.y) < 6) return;   // still a tap
+    board.lift(drag.sq, drag.touch);
+    drag.lifted = true;
+  }
+  board.carry(e.clientX, e.clientY, squareAt(e));
+});
+document.addEventListener('pointercancel', e => {
+  if (!drag || e.pointerId !== drag.id) return;
+  drag = null; downSq = null;
+  board.putBack();
 });
 document.addEventListener('pointerup', e => {
   if (drawFrom && e.pointerId === drawFrom.id) {
@@ -706,10 +722,15 @@ document.addEventListener('pointerup', e => {
     if (to) annotate(from, to);
     return;
   }
-  if (!downSq || state !== 'solve') return;
-  const sq = squareAt(e);
-  if (sq && sq !== downSq && selected === downSq) moveTo(sq);
+  const lifted = drag?.id === e.pointerId && drag.lifted;
+  if (drag?.id === e.pointerId) drag = null;
+  if (!downSq || state !== 'solve') { if (lifted) board.drop(); return; }
+  const sq = squareAt(e), from = downSq;
   downSq = null;
+  const options = sq && sq !== from && selected === from ? game.moves({ square: from, verbose: true }).filter(m => m.to === sq) : [];
+  if (lifted && options.length === 1) board.landed(from, sq);
+  if (options.length) { moveTo(sq); board.drop(); }
+  else if (lifted) { board.putBack(); if (sq !== from) buzz('tick'); }
 });
 $('board').addEventListener('click', e => {   // keyboard
   if (e.detail !== 0 || state !== 'solve') return;
