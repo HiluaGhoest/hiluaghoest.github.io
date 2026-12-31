@@ -7,6 +7,8 @@ import { Engine } from './engine.js';
 import * as speech from './speech.js';
 import * as A from './art.js';
 import * as V from './screens.js';
+import * as haptics from './haptics.js';
+import { buzz } from './haptics.js';
 import * as board from './board.js';
 import * as settings from './settings.js';
 import { BOARDS, TEXTURES, CATALOG, ARROWS } from './looks.js';
@@ -75,17 +77,19 @@ document.addEventListener('visibilitychange', () => {
 const still = matchMedia('(prefers-reduced-motion: reduce)');
 
 /* ---------- sound ---------- */
-// a short tap you can feel, on phones that have it
-const buzz = pattern => store.vibrate && navigator.userActivation?.hasBeenActive
-  && navigator.vibrate?.([pattern].flat().map(ms => Math.round(ms * store.vibrateMs / 35)));   // pulses are written for the default length
 const sfx = {
   // checkmate has its own moment in correct(), so here it sounds like any other move
-  move: m => { sound(store, m?.san.includes('+') ? 'check' : m?.captured ? 'capture' : 'move'); buzz(m?.san.includes('+') ? [50, 60, 50] : m?.captured ? 60 : 35); },
-  good: () => sound(store, 'good'),
-  win: () => sound(store, 'win'),
-  bad: () => sound(store, 'bad'),
+  move: m => { sound(store, m?.san.includes('+') ? 'check' : m?.captured ? 'capture' : 'move'); buzz(m?.san.includes('+') ? 'check' : m?.captured ? 'capture' : 'move'); },
+  good: () => { sound(store, 'good'); buzz('good'); },
+  win: () => { sound(store, 'win'); buzz('win'); },
+  bad: () => { sound(store, 'bad'); buzz('wrong'); },
 };
-document.addEventListener('click', e => { if (e.target.closest('button:not(.sq)')) sound(store, 'ui'); });
+document.addEventListener('click', e => {
+  const b = e.target.closest('button:not(.sq), input.switch');
+  if (!b) return;
+  if (b.tagName === 'BUTTON') sound(store, 'ui');
+  if (store.vibrateUi) buzz('tick');   // dropped by itself if the press caused something stronger
+});
 
 /* ---------- board ---------- */
 let gone = null;                          // where a finished-off king stays hidden (respawn off)
@@ -533,6 +537,8 @@ async function correct(fenBefore, rest, mine) {
   say(solved ? `${info.san}: solved` : `${info.san}: ${X.BADGES[label][1].toLowerCase()}`, info.sentences,
     { mood: 'good', voice: true, label, event, chance: solved || event === 'great' ? 1 : .4 });
   if (worth?.text) after(worth.text);
+  // the daily goal and every fifth in a row get a flourish of their own
+  if (solved && (worth.goal || (!puzzle.failed && store.streak && store.streak % 5 === 0))) buzz('reward');
   if (solved) offerSteps(puzzle.startFen, line);
   if (quiet) addThreat(info, played, solved);
   setButtons(); render();
@@ -565,6 +571,7 @@ function onward() {
 
 // The checkmate finisher: the losing king, on the square where it stands.
 function endGame() {
+  buzz('mate');
   const kind = store.finisher;
   const sq = game.board().flatMap((row, r) => row.map((p, c) => p && p.type === 'k' && p.color === game.turn() ? 'abcdefgh'[c] + (8 - r) : null)).find(Boolean);
   const cell = $('board').querySelector(`[data-sq="${sq}"]`);
@@ -611,7 +618,7 @@ function showAnswer() {
 }
 function hint() {
   if (state !== 'solve') return;
-  puzzle.hinted = true; showTimer();
+  puzzle.hinted = true; showTimer(); buzz('hint');
   hintLevel = Math.min(3, hintLevel + 1);
   const u = line[step], piece = game.get(u.slice(0, 2)), idea = X.ideaFor(puzzle.themes);
   if (hintLevel === 1) say(`Think: ${idea.name}`, [idea.tip, 'A solve with a hint earns less and no rating.'], { event: 'hint' });
@@ -664,6 +671,7 @@ for (const type of ['pointerup', 'pointercancel']) $('drawBtn').addEventListener
 $('drawBtn').addEventListener('click', e => { if (e.detail === 0) { drawToggle = !drawToggle; showDraw(); } });
 $('drawBtn').addEventListener('contextmenu', e => e.preventDefault());
 function annotate(from, to) {
+  buzz('tick');
   if (from === to) marks.has(from) ? marks.delete(from) : marks.add(from);
   else {
     const i = userArrows.findIndex(a => a[0] === from && a[1] === to);
@@ -684,8 +692,10 @@ $('board').addEventListener('pointerdown', e => {
   if (state !== 'solve') return;
   if (run?.kind === 'spot') return answerSpot(sq);
   if (selected && moveTo(sq)) return;
-  const p = game.get(sq);
+  const p = game.get(sq), held = selected;
   selected = p && p.color === game.turn() ? sq : null;
+  if (selected) buzz('select');
+  else if (held) buzz('tick');   // not a square that piece can reach
   downSq = selected;
   render();
 });
@@ -777,7 +787,7 @@ function answerSpot(sq) {
   const t = puzzle.threat, ok = sq === t.to || (!!t.mate && sq === puzzle.king);
   run.result(ok);
   arrows = [[t.from, t.to]]; arrowKind = ok ? 'good' : 'bad';
-  if (ok) { sfx.good(); buzz(50); store.xp += 4; R.award(store, P.dayOf()); } else if (sq) sfx.bad();
+  if (ok) { sfx.good(); store.xp += 4; R.award(store, P.dayOf()); } else if (sq) sfx.bad();
   save();
   say(ok ? 'You saw it' : sq ? 'Not quite' : 'Here it is', X.threatWords(t), { mood: ok ? 'good' : 'bad' });
   if (ok) after('+4 XP');
@@ -803,7 +813,7 @@ const startMode = {
 const leave = () => { if (screen === 'game') history.back(); else draw(screen); };
 function finishRun() {
   const r = run;
-  run = null; session = 'puzzles'; $('topicsBtn').hidden = false; $('topicName').textContent = V.modeName();
+  run = null; session = 'puzzles'; $('topicsBtn').hidden = false; buzz('done'); $('topicName').textContent = V.modeName();
   stats(); setButtons();
   if (r.kind === 'placement') {
     store.welcomed = true; save();
@@ -834,7 +844,7 @@ function finishRun() {
     if (r.won()) {
       store.beaten[r.foe.key] = true; store.xp += 50;
       R.award(store, P.dayOf()); save();
-      sound(store, 'unlock');
+      sound(store, 'unlock'); buzz('reward');
       V.reveal(r.foe.key, r.foe.win, () => { equip('mascot', r.foe.key); leave(); }, leave);
     } else V.detail(A.mascot('idle', '', r.foe.key, 'none'), 'Not this time', r.foe.lose, '', ['Try again', () => startMode.rival(r.foe.key)], ['Home', leave]);
   }
@@ -876,7 +886,7 @@ function celebrate(xp, unlocked, won) {
   const prize = won[0] ? [A.medal(won[0].id), `Trophy earned: ${won[0].name}`, gifts.length ? `New in Style: ${gifts.map(g => g.name).join(', ')}` : won[0].text, gifts.length ? 'style' : 'you']
     : unlocked[0] ? [A.icon('xp'), 'Unlocked on your path', unlocked[0].name, 'path'] : null;
   if (!prize) return;
-  sound(store, 'trophy');
+  sound(store, 'trophy'); buzz('reward');
   if (gifts.length || unlocked.length) setTimeout(() => sound(store, 'unlock'), 550);
   const [art, head, name, to] = prize;
   $('toast').innerHTML = `${art}<span><strong>${head}</strong><small>${name}</small></span>`;
@@ -991,6 +1001,7 @@ store.seenItems ||= R.earned(store).filter(id => !R.TROPHY_REWARDS.some(r => `${
 V.init({ store, save, play, go, startMode, newSet: theme => { delete store.sets[theme]; startMode.set(theme); }, ready: () => !!pack, chooseTopic, equip, openSettings, openStyle: type => openStyle(type === 'sound' ? 'sound' : { mascot: 'coach', aura: 'coach', pieces: 'board', texture: 'board', finish: 'board', glow: 'board', backdrop: 'places', title: 'card', frame: 'card', trail: 'effects', finisher: 'finisher', board: 'board' }[type]) });
 Style.init({ store, save, equip });
 board.init({ store });
+haptics.init(store);
 settings.init({ store, save, changed, read, sfx, paintBars, freeze: () => (frozen = true) });
 Style.bind();
 // A new version installs behind the running one. Offer the restart once it has taken over.

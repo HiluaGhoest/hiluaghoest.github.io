@@ -4,6 +4,7 @@ import * as R from './rewards.js';
 import * as M from './modes.js';
 import * as E from './extras.js';
 import * as board from './board.js';
+import { buzz } from './haptics.js';
 import * as A from './art.js';
 import { KINDS, swatch } from './looks.js';
 import { playerCard, placeFor } from './style.js';
@@ -181,7 +182,7 @@ export function detail(art, title, text, extra = '', action, other) {
 // A new coach gets a moment of its own: a shadow first, then the face.
 export function reveal(key, line, use, later) {
   const box = $('reveal');
-  sting(app.store, key);
+  sting(app.store, key); buzz('reward');
   box.innerHTML = `<p>A new coach joins you</p><div class="who">${A.mascot('good', '', key, 'none')}</div><h3>${COACH_NAMES[key]}</h3><p class="says">${line}</p>
     <button type="button" class="btn primary" data-use>Use this coach</button><button type="button" class="btn ghost" data-later>Later</button>`;
   box.onclick = e => {
@@ -300,7 +301,7 @@ function openChoice(stop) {
     const b = e.target.closest('[data-take]');
     if (!b || !E.choose(s, stop, three[b.dataset.take])) return;
     const item = three[b.dataset.take];
-    app.save(); $('detail').close(); path();
+    app.save(); $('detail').close(); path(); buzz('reward');
     detail(swatch(item.type, item.key, s), item.name, 'It is yours.', '', ['Use it', () => { use(item); path(); }]);
   };
 }
