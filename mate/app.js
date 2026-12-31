@@ -3,16 +3,15 @@ import * as P from './progress.js';
 import * as R from './rewards.js';
 import { Engine } from './engine.js';
 import * as speech from './speech.js';
+import * as A from './art.js';
+import * as V from './screens.js';
+import { pieceImg, BOARDS, TEXTURES, PIECE_SETS } from './looks.js';
 
 const Chess = window.Chess;
 X.setChess(Chess);
 const $ = id => document.getElementById(id);
 const engine = new Engine();
 const MODES = [['shuffle', 'Shuffle'], ...Object.entries(P.THEMES)];
-const PIECE_SETS = { cburnett: 'Classic', staunty: 'Staunty', merida: 'Merida', chessnut: 'Chessnut', maestro: 'Maestro',
-  california: 'California', fantasy: 'Fantasy', celtic: 'Celtic', spatial: 'Spatial', rhosgfx: 'RhosGFX', papercut: 'Papercut', pixel: 'Pixel',
-  totoy: 'Totoy', 'kiwen-suwi': 'Kiwen-Suwi', cardinal: 'Cardinal', gioco: 'Gioco', horsey: 'Horsey', shapes: 'Shapes' };
-
 let store;
 try { store = P.load(localStorage.getItem('mate2')); } catch { store = P.load(null); }
 if (!MODES.some(m => m[0] === store.mode)) store.mode = 'shuffle';
@@ -80,7 +79,7 @@ const sfx = {
 };
 
 /* ---------- board ---------- */
-const PIECE = (c, t) => `<img src="vendor/pieces/${PIECE_SETS[store.pieces] ? store.pieces : 'cburnett'}/${c}${t.toUpperCase()}.svg" alt="" draggable="false">`;
+const PIECE = (c, t) => pieceImg(store.pieces, c, t);
 const badgeHtml = key => `<i class="badge b-${key}" title="${X.BADGES[key][1]}">${X.BADGES[key][0]}</i>`;
 function render(pop) {
   const flip = puzzle.solver === 'b', board = game.board();
@@ -167,7 +166,7 @@ function say(title, sentences, { mood = 'idle', voice = false, label = null } = 
   $('title').lastChild.textContent = title;
   $('say').textContent = short;
   $('after').hidden = true;
-  $('mascot').dataset.mood = mood;
+  $('mascot').firstElementChild.dataset.mood = mood;
   $('bubble').className = 'bubble ' + (mood === 'good' || mood === 'bad' ? mood : '');
   for (const id of ['lineBtn', 'answerBtn']) $(id).hidden = true;
   $('whyBtn').hidden = short === full.join(' ') && short.length < 110;
@@ -204,104 +203,35 @@ function stats() {
   $('streak').textContent = store.streak;
   const n = Math.min(store.today, store.goal);
   $('goalFill').style.width = (n / store.goal * 100) + '%';
+  $('goal').classList.toggle('full', store.today >= store.goal);
   $('goalText').textContent = store.today >= store.goal ? `Goal done (${store.today})` : `${n} of ${store.goal}`;
   $('goal').setAttribute('aria-label', `Daily goal: ${$('goalText').textContent}`);
 }
 
 /* ---------- screens ---------- */
+const HUBS = ['home', 'practice', 'path', 'awards', 'insights'];
 function show(name) {
   screen = name;
-  for (const id of ['home', 'game', 'insights', 'path', 'awards']) $(id).hidden = id !== name;
+  for (const id of [...HUBS, 'game']) $(id).hidden = id !== name;
+  $('nav').hidden = name === 'game';
+  for (const b of $('nav').children) b.toggleAttribute('aria-current', b.dataset.go === name);
   if (name !== 'game') {
-    gen++; speech.stop(); $('sheet').hidden = true; $('promo').hidden = true;
+    gen++; speech.stop(); $('sheet').hidden = true; $('promo').hidden = true; $('toast').hidden = true;
     if (puzzle) setState(state === 'done' ? 'done' : 'busy');
+    V[name]();
   }
-  if (name === 'home') home();
-  if (name === 'insights') insights();
-  if (name === 'path') pathScreen();
-  if (name === 'awards') awardsScreen();
 }
 function go(name) { history.pushState({ name }, ''); show(name); }
-addEventListener('popstate', e => show(['insights', 'path', 'awards'].includes(e.state?.name) ? e.state.name : 'home'));
+addEventListener('popstate', e => show(HUBS.includes(e.state?.name) ? e.state.name : 'home'));
 document.querySelectorAll('.back').forEach(b => (b.onclick = () => history.back()));
-
-// New game modes are added here.
-const GAMES = [
-  { main: true, title: 'Puzzles', text: () => `Practicing: ${modeName()}. Tap to play.`, open: () => play('puzzles') },
-  { title: 'Change topic', text: () => 'Mates, forks, pins, endgames and more', open: () => openTopics() },
-  { title: 'Retry your mistakes', open: () => play('mistakes'),
-    text: () => { const n = Object.keys(store.mistakes).length, d = P.due(store).length; return n ? `${d} due today, ${n} saved` : 'Puzzles you miss are saved here'; } },
-  { title: 'Skill path', open: () => go('path'),
-    text: () => { const n = R.nextUnlock(store); return n ? `Next: ${n.name}, ${n.xp - store.xp} XP to go` : 'Everything unlocked'; } },
-  { title: 'Achievements', open: () => go('awards'), text: () => `${Object.keys(store.awards).length} of ${R.ACHIEVEMENTS.length} earned` },
-  { title: 'Insights', text: () => 'Ratings, streaks and your weak spots', open: () => go('insights') },
-];
-function home() {
-  P.rollDay(store);
-  const back = P.due(store).length, left = store.goal - store.today, lv = P.level(store.xp);
-  $('greet').textContent = !pack ? 'Loading puzzles…'
-    : back ? `${back} missed ${back === 1 ? 'puzzle is' : 'puzzles are'} back today. Give ${back === 1 ? 'it' : 'them'} another go.`
-    : left > 0 ? `${left} more ${left === 1 ? 'puzzle' : 'puzzles'} to reach today’s goal.` : 'Daily goal done. Anything extra is a bonus.';
-  $('hDay').textContent = store.dayStreak;
-  $('hStreak').textContent = store.streak;
-  $('hLevel').textContent = lv.level;
-  $('hXp').textContent = `level, ${lv.into}/${lv.need} XP`;
-  $('hGoalText').textContent = `Today: ${store.today} of ${store.goal}`;
-  $('hGoalFill').style.width = Math.min(100, store.today / store.goal * 100) + '%';
-  $('quests').innerHTML = '<strong>Today’s quests</strong>' + R.quests(store, P.dayOf()).map(q =>
-    `<div class="quest${q.done ? ' done' : ''}"><div><span>${q.done ? '✓ ' : ''}${q.text}</span><b>${q.done ? 'Done' : `${q.n}/${q.goal}`}</b></div>
-     <span class="meter"><i style="width:${q.n / q.goal * 100}%"></i></span><small>+${q.xp} XP</small></div>`).join('');
-  save();
-  const cards = GAMES.map(g => {
-    const b = document.createElement('button');
-    b.className = 'card' + (g.main ? ' main' : '');
-    b.append(Object.assign(document.createElement('strong'), { textContent: g.title }),
-      Object.assign(document.createElement('small'), { textContent: g.text() }));
-    b.onclick = g.open;
-    return b;
-  });
-  $('play').replaceChildren(cards[0]);
-  $('games').replaceChildren(...cards.slice(1));
-}
-function pathScreen() {
-  const next = R.nextUnlock(store);
-  const stop = (name, detail, cls) => `<li class="${cls}"><i></i><div><strong>${name}</strong><small>${detail}</small></div></li>`;
-  $('pathBody').innerHTML = `<p class="greet">You have ${store.xp} XP. Solve puzzles and finish quests to move down the path.</p><ol class="path">`
-    + stop('The basics', 'Every puzzle topic, plus the boards, textures and pieces you already had', 'open')
-    + R.PATH.map(p => {
-      const locked = R.lockedAt(store, p.type, p.key);
-      const kind = p.type === 'board' ? 'Board' : p.type === 'texture' ? 'Board texture' : 'Piece set';
-      return stop(p.name, locked ? `${kind}, at ${p.xp} XP` : `${kind}, unlocked`, locked ? (p === next ? 'next' : 'locked') : 'open');
-    }).join('') + '</ol>';
-}
-function awardsScreen() {
-  $('awardsBody').innerHTML = R.ACHIEVEMENTS.map(a => {
-    const got = store.awards[a.id], n = got ? a.goal : Math.min(a.goal, a.value(store));
-    return `<div class="theme${got ? ' got' : ''}"><div><strong>${got ? '🏅 ' : ''}${a.name}</strong><span>${n}/${a.goal}</span></div>
-      <small>${a.text}</small><span class="meter"><i style="width:${n / a.goal * 100}%"></i></span></div>`;
-  }).join('');
-}
-function insights() {
-  P.rollDay(store);
-  const tile = (value, name) => `<div class="tile"><b>${value}</b><span>${name}</span></div>`;
-  const themes = Object.entries(store.stats).map(([k, x]) => ({ name: P.THEMES[k], ...P.summary(x), x }))
-    .sort((a, b) => b.tried - a.tried);
-  $('insightsBody').innerHTML = `<div class="tiles">${tile(store.rating, 'puzzle rating (estimate)')}
-    <div class="tile"><input id="realRating" type="number" inputmode="numeric" min="0" max="3500" placeholder="—"><span>your real rating (tap to set)</span></div>
-    ${tile(store.solved, 'puzzles solved')}${tile(store.dayStreak, 'day streak')}${tile(store.bestDayStreak, 'best day streak')}${tile(store.streak, 'puzzle streak')}</div>`
-    + (themes.length ? themes.map(t => `<div class="theme"><div><strong>${t.name}</strong><span>${t.mastery}</span></div>
-      <span class="meter"><i style="width:${t.accuracy * 100}%"></i></span>
-      <small>${t.tried} tried: ${t.x.right} right first time, ${t.x.wrong} wrong (${Math.round(t.accuracy * 100)}%)</small>
-      <small>${t.common ? 'Most common mistake: ' + t.common : 'No mistakes yet'}</small></div>`).join('')
-      : '<p class="greet">Solve a few puzzles and your strengths and weak spots will show up here.</p>');
-  $('realRating').value = store.realRating;
-  $('realRating').onchange = e => {
-    const v = Math.round(+e.target.value);
-    store.realRating = v > 0 && v <= 3500 ? v : '';
-    e.target.value = store.realRating; save();
-  };
-}
-
+// Tabs replace each other, so the phone's back button always returns home.
+$('nav').onclick = e => {
+  const name = e.target.closest('button')?.dataset.go;
+  if (!name || name === screen) return;
+  if (name === 'home') return history.back();
+  if (screen === 'home') return go(name);
+  history.replaceState({ name }, ''); show(name);
+};
 /* ---------- puzzles ---------- */
 function pick() {
   const pool = store.mode === 'shuffle' ? (all ||= Object.values(pack).flat()) : pack[store.mode];
@@ -342,6 +272,7 @@ async function start(p) {
   line = solution.slice();
   step = 0; selected = null; lastMove = null; hintLevel = 0; arrows = []; badge = null; clearDrawings();
   drawn = null; slides = []; autoHeld = false;
+  $('toast').hidden = true; $('fx').replaceChildren();
   $('promo').hidden = true;
   const side = puzzle.solver === 'w' ? 'White' : 'Black';
   puzzle.mate = puzzle.themes.includes('mate') ? solverMoves() : 0;
@@ -360,14 +291,13 @@ async function start(p) {
 }
 function play(name) {
   if (!pack) return;
-  if (name === 'mistakes' && !Object.keys(store.mistakes).length) {
-    $('greet').textContent = 'No mistakes saved yet. Any puzzle you miss from now on will appear here.';
-    return;
-  }
+  if (name === 'mistakes' && !Object.keys(store.mistakes).length)
+    return V.home('No mistakes saved yet. Any puzzle you miss from now on will appear here.');
   session = name;
   $('topicsBtn').hidden = name !== 'puzzles';
-  $('topicName').textContent = modeName();
-  go('game');
+  $('topicName').textContent = V.modeName();
+  if (screen === 'home' || screen === 'game') go('game');
+  else { history.replaceState({ name: 'game' }, ''); show('game'); }
   // an unfinished puzzle is picked up again instead of being thrown away
   if (puzzle && puzzle.session === name && !puzzle.solvedOnce) start(puzzle);
   else next();
@@ -382,6 +312,8 @@ function markFailed(kind) {
     P.record(store, puzzle.themes, kind);
   }
   P.addMistake(store, puzzle.raw);
+  const today = P.entry(store);
+  today.miss++; today.rating = store.rating;
   save(); stats(); showTimer();
 }
 // Returns a line about what the solve was worth.
@@ -410,9 +342,14 @@ function reward() {
   if (bonus === 1.5) store.count.fast = (store.count.fast || 0) + 1;
   for (const q of R.advance(store, P.dayOf(), { clean, bonus, themes: puzzle.themes, hinted: puzzle.hinted, review: puzzle.review }))
     text += ` Quest done: ${q.text.toLowerCase()} (+${q.xp} XP).`;
-  for (const u of R.crossed(startXp, store.xp)) text += ` Unlocked: ${u.name}!`;
-  for (const a of R.award(store, P.dayOf())) text += ` Achievement: ${a.name}!`;
+  const unlocked = R.crossed(startXp, store.xp), won = R.award(store, P.dayOf());
+  for (const u of unlocked) text += ` Unlocked: ${u.name}!`;
+  for (const a of won) text += ` Achievement: ${a.name}!`;
+  const today = P.entry(store);
+  if (clean) today.clean++;
+  today.xp += store.xp - startXp; today.rating = store.rating;
   save(); stats();
+  celebrate(store.xp - startXp, unlocked, won);
   return text;
 }
 
@@ -629,45 +566,55 @@ $('lineBtn').onclick = showLine;
 $('answerBtn').onclick = showAnswer;
 $('goalCard').onclick = () => openSettings();
 
+/* ---------- celebrating ---------- */
+let toastTimer = 0;
+function celebrate(xp, unlocked, won) {
+  const colors = ['#6a4cf0', '#ffad1f', '#1f9d57', '#8f88c9', '#ff6a5a'];
+  $('fx').innerHTML = `<b class="xpfly">+${xp} XP</b>` + (still.matches ? '' : Array.from({ length: 28 }, (_, i) =>
+    `<i style="--x:${Math.cos(i * 2.4) * (30 + i * 4)}px;--y:${-70 - (i % 7) * 22}px;--r:${i * 67}deg;background:${colors[i % 5]}"></i>`).join(''));
+  const prize = won[0] ? [A.medal(won[0].id), 'Trophy earned', won[0].name, 'awards']
+    : unlocked[0] ? [A.icon('gem'), 'Unlocked on your path', unlocked[0].name, 'path'] : null;
+  if (!prize) return;
+  const [art, head, name, to] = prize;
+  $('toast').innerHTML = `${art}<span><strong>${head}</strong><small>${name}</small></span>`;
+  $('toast').hidden = false;
+  // The tap that solved the puzzle ends on top of this, so only react to a press that started here.
+  let pressed = false;
+  $('toast').onpointerdown = () => (pressed = true);
+  $('toast').onclick = e => {
+    if (!pressed && e.detail !== 0) return;
+    history.replaceState({ name: to }, ''); show(to);
+  };
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => ($('toast').hidden = true), 4500);
+}
+
 /* ---------- topics ---------- */
-const modeName = () => MODES.find(m => m[0] === store.mode)[1];
 function openTopics() {
-  $('topicList').innerHTML = MODES.map(([k, n]) => `<button class="btn ghost ${k === store.mode ? 'on' : ''}" data-k="${k}">${n}</button>`).join('');
+  $('topicList').innerHTML = V.topicTiles();
   $('topics').showModal();
   paintBars();
 }
+function chooseTopic(k) {
+  if (!pack) return;
+  store.mode = k; save();
+  puzzle = null; play('puzzles');
+}
 $('topicsBtn').onclick = openTopics;
 $('topics').onclick = e => {
-  const k = e.target.dataset.k;
-  if (k || e.target === $('topics')) $('topics').close();
+  const k = e.target.closest('[data-k]')?.dataset.k;
+  if (k || e.target === $('topics') || e.target.closest('.shut')) $('topics').close();
   if (!k || !pack) return;
   store.mode = k; save();
-  $('topicName').textContent = modeName();
-  if (screen === 'game') next();
-  else { puzzle = null; play('puzzles'); }
+  $('topicName').textContent = V.modeName();
+  next();
+};
+$('practiceList').onclick = e => {
+  const k = e.target.closest('[data-k]')?.dataset.k;
+  if (k) chooseTopic(k);
 };
 
 /* ---------- appearance ---------- */
-const BOARDS = {
-  lavender: ['Lavender', '#e9e8f8', '#8f88c9'], green: ['Green', '#ebecd0', '#739552'],
-  brown: ['Brown', '#f0d9b5', '#b58863'], blue: ['Blue', '#dee3e6', '#788fa8'],
-  grey: ['Grey', '#dcdcdc', '#8b8b8b'], midnight: ['Midnight', '#9aa7c7', '#3d4a73'], coral: ['Coral', '#fde3d8', '#d9806a'],
-  mint: ['Mint', '#e3f5ea', '#5fae8a'], custom: ['Custom'],
-};
-// Textures are generated here and layered over whichever colors are chosen.
-const noise = (freq, octaves, tint, strength, cut) => `url("data:image/svg+xml,${encodeURIComponent(
-  `<svg xmlns="http://www.w3.org/2000/svg" width="320" height="320"><filter id="f"><feTurbulence type="fractalNoise" baseFrequency="${freq}" numOctaves="${octaves}" seed="7" stitchTiles="stitch"/><feColorMatrix values="0 0 0 0 ${tint} 0 0 0 0 ${tint} 0 0 0 0 ${tint} ${strength} 0 0 0 ${cut}"/></filter><rect width="320" height="320" filter="url(#f)"/></svg>`)}")`;
-const TEXTURES = {
-  none: ['Flat', 'linear-gradient(transparent,transparent)'],
-  wood: ['Wood', noise('0.008 0.2', 3, 0, .9, -.3)],
-  marble: ['Marble', noise('0.018', 5, 1, 2.6, -1.2)],
-  stone: ['Stone', noise('0.35', 3, 0, 1.3, -.5)],
-  paper: ['Paper', noise('0.9', 2, 1, 1.1, -.35)],
-  fabric: ['Fabric', 'repeating-linear-gradient(45deg,rgba(0,0,0,.1) 0 2px,transparent 2px 5px),repeating-linear-gradient(-45deg,rgba(255,255,255,.14) 0 2px,transparent 2px 5px)'],
-  stripes: ['Stripes', 'repeating-linear-gradient(90deg,rgba(0,0,0,.12) 0 3px,transparent 3px 8px)'],
-  checks: ['Checks', 'repeating-linear-gradient(0deg,rgba(0,0,0,.1) 0 6px,transparent 6px 12px),repeating-linear-gradient(90deg,rgba(255,255,255,.16) 0 6px,transparent 6px 12px)'],
-  ripples: ['Ripples', 'repeating-radial-gradient(circle at 30% 30%,rgba(255,255,255,.18) 0 3px,transparent 3px 11px)'],
-};
 const darkQuery = matchMedia('(prefers-color-scheme: dark)');
 function applyLook() {
   const dark = store.theme === 'dark' || (store.theme === 'system' && darkQuery.matches);
@@ -688,96 +635,91 @@ function paintBars() {
 darkQuery.onchange = applyLook;
 
 /* ---------- settings ---------- */
-const options = (id, entries, value) => {
-  $(id).replaceChildren(...entries.map(([k, n, at]) => {
-    const o = new Option(at ? `🔒 ${n} (${at} XP)` : n, k);
-    o.disabled = !!at;
-    return o;
-  }));
-  $(id).value = value;
-};
 function fillSettings() {
-  options('dailyGoal', [...new Set([1, 3, 5, 10, 15, 20, 30, 50])].map(n => [n, `${n} ${n === 1 ? 'puzzle' : 'puzzles'}`]), store.goal);
+  V.settingChoices(speech.voices().map(v => [speech.keyOf(v), `${v.name} (${v.lang})`]));
   $('autoNext').checked = store.autoNext;
   $('sound').checked = store.sound;
   $('volume').value = store.volume;
   $('speak').checked = store.speak;
   $('speak').disabled = !speech.supported();
-  $('theme').value = store.theme;
-  options('boardStyle', Object.entries(BOARDS).map(([k, b]) => [k, b[0], R.lockedAt(store, 'board', k)]), store.board);
-  options('texture', Object.entries(TEXTURES).map(([k, t]) => [k, t[0], R.lockedAt(store, 'texture', k)]), store.texture);
-  options('pieceSet', Object.entries(PIECE_SETS).map(([k, n]) => [k, n, R.lockedAt(store, 'pieces', k)]), store.pieces);
+  $('rate').value = store.rate;
   $('custom').hidden = store.board !== 'custom';
   $('light').value = store.light;
   $('dark').value = store.dark;
   $('preview').innerHTML = [['b', 'n'], ['w', 'q'], ['b', 'k'], ['w', 'n']]
     .map(([c, t], i) => `<span class="sq ${i % 2 ? 'dark' : ''}" style="--pos:${i * 33.3}% 0">${PIECE(c, t)}</span>`).join('');
-  fillVoices();
 }
-function fillVoices() {
-  const list = speech.voices();
-  options('voice', [['', 'Phone default'], ...list.map(v => [speech.keyOf(v), `${v.name} (${v.lang})`])],
-    list.some(v => speech.keyOf(v) === store.voiceName) ? store.voiceName : '');
-  $('rate').value = store.rate;
+if (speech.supported()) speechSynthesis.addEventListener?.('voiceschanged', fillSettings);
+function changed(key, value, then) {
+  store[key] = value; save();
+  // keep each row of choices scrolled where the player left it
+  const rows = [...document.querySelectorAll('.opts')], at = rows.map(r => r.scrollLeft);
+  applyLook(); fillSettings(); stats();
+  rows.forEach((r, i) => (r.scrollLeft = at[i]));
+  if (screen === 'game') { if (puzzle) render(); }
+  else V[screen]();
+  then?.();
 }
-if (speech.supported()) speechSynthesis.addEventListener?.('voiceschanged', fillVoices);
-function setting(id, key, value = e => e.target.value, then) {
-  $(id).onchange = e => {
-    store[key] = value(e); save();
-    applyLook(); fillSettings(); stats();
-    if (screen === 'home') home();
-    if (puzzle && screen === 'game') render();
-    then?.();
-  };
-}
+function setting(id, key, value, then) { $(id).onchange = e => changed(key, value(e), then); }
 const checked = e => e.target.checked, number = e => +e.target.value;
-setting('dailyGoal', 'goal', number);
 setting('autoNext', 'autoNext', checked);
 setting('sound', 'sound', checked, () => sfx.good());
 setting('volume', 'volume', number, () => sfx.good());
 setting('speak', 'speak', checked, () => (store.speak ? read('I will read my explanations out loud.') : speech.stop()));
+setting('rate', 'rate', number);
+setting('light', 'light', e => e.target.value);
+setting('dark', 'dark', e => e.target.value);
 function testVoice() {
-  $('speechNote').textContent = `Playing: ${$('voice').selectedOptions[0].textContent}`;
+  $('speechNote').textContent = `Playing: ${$('voice').querySelector('[aria-checked=true]').textContent.trim()}`;
   $('speechNote').hidden = false;
   read('Knight takes f3, check. This is how I sound.');
 }
-setting('voice', 'voiceName', undefined, testVoice);
-setting('rate', 'rate', number);
 $('testVoice').onclick = testVoice;
-setting('theme', 'theme');
-setting('boardStyle', 'board');
-setting('texture', 'texture');
-setting('pieceSet', 'pieces');
-setting('light', 'light');
-setting('dark', 'dark');
-for (const id of ['topics', 'settings']) $(id).addEventListener('close', paintBars);
-function openSettings() {
+const PICKERS = { dailyGoal: 'goal', theme: 'theme', boardStyle: 'board', texture: 'texture', pieceSet: 'pieces', voice: 'voiceName' };
+$('settings').addEventListener('click', e => {
+  const b = e.target.closest('.opt'), row = b?.parentElement.id;
+  if (!b || !PICKERS[row]) return;
+  changed(PICKERS[row], row === 'dailyGoal' ? +b.dataset.v : b.dataset.v, row === 'voice' ? testVoice : null);
+});
+const equip = (type, key) => changed(type, key);
+for (const id of ['topics', 'settings', 'detail']) $(id).addEventListener('close', paintBars);
+function openSettings(section) {
   autoHeld = true;
   fillSettings();
   $('offline').textContent = navigator.serviceWorker?.controller
     ? 'Saved on this device. You can use it without internet.'
     : 'Not saved yet. Open the app once over https while online.';
   $('settings').showModal();
+  if (typeof section === 'string') $(section).scrollIntoView();
   paintBars();
 }
-document.querySelectorAll('.openSettings').forEach(b => (b.onclick = openSettings));
+document.querySelectorAll('.openSettings').forEach(b => (b.onclick = () => openSettings()));
+
+$('playBtn').onclick = () => play('puzzles');
+$('topicChange').onclick = () => go('practice');
+$('mistakeCard').onclick = () => play('mistakes');
+$('nextCard').onclick = () => go('path');
+$('goalCard').onclick = () => openSettings('goalHead');
 
 /* ---------- boot ---------- */
+for (const el of document.querySelectorAll('[data-icon]')) el.insertAdjacentHTML('afterbegin', A.icon(el.dataset.icon));
+$('mascot').innerHTML = A.mascot();
+V.init({ store, save, play, go, ready: () => !!pack, chooseTopic, equip, openSettings });
 async function boot() {
   applyLook();
   window.caches?.keys().then(keys => keys.filter(k => k.startsWith('webllm')).forEach(k => caches.delete(k)));
   history.replaceState({ name: 'home' }, '');
-  stats(); home();
+  stats(); show('home');
   if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(console.warn);
   try {
     const res = await fetch('puzzles.json');
     if (!res.ok) throw new Error(res.status);
     pack = await res.json();
   } catch {
-    $('greet').textContent = 'Puzzles did not load. Check that puzzles.json is next to index.html, then reload.';
+    V.home('Puzzles did not load. Check that puzzles.json is next to index.html, then reload.');
     return;
   }
-  if (screen === 'home') home();
+  if (screen !== 'game') V[screen]();
   engine.start().catch(console.error);
 }
 boot();

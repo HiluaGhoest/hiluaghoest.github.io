@@ -4,7 +4,7 @@ export const DEFAULTS = {
   day: '', today: 0, dayStreak: 0, bestDayStreak: 0, lastDay: '',
   autoNext: false, sound: true, volume: 0.7, speak: false, voiceName: '', rate: 1,
   theme: 'system', board: 'lavender', light: '#e9e8f8', dark: '#8f88c9', texture: 'none', pieces: 'cburnett',
-  seen: [], mistakes: {}, stats: {}, awards: {}, count: {}, quests: null, bestStreak: 0, kept: null,
+  log: {}, awardsSeen: null, pathSeen: null, seen: [], mistakes: {}, stats: {}, awards: {}, count: {}, quests: null, bestStreak: 0, kept: null,
 };
 export const dayOf = (date = new Date()) => date.toLocaleDateString('en-CA');
 export function addDays(day, n) {
@@ -24,11 +24,31 @@ export function rollDay(s, today = dayOf()) {
 export function countSolve(s, today = dayOf()) {
   rollDay(s, today);
   s.solved++; s.today++;
+  entry(s, today).n++;
   if (s.lastDay !== today) {
     s.dayStreak = s.lastDay === addDays(today, -1) ? s.dayStreak + 1 : 1;
     s.lastDay = today;
   }
   s.bestDayStreak = Math.max(s.bestDayStreak, s.dayStreak);
+}
+
+/* ---------- daily activity, for the weekly and monthly views ---------- */
+export function entry(s, today = dayOf()) {
+  s.log ||= {};
+  if (!s.log[today]) {
+    s.log[today] = { n: 0, clean: 0, miss: 0, xp: 0, rating: 0 };
+    for (const old of Object.keys(s.log).sort().slice(0, -400)) delete s.log[old];
+  }
+  return s.log[today];
+}
+// The last `count` days ending today, empty days included.
+export function days(s, count, today = dayOf()) {
+  return Array.from({ length: count }, (_, i) => {
+    const day = addDays(today, i - count + 1), e = s.log?.[day];
+    // Days of the current streak count as played even if they predate the log.
+    const streak = s.dayStreak > 0 && s.lastDay && day <= s.lastDay && day > addDays(s.lastDay, -s.dayStreak);
+    return { day, n: 0, clean: 0, miss: 0, xp: 0, rating: 0, ...e, played: !!e?.n || streak };
+  });
 }
 
 /* ---------- speed bonus ---------- */

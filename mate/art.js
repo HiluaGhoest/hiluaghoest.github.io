@@ -1,0 +1,108 @@
+// Every illustration in the app, drawn here as SVG. No DOM, no image files.
+const svg = (box, body, cls = '') => `<svg class="${cls}" viewBox="0 0 ${box} ${box}" aria-hidden="true">${body}</svg>`;
+
+/* ---------- the knight, our coach ---------- */
+const HEAD = 'M40 24l11 11c18-3 31 10 31 30 0 12-4 20-4 31H36c0-13 11-18 14-27-7 5-12 10-18 8-8-1-12-9-9-15l15-21c-2-6-2-12 2-17z';
+export const mascot = (mood = 'idle', cls = '') => `<svg class="mascot ${cls}" data-mood="${mood}" viewBox="0 0 120 128" aria-hidden="true">
+  <ellipse class="m-shadow" cx="60" cy="121" rx="42" ry="6"/>
+  <g class="m-body">
+    <path class="m-mane" d="M66 26c22 6 33 30 24 70H64z"/>
+    <path class="m-mane" d="M70 27l16-2-7 12 16 4-10 9 13 9-12 6z"/>
+    <path class="m-head" d="${HEAD}"/>
+    <path class="m-head" d="M54 34l1-19 15 21z"/><path class="m-inner" d="M57 31v-9l8 12z"/>
+    <path class="m-shine" d="M57 45c13-4 22 4 23 15"/>
+    <g class="m-open"><ellipse class="m-white" cx="52" cy="54" rx="8" ry="9"/><circle class="m-pupil" cx="50" cy="55" r="4.6"/><circle class="m-white" cx="48.4" cy="53" r="1.6"/></g>
+    <path class="m-happy m-line" d="M45 56q7-10 14 0"/>
+    <path class="m-brow m-line" d="M45 40l15 6"/>
+    <ellipse class="m-blush" cx="56" cy="69" rx="6" ry="3.5"/>
+    <circle class="m-nose" cx="29" cy="68" r="2.4"/>
+    <path class="m-mouth m-line" d="M27 76q7 4 13 0"/>
+    <path class="m-scarf" d="M37 92q23 9 41 0l2 9q-22 9-45 0z"/><path class="m-scarf" d="M70 99l9 15-10-3-3 8-6-18z"/>
+    <path class="m-base" d="M28 104h60a5 5 0 015 5v8H23v-8a5 5 0 015-5z"/><path class="m-baselit" d="M28 108h60"/>
+  </g></svg>`;
+
+/* ---------- small icons ---------- */
+const I = {
+  home: '<path d="M4 21V5h3v2h3V5h4v2h3V5h3v16z" fill="currentColor"/><path d="M10 21v-5a2 2 0 014 0v5z" fill="var(--card)"/>',
+  practice: '<circle cx="11" cy="13" r="9" fill="none" stroke="currentColor" stroke-width="2.6"/><circle cx="11" cy="13" r="4" fill="currentColor"/><path d="M11 13l9-9M16 3h5v5" stroke="currentColor" stroke-width="2.4" fill="none" stroke-linecap="round"/>',
+  path: '<path d="M5 20h9v-8H5V4h9" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" stroke-dasharray="3 4"/><path d="M15 2h7l-2 3 2 3h-7z" fill="currentColor"/><circle cx="5" cy="20" r="3" fill="currentColor"/>',
+  trophy: '<path d="M7 3h10v6a5 5 0 01-10 0zM10 14h4v4h3v3H7v-3h3z" fill="currentColor"/><path d="M7 5H3.5c0 4 2 6 4 6M17 5h3.5c0 4-2 6-4 6" fill="none" stroke="currentColor" stroke-width="2"/>',
+  chart: '<rect x="3" y="12" width="5" height="9" rx="1.5" fill="currentColor"/><rect x="10" y="3" width="5" height="18" rx="1.5" fill="currentColor"/><rect x="17" y="8" width="5" height="13" rx="1.5" fill="currentColor"/>',
+  gear: '<path d="M10 2h4l.6 3 2.6 1.5 2.9-1 2 3.4-2.3 2v3l2.3 2-2 3.5-2.9-1L14.6 20l-.6 3h-4l-.6-3-2.6-1.5-2.9 1-2-3.5 2.3-2v-3l-2.3-2 2-3.4 2.9 1L9.4 5z" transform="translate(0 -.5)" fill="currentColor"/><circle cx="12" cy="12" r="3.6" fill="var(--card)"/>',
+  back: '<path d="M15 4l-8 8 8 8" fill="none" stroke="currentColor" stroke-width="3.6" stroke-linecap="round" stroke-linejoin="round"/>',
+  close: '<path d="M6 6l12 12M18 6L6 18" stroke="currentColor" stroke-width="3.4" stroke-linecap="round"/>',
+  flame: '<path d="M12 1.500c1 4 7.500 7 7.500 13.500a7.500 7.500 0 01-15 0c0-3 1.500-5 3-6 .2 2 1 3 2 3.500C9 8 10 4 12 1.500z" fill="#ff8a1f"/><path d="M12 11c.5 2.500 4 4 4 6.500a4 4 0 01-8 0c0-2 1.500-3 2-4 .3 1 .8 1.500 1.500 1.700-.3-1.700 0-3 .5-4.200z" fill="#ffd23f"/>',
+  gem: '<path d="M6 3h12l4 6-10 13L2 9z" fill="#6a4cf0"/><path d="M6 3l3 6h6l3-6zM9 9l3 13 3-13z" fill="#9c86ff"/><path d="M2 9h20" stroke="#c7baff" stroke-width="1"/>',
+  lock: '<path d="M7 11V8a5 5 0 0110 0v3" fill="none" stroke="currentColor" stroke-width="3"/><rect x="4" y="10" width="16" height="12" rx="3" fill="currentColor"/><circle cx="12" cy="15.500" r="2" fill="var(--card)"/>',
+  check: '<path d="M4 13l5 5L20 6" fill="none" stroke="currentColor" stroke-width="4.2" stroke-linecap="round" stroke-linejoin="round"/>',
+  star: '<path d="M12 2l3 6.500 7 .8-5.200 4.800 1.400 7L12 17.500 5.800 21.100l1.400-7L2 9.300l7-.8z" fill="currentColor"/>',
+  crown: '<path d="M3 8l5 4 4-8 4 8 5-4-2 11H5z" fill="currentColor"/><rect x="5" y="20" width="14" height="2.500" rx="1" fill="currentColor"/>',
+  speaker: '<path d="M3 9h4l6-5v16l-6-5H3z" fill="currentColor"/><path d="M16 8q3 4 0 8M19 5q5 7 0 14" fill="none" stroke="currentColor" stroke-width="2.200" stroke-linecap="round"/>',
+  pencil: '<path d="M3 21l1.500-5.500L16 4l4 4L8.500 19.500z" fill="currentColor"/><path d="M14 6l4 4" stroke="var(--card)" stroke-width="1.600"/>',
+  bulb: '<path d="M12 2a7 7 0 00-4 12.700V17h8v-2.300A7 7 0 0012 2z" fill="#ffc53d"/><path d="M9 19h6M10 21.500h4" stroke="currentColor" stroke-width="2.200" stroke-linecap="round"/>',
+  restart: '<path d="M5 12a7 7 0 107-7H8" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round"/><path d="M10 1L5.500 5 10 9z" fill="currentColor"/>',
+  retry: '<path d="M19 9a7.500 7.500 0 00-13-2M5 15a7.500 7.500 0 0013 2" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round"/><path d="M3 3v7h7zM21 21v-7h-7z" fill="currentColor"/>',
+};
+export const icon = (name, cls = '') => svg(24, I[name], 'ic ' + cls);
+
+export const chest = open => svg(48, `<path d="M6 22h36v19H6z" fill="#8a5a2b"/><path d="M6 22h36v5H6z" fill="#6e4520"/>
+  ${open ? '<path d="M8 22c-3-14 35-14 32 0z" fill="#ffe28a"/><path d="M5 12q19-16 38 0l-3 5q-16-11-32 0z" fill="#a86f36"/><circle cx="16" cy="19" r="4" fill="#ffad1f"/><circle cx="27" cy="17" r="5" fill="#ffc53d"/><circle cx="35" cy="20" r="3.500" fill="#ffad1f"/>'
+    : '<path d="M6 22c0-18 36-18 36 0z" fill="#a86f36"/><path d="M14 10v31M34 10v31" stroke="#ffad1f" stroke-width="3.500"/><rect x="20" y="19" width="8" height="10" rx="2" fill="#ffc53d"/><circle cx="24" cy="24" r="1.800" fill="#6e4520"/>'}`, 'chest');
+
+/* ---------- topic pictures ---------- */
+const W = 'fill="#fff"', S = 'fill="none" stroke="#fff" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"';
+const G = 'fill="#ffc53d"';
+const mate = n => `<g transform="rotate(-18 24 24)"><path d="M10 14l7 6 7-12 7 12 7-6-3 17H13z" ${W}/><rect x="13" y="33" width="22" height="4" rx="1.500" ${W}/></g>`
+  + Array.from({ length: n }, (_, i) => `<circle cx="${24 + (i - (n - 1) / 2) * 10}" cy="43" r="3.500" ${G}/>`).join('');
+const TOPIC = {
+  shuffle: `<rect x="7" y="13" width="24" height="24" rx="6" ${W} transform="rotate(-10 19 25)"/><g fill="#4a31bd"><circle cx="13" cy="21" r="2.600"/><circle cx="19" cy="25" r="2.600"/><circle cx="25" cy="29" r="2.600"/></g><rect x="27" y="7" width="15" height="15" rx="4" ${G} transform="rotate(14 34 14)"/><circle cx="34.500" cy="14.500" r="2.600" fill="#4a31bd"/>`,
+  mateIn1: mate(1), mateIn2: mate(2), mateIn3: mate(3),
+  fork: `<path d="M12 6v12q0 8 12 8t12-8V6M24 6v36" ${S}/><circle cx="12" cy="6" r="4" ${G}/><circle cx="36" cy="6" r="4" ${G}/>`,
+  pin: `<path d="M17 6h14l-2 12 7 8H12l7-8z" ${W}/><path d="M24 26v17" ${S}/><circle cx="24" cy="10" r="3" ${G}/>`,
+  skewer: `<path d="M6 42L42 6" ${S}/><circle cx="17" cy="31" r="8" ${W}/><circle cx="31" cy="17" r="6" ${G}/><path d="M32 5h11v11" ${S}/>`,
+  discoveredAttack: `<path d="M5 24q19-22 38 0-19 22-38 0z" ${W}/><circle cx="24" cy="24" r="8" fill="#4a31bd"/><circle cx="27" cy="21" r="3" ${G}/>`,
+  hangingPiece: `<path d="M24 3v14" ${S}/><circle cx="24" cy="22" r="7" ${W}/><path d="M18 28h12l4 12H14z" ${W}/><rect x="11" y="40" width="26" height="5" rx="2" ${G}/>`,
+  deflection: `<path d="M6 38L24 24 42 38" ${S}/><path d="M32 39h11V28" ${S}/><rect x="14" y="10" width="20" height="8" rx="3" ${G}/>`,
+  attraction: `<path d="M10 7v17a14 14 0 0028 0V7h-9v17a5 5 0 01-10 0V7z" ${W}/><path d="M10 7h9v8h-9zM29 7h9v8h-9z" ${G}/>`,
+  sacrifice: `<path d="M24 43C2 29 4 9 15 9q6 0 9 7 3-7 9-7c11 0 13 20-9 34z" ${W}/><path d="M24 17l-6 10h5l-2 9 9-12h-5l3-7z" ${G}/>`,
+  quietMove: `<path d="M30 6a18 18 0 1012 28A15 15 0 0130 6z" ${W}/><path d="M31 9h9l-9 9h9" fill="none" stroke="#ffc53d" stroke-width="3" stroke-linejoin="round"/>`,
+  endgame: `<path d="M12 6h24M12 42h24" ${S}/><path d="M14 8c0 9 8 12 8 16s-8 7-8 16h20c0-9-8-12-8-16s8-7 8-16z" ${W}/><path d="M19 38q5-10 10 0zM20 15h8l-4 6z" ${G}/>`,
+};
+export const topic = key => svg(48, TOPIC[key] || TOPIC.shuffle, 'topicart');
+
+/* ---------- achievement medals ---------- */
+const knight = `<g transform="translate(12 10) scale(.52)"><path d="${HEAD}" transform="translate(-10 -12)" fill="#fff"/></g>`;
+const flame = '<path d="M33 14c1 7 11 11 11 22a12 12 0 01-24 0c0-5 2-8 5-10 0 3 1 5 3 6-2-7 1-13 5-18z" fill="#fff"/><path d="M32 30c1 4 6 6 6 10a6 6 0 01-12 0c0-3 2-5 3-6 0 2 1 2 2 3-1-3 0-5 1-7z" fill="#ffc53d"/>';
+const txt = (t, y = 52, size = 13) => `<text x="32" y="${y}" text-anchor="middle" font-family="Nunito,sans-serif" font-weight="900" font-size="${size}" fill="#fff">${t}</text>`;
+const bolt = (x, y, k = 1, f = '#fff') => `<path transform="translate(${x} ${y}) scale(${k})" d="M10 0L0 18h8l-3 14 15-20h-9l5-12z" fill="${f}"/>`;
+const star = (x, y, k, f) => `<path transform="translate(${x} ${y}) scale(${k})" d="M12 2l3 6.500 7 .8-5.200 4.800 1.400 7L12 17.500 5.800 21.100l1.400-7L2 9.300l7-.8z" fill="${f}"/>`;
+const EMBLEM = {
+  first: '<circle cx="32" cy="22" r="7" fill="#fff"/><path d="M26 30h12l4 14H22z" fill="#fff"/><rect x="19" y="44" width="26" height="5" rx="2" fill="#ffc53d"/>',
+  ten: '<path d="M19 26h22v14a9 9 0 01-9 9h-4a9 9 0 01-9-9z" fill="#fff"/><path d="M41 30h3a6 6 0 010 12h-4" fill="none" stroke="#fff" stroke-width="3.500"/><path d="M25 21q-4-4 0-8M34 21q-4-4 0-8" fill="none" stroke="#ffc53d" stroke-width="3" stroke-linecap="round"/>',
+  hundred: knight + txt('100', 53),
+  fivehundred: '<path d="M16 22l9 8 7-15 7 15 9-8-4 21H20z" fill="#fff"/>' + txt('500', 54),
+  days3: flame + txt('3', 57, 11), days7: flame + txt('7', 57, 11), days30: flame + txt('30', 57, 11),
+  row5: '<path d="M13 41h38" stroke="#fff" stroke-width="3" stroke-linecap="round"/>' + [0, 1, 2, 3, 4].map(i => `<circle cx="${16 + i * 8}" cy="${32 - Math.sin(i / 4 * Math.PI) * 10}" r="3.800" fill="${i === 4 ? '#ffc53d' : '#fff'}"/>`).join(''),
+  row15: '<path d="M12 46l14-24 7 11 5-7 14 20z" fill="#fff"/><path d="M26 22l-5 9 5-2 4 4z" fill="#ffc53d"/><path d="M26 22V11h9l-3 4 3 3h-9" fill="#ffc53d"/>',
+  brilliant: `<path d="M21 17h22l8 11-19 22-19-22z" fill="#fff"/>` + txt('!!', 35, 17).replace('#fff', '#0f9d9a'),
+  great: '<path d="M37 13a20 20 0 1013 29 16 16 0 01-13-29z" fill="#fff"/>' + star(36, 12, .7, '#ffc53d'),
+  fast: bolt(22, 16),
+  learned: '<path d="M32 22q-8-6-18-3v26q10-3 18 3 8-6 18-3V19q-10-3-18 3z" fill="#fff"/><path d="M32 22v26" stroke="#4a31bd" stroke-width="2"/>' + star(36, 26, .45, '#ffc53d'),
+  level5: '<path d="M13 49h12V39h12V29h14v20z" fill="#fff"/><path d="M15 31l14-14M20 15h11v11" fill="none" stroke="#ffc53d" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>',
+  collector: '<path d="M14 30h36v19H14z" fill="#fff"/><path d="M14 30c0-18 36-18 36 0z" fill="#ffc53d"/><rect x="28" y="27" width="8" height="10" rx="2" fill="#4a31bd"/>',
+};
+export const RARITY = {
+  first: 1, ten: 1, days3: 1, row5: 1, hundred: 2, days7: 2, fast: 2, learned: 2, level5: 2, brilliant: 2,
+  fivehundred: 3, days30: 3, row15: 3, great: 3, collector: 3,
+};
+export const RARITY_NAME = ['', 'Common', 'Rare', 'Legendary'];
+const SHAPE = [null,
+  'M32 3a29 29 0 110 58 29 29 0 010-58z',
+  'M32 2l27 9v22c0 15-12 24-27 29C17 57 5 48 5 33V11z',
+  'M32 1l9 7 12-1 2 12 8 9-6 10 2 12-12 4-7 9-8-5-8 5-7-9-12-4 2-12-6-10 8-9 2-12 12 1z'];
+const TONE = [null, ['#4a31bd', '#6a4cf0'], ['#242149', '#8f88c9'], ['#c97c00', '#ffad1f']];
+export function medal(id) {
+  const r = RARITY[id] || 1, [dark, main] = TONE[r];
+  return svg(64, `<path d="${SHAPE[r]}" fill="${dark}"/><path d="${SHAPE[r]}" fill="${main}" transform="translate(32 30) scale(.86) translate(-32 -32)"/>
+    <path d="M14 20Q22 9 35 9" fill="none" stroke="#fff" stroke-opacity=".45" stroke-width="3.500" stroke-linecap="round"/><g transform="translate(32 31) scale(.82) translate(-32 -32)">${EMBLEM[id] || ''}</g>`, 'medal');
+}

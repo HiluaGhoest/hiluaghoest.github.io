@@ -1,0 +1,18 @@
+import assert from 'assert';
+import * as R from './rewards.js';
+import * as P from './progress.js';
+const s = P.load(null);
+assert.equal(R.lockedAt(s, 'board', 'custom'), 1500);
+assert.equal(R.lockedAt(s, 'board', 'green'), 0);
+assert.equal(R.lockedAt({ ...s, kept: ['board:custom'] }, 'board', 'custom'), 0);
+assert.deepEqual(R.crossed(40, 200).map(x => x.key), ['midnight', 'totoy']);
+const q = R.quests(s, '2026-12-31');
+assert.equal(q.length, 3); assert(!q.some(x => x.id === 'fix'));
+assert.deepEqual(R.quests(s, '2026-12-31').map(x => x.id), q.map(x => x.id));
+let done = [];
+for (let i = 0; i < 6; i++) done.push(...R.advance(s, '2026-12-31', { clean: true, bonus: 1.5, themes: ['mate'], hinted: false, review: false }));
+assert.equal(done.length, 3); assert.equal(s.xp, done.reduce((t, d) => t + d.xp, 0));
+s.solved = 10;
+assert.deepEqual(R.award(s, '2026-12-31').map(a => a.id), ['first', 'ten']);
+assert.equal(R.award(s, '2026-12-31').length, 0);
+console.log('rewards ok');

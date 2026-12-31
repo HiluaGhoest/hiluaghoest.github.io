@@ -14,29 +14,41 @@
 </head>
 <body>
 
-<section id="home" class="screen">
-  <header class="bar"><h1>Knightwise</h1><button class="icon openSettings" aria-label="Settings">⚙</button></header>
-  <div class="scroll">
-    <p id="greet" class="greet">Loading puzzles…</p>
-    <div class="tiles">
-      <div class="tile"><b id="hDay">0</b><span>day streak</span></div>
-      <div class="tile"><b id="hStreak">0</b><span>puzzle streak</span></div>
-      <div class="tile"><b id="hLevel">1</b><span id="hXp">level</span></div>
+<section id="home" class="screen hub">
+  <header class="bar"><h1>Knightwise</h1><div class="stats"></div><button class="icon openSettings" data-icon="gear" aria-label="Settings"></button></header>
+  <div class="scroll"><div class="columns">
+    <div>
+      <div class="hero">
+        <div class="talk"><p id="greet" role="status">Setting up the pieces…</p></div>
+        <div id="heroMascot"></div>
+        <button id="playBtn" class="bigplay" disabled><span id="playArt"></span><span><strong>Play</strong><small id="playTopic">Shuffle</small></span></button>
+        <button id="topicChange" class="change">Change topic</button>
+      </div>
+      <button id="goalCard" class="panel goalcard" aria-label="Daily goal, tap to change">
+        <span class="cardhead"><strong>Daily goal</strong><span id="hGoalText"></span></span>
+        <span id="hGoal"></span><ul id="week"></ul>
+      </button>
     </div>
-    <button id="goalCard" class="card goalcard"><strong id="hGoalText"></strong><span class="meter"><i id="hGoalFill"></i></span><small>Tap to change your daily goal</small></button>
-    <div id="play"></div>
-    <div id="quests" class="card"></div>
-    <div id="games"></div>
-  </div>
+    <div>
+      <div id="quests" class="panel"></div>
+      <button id="mistakeCard" class="card"></button>
+      <button id="nextCard" class="card"></button>
+    </div>
+  </div></div>
+</section>
+
+<section id="practice" class="screen hub" hidden>
+  <header class="bar"><h1>Practice</h1><div class="stats"></div></header>
+  <div class="scroll"><p class="lead">Pick what to train. Stars show how well you know it.</p><div id="practiceList" class="tiles"></div></div>
 </section>
 
 <section id="game" class="screen" hidden>
   <header class="bar">
-    <button class="icon back" aria-label="Home">‹</button>
+    <button class="icon back" data-icon="back" aria-label="Home"></button>
     <button id="topicsBtn" class="topic" aria-haspopup="dialog"><span id="topicName">Shuffle</span></button>
     <div class="goal" role="img" id="goal"><div id="goalFill"></div><span id="goalText"></span></div>
-    <div class="streak" title="Puzzle streak"><span aria-hidden="true">🔥</span><b id="streak">0</b></div>
-    <button class="icon openSettings" aria-label="Settings">⚙</button>
+    <div class="streak" title="Puzzle streak"><span data-icon="flame" aria-hidden="true"></span><b id="streak">0</b></div>
+    <button class="icon openSettings" data-icon="gear" aria-label="Settings"></button>
   </header>
   <main>
     <div class="turn"><strong id="turn"></strong><span id="timer"></span><span id="meta"></span></div>
@@ -44,18 +56,11 @@
       <div id="board"></div>
       <svg id="arrows" viewBox="0 0 8 8" aria-hidden="true"></svg>
       <div id="promo" hidden></div>
+      <div id="fx" aria-hidden="true"></div>
+      <button id="toast" hidden></button>
     </div>
     <div class="coach" aria-live="polite">
-      <div id="mascot" class="mascot" data-mood="idle">
-        <svg viewBox="0 0 64 64" aria-hidden="true">
-          <path class="mane" d="M40 8c13 5 19 19 16 48H38z"/>
-          <path class="head" d="M20 6l8 8c14-2 22 8 22 22 0 9-3 15-3 22H18c0-9 8-13 10-19-5 3-9 7-13 6-6-1-9-6-7-11l11-15c-1-4-1-9 1-13z"/>
-          <circle class="eye open" cx="29" cy="26" r="3.6"/>
-          <path class="eye happy" d="M25 27q4-6 8 0"/>
-          <path class="brow" d="M25 19l9 3"/>
-          <circle class="nose" cx="13" cy="38" r="1.8"/>
-        </svg>
-      </div>
+      <div id="mascot"></div>
       <div class="bubble" id="bubble">
         <h2 id="title"></h2>
         <p id="say"></p>
@@ -69,67 +74,89 @@
       </div>
     </div>
     <div class="tools">
-      <button id="drawBtn" aria-pressed="false">✏ Draw</button>
-      <button id="clearBtn" disabled>Clear</button>
-      <button id="readBtn">🔊 Read</button>
+      <button id="drawBtn" data-icon="pencil" aria-pressed="false">Draw</button>
+      <button id="clearBtn" data-icon="close" disabled>Clear</button>
+      <button id="readBtn" data-icon="speaker">Read</button>
     </div>
     <div id="sheet" hidden role="dialog" aria-label="Full explanation">
-      <div class="sheethead"><strong id="sheetTitle"></strong><button id="sheetClose" class="icon" aria-label="Close">✕</button></div>
+      <div class="sheethead"><strong id="sheetTitle"></strong><button id="sheetClose" class="icon" data-icon="close" aria-label="Close"></button></div>
       <ul id="sheetList"></ul>
     </div>
   </main>
   <footer>
-    <button id="hint" class="btn ghost">Hint</button>
-    <button id="reset" class="btn ghost">Restart</button>
+    <button id="hint" class="btn ghost" data-icon="bulb">Hint</button>
+    <button id="reset" class="btn ghost" data-icon="restart">Restart</button>
     <button id="main" class="btn primary" disabled>Skip puzzle</button>
   </footer>
 </section>
 
-<section id="insights" class="screen" hidden>
-  <header class="bar"><button class="icon back" aria-label="Home">‹</button><h1>Insights</h1></header>
+<section id="insights" class="screen hub" hidden>
+  <header class="bar"><h1>Insights</h1><div class="stats"></div></header>
   <div class="scroll" id="insightsBody"></div>
 </section>
 
-<section id="path" class="screen" hidden>
-  <header class="bar"><button class="icon back" aria-label="Home">‹</button><h1>Skill path</h1></header>
+<section id="path" class="screen hub" hidden>
+  <header class="bar"><h1>Skill path</h1><div class="stats"></div></header>
   <div class="scroll" id="pathBody"></div>
 </section>
 
-<section id="awards" class="screen" hidden>
-  <header class="bar"><button class="icon back" aria-label="Home">‹</button><h1>Achievements</h1></header>
+<section id="awards" class="screen hub" hidden>
+  <header class="bar"><h1>Trophies</h1><div class="stats"></div></header>
   <div class="scroll" id="awardsBody"></div>
 </section>
 
-<dialog id="topics"><h3>Choose what to practice</h3><div id="topicList"></div></dialog>
+<nav id="nav" aria-label="Main">
+  <button data-go="home" data-icon="home">Home</button>
+  <button data-go="practice" data-icon="practice">Practice</button>
+  <button data-go="path" data-icon="path">Path</button>
+  <button data-go="awards" data-icon="trophy">Trophies</button>
+  <button data-go="insights" data-icon="chart">Insights</button>
+</nav>
+
+<dialog id="topics"><div class="dialoghead"><h3>Choose what to practice</h3><button class="icon shut" data-icon="close" aria-label="Close"></button></div><div id="topicList" class="tiles"></div></dialog>
+
+<dialog id="detail"><div id="detailBody"></div><form method="dialog"><button id="detailAction" type="button" class="btn primary"></button><button class="btn ghost">Close</button></form></dialog>
 
 <dialog id="settings">
-  <h3>Settings</h3>
-  <h4>Practice</h4>
-  <label class="row"><span>Daily goal</span><select id="dailyGoal"></select></label>
-  <label class="row"><span>Go to the next puzzle automatically</span><input type="checkbox" id="autoNext"></label>
+  <div class="dialoghead"><h3>Settings</h3><form method="dialog"><button class="icon" data-icon="close" aria-label="Close settings"></button></form></div>
+  <h4 id="goalHead">Practice</h4>
+  <p class="label" id="dailyGoalLabel">Daily goal, puzzles</p><div id="dailyGoal" class="opts goals" role="radiogroup" aria-labelledby="dailyGoalLabel"></div>
+  <label class="row"><span>Go to the next puzzle automatically</span><input type="checkbox" class="switch" id="autoNext"></label>
   <h4>Sound and voice</h4>
-  <label class="row"><span>Sound effects</span><input type="checkbox" id="sound"></label>
+  <label class="row"><span>Sound effects</span><input type="checkbox" class="switch" id="sound"></label>
   <label class="row"><span>Effects volume</span><input type="range" id="volume" min="0.1" max="1" step="0.1"></label>
-  <label class="row"><span>Read explanations aloud</span><input type="checkbox" id="speak"></label>
-  <label class="row"><span>Voice</span><select id="voice"></select></label>
+  <label class="row"><span>Read explanations aloud</span><input type="checkbox" class="switch" id="speak"></label>
+  <p class="label" id="voiceLabel">Voice</p><div id="voice" class="opts voices" role="radiogroup" aria-labelledby="voiceLabel"></div>
   <label class="row"><span>Voice speed</span><input type="range" id="rate" min="0.7" max="1.4" step="0.1"></label>
-  <button id="testVoice" class="btn ghost">Test voice</button>
+  <button id="testVoice" class="btn ghost" type="button">Test voice</button>
   <p class="small">For other voices, open your phone’s Settings, search for “text-to-speech” and choose or download an English voice there.</p>
   <p class="small" id="speechNote" role="status" hidden></p>
   <h4>Appearance</h4>
-  <label class="row"><span>Theme</span><select id="theme"><option value="system">Same as phone</option><option value="light">Light</option><option value="dark">Dark</option></select></label>
-  <label class="row"><span>Board colors</span><select id="boardStyle"></select></label>
-  <div id="custom"><label class="row"><span>Light squares</span><input type="color" id="light"></label><label class="row"><span>Dark squares</span><input type="color" id="dark"></label></div>
-  <label class="row"><span>Board texture</span><select id="texture"></select></label>
-  <label class="row"><span>Pieces</span><select id="pieceSet"></select></label>
   <div id="preview" aria-hidden="true"></div>
+  <p class="label" id="themeLabel">Theme</p><div id="theme" class="opts three" role="radiogroup" aria-labelledby="themeLabel"></div>
+  <p class="label" id="boardStyleLabel">Board colors</p><div id="boardStyle" class="opts carousel" role="radiogroup" aria-labelledby="boardStyleLabel"></div>
+  <div id="custom"><label class="row"><span>Light squares</span><input type="color" id="light"></label><label class="row"><span>Dark squares</span><input type="color" id="dark"></label></div>
+  <p class="label" id="textureLabel">Board texture</p><div id="texture" class="opts carousel" role="radiogroup" aria-labelledby="textureLabel"></div>
+  <p class="label" id="pieceSetLabel">Pieces</p><div id="pieceSet" class="opts carousel" role="radiogroup" aria-labelledby="pieceSetLabel"></div>
   <h4>Offline</h4>
   <p class="small" id="offline">Checking…</p>
-  <p class="small">Puzzles from Lichess (CC0). Engine: Stockfish (GPLv3). <a href="vendor/pieces/CREDITS.txt">Piece set credits</a>.</p>
+  <p class="small">Puzzles from Lichess (CC0). Engine: Stockfish (GPLv3). <a href="CREDITS.txt">Credits and licences</a>.</p>
   <form method="dialog"><button class="btn primary">Done</button></form>
 </dialog>
 
-<script src="vendor/chess.js"></script>
+<div id="broken" hidden></div>
+<script>
+// If a file is missing from the upload, say so instead of showing a half-working app.
+addEventListener('error', e => {
+  const file = e.target.src || e.filename || '';
+  if (document.querySelector('#nav [data-icon] svg')) return;
+  const box = document.getElementById('broken');
+  box.hidden = false;
+  box.textContent = 'Knightwise could not start because a file did not load' + (file ? ' (' + file.split('/').pop() + ')' : '') + '. Upload every file of the app again, then reload.';
+}, true);
+</script>
+<script src="chess.js"></script>
 <script type="module" src="app.js"></script>
+
 </body>
 </html>

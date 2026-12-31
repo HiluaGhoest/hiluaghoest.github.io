@@ -1,6 +1,6 @@
 // Stockfish (WebAssembly) in a worker. Calls are queued, one search at a time.
 export class Engine {
-  constructor(url = './vendor/stockfish-19-lite-single.js') {
+  constructor(url = './stockfish-19-lite-single.js') {
     this.url = url;
     this.queue = Promise.resolve();
   }
