@@ -9,6 +9,7 @@ import * as A from './art.js';
 import * as V from './screens.js';
 import * as haptics from './haptics.js';
 import { buzz } from './haptics.js';
+import { solveXP, setPlan, GOAL_XP } from './economy.js';
 import * as board from './board.js';
 import * as settings from './settings.js';
 import { BOARDS, TEXTURES, CATALOG, ARROWS } from './looks.js';
@@ -364,11 +365,11 @@ function reward() {
   const startXp = store.xp;
   P.countSolve(store);
   const bonus = bonusNow(), helped = puzzle.hinted && !puzzle.failed && !run?.free, clean = !puzzle.failed && !helped && !(run?.kind === 'daily' && store.dailyMissed === run.day);
-  let xp = Math.round((clean ? 12 : 6) * bonus);
-  if (run?.kind === 'lesson' || run?.kind === 'set') xp = 0;   // paid once, when it is finished
-  if (run?.kind === 'daily') xp = store.daily[run.day] ? 0 : clean ? 20 : 10;
-  store.xp += xp;
-  let text = xp ? `+${xp} XP` : 'Solved';
+  const paid = solveXP(store, { clean, bonus }, P.dayOf());
+  const extra = run?.kind === 'daily' && !store.daily[run.day] ? (clean ? 60 : 30) : 0;   // the daily puzzle's own prize
+  store.xp += extra;
+  const xp = paid.xp + extra;
+  let text = !xp ? 'Solved' : paid.extra ? `+${xp} XP extra practice` : `+${xp} XP`;
   let news = null;
   if (helped) {
     // solved with a hint: no rating, the clean run is not extended, and it is asked again
@@ -396,10 +397,10 @@ function reward() {
   for (const [theme, level] of news?.crowns || []) text += ` ${M.CROWNS[level]} crown: ${P.THEMES[theme]}! ${M.crownMemory(store, theme)}`;
   if (news?.beaten) text += ` Nemesis beaten: ${P.THEMES[news.beaten]}! (+${news.xp} XP)`;
   if (text === 'Solved') text += '.';
-  if (store.today === store.goal) text += ' Daily goal reached!';
+  if (paid.reached) text += ` Daily goal reached: ${GOAL_XP} XP bonus included!`;
   store.bestStreak = Math.max(store.bestStreak, store.streak);
   if (bonus === 1.5) store.count.fast = (store.count.fast || 0) + 1;
-  for (const q of R.advance(store, P.dayOf(), { clean, bonus, themes: puzzle.themes, hinted: puzzle.hinted, review: puzzle.review }))
+  for (const q of R.advance(store, P.dayOf(), { clean, bonus, themes: puzzle.themes, hinted: puzzle.hinted, review: puzzle.review, row: clean ? store.streak : 0 }))
     text += ` Quest done: ${q.text.toLowerCase()} (+${q.xp} XP).`;
   if (run?.kind !== 'lesson') {
     const spotlight = E.event(store).theme;
@@ -418,7 +419,7 @@ function reward() {
   if (clean) today.clean++;
   today.xp += store.xp - startXp; today.rating = store.rating;
   save(); stats();
-  const gained = store.xp - startXp, goal = store.today === store.goal;
+  const gained = store.xp - startXp, goal = paid.reached;
   if (goal && !run) puzzle.recap = true;
   return { text, won, unlocked, goal, party: () => celebrate(gained, unlocked, won) };
 }
@@ -838,13 +839,13 @@ function finishRun() {
   stats(); setButtons();
   if (r.kind === 'placement') {
     store.welcomed = true; save();
-    V.detail(A.mascot('good'), 'You are set', `Your starting rating is ${store.rating}. ${r.clean} of ${r.count} solved. It will keep adjusting as you play.`, '', ['Start training', next]);
+    V.detail(A.mascot('good'), 'You are set', `Your starting rating is ${store.rating}. ${r.clean} of ${r.count} solved. It will keep adjusting as you play.`, '', ['Choose my daily plan', () => openSettings('goalHead')], ['Start training', next]);
   } else if (r.kind === 'lesson') {
     const first = store.lessons[r.topic] !== true;
     store.lessons[r.topic] = true;
-    if (first) store.xp += 15;
+    if (first) store.xp += 60;
     R.award(store, P.dayOf()); save();
-    V.detail(topicArt(r.topic), `${M.LESSONS[r.topic][0]}: done`, `${first ? '+15 XP. ' : ''}Now try it without the guide.`, '', ['Practice this topic', () => chooseTopic(r.topic)], ['Home', leave]);
+    V.detail(topicArt(r.topic), `${M.LESSONS[r.topic][0]}: done`, `${first ? '+60 XP. ' : ''}Now try it without the guide.`, '', ['Practice this topic', () => chooseTopic(r.topic)], ['Home', leave]);
   } else if (r.kind === 'daily') {
     const entry = store.daily[r.day];
     V.detail(A.icon('crown'), 'Daily puzzle done', entry?.clean ? 'Solved first try.' : 'Solved.',
@@ -863,7 +864,7 @@ function finishRun() {
     V.detail(A.icon('flame'), record ? 'A new best' : 'Run over', `You solved ${r.score}. Your best is ${store.best}.`, '', ['Run again', startMode.gauntlet], ['Home', leave]);
   } else if (r.kind === 'rival') {
     if (r.won()) {
-      store.beaten[r.foe.key] = true; store.xp += 50;
+      store.beaten[r.foe.key] = true; store.xp += 200;
       R.award(store, P.dayOf()); save();
       sound(store, 'unlock'); buzz('reward');
       V.reveal(r.foe.key, r.foe.win, () => { equip('mascot', r.foe.key); leave(); }, leave);
@@ -984,7 +985,9 @@ darkQuery.onchange = applyLook;
 
 /* ---------- choices ---------- */
 function changed(key, value, then) {
-  store[key] = value; save();
+  if (key === 'goal') { P.rollDay(store); setPlan(store, value, P.dayOf()); }
+  else store[key] = value;
+  save();
   // keep each row of choices scrolled where the player left it
   const rows = [...document.querySelectorAll('.opts')], at = rows.map(r => r.scrollLeft);
   applyLook(); settings.fill(); stats();
@@ -1057,6 +1060,11 @@ async function boot() {
   }
   if (screen !== 'game') draw(screen);
   if (!store.welcomed) welcome();
+  else if (store.planNote) {
+    store.planNote = false; save();
+    V.detail(A.icon('flame'), 'Daily plans are here', 'Quests and rewards now follow the plan you pick. Your XP and the path both grew four times, so nothing you unlocked is lost.', '',
+      ['Choose my plan', () => openSettings('goalHead')], ['Later']);
+  }
   engine.start().catch(console.error);
 }
 boot();

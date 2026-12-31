@@ -33,12 +33,12 @@ for (const foe of M.RIVALS) {
 }
 
 // coaches: locked until beaten, and kept by people who already had them
-s = P.load(null); s.xp = 10000; M.seedRivals(s); assert(s.beaten.onyx);
-s = P.load(null); s.xp = 1200; M.seedRivals(s); assert(s.beaten.warlord && s.beaten.engine && !s.beaten.revenant);
-s = P.load(null); M.seedRivals(s); s.xp = 9000; M.seedRivals(s);
-assert.equal(R.lockedAt(s, 'mascot', 'warlord'), 400); assert.equal(R.lockInfo(s, 'mascot', 'warlord').short, 'Rival match');
+s = P.load(null); s.xp = 40000; M.seedRivals(s); assert(s.beaten.onyx);
+s = P.load(null); s.xp = 6500; M.seedRivals(s); assert(s.beaten.warlord && s.beaten.engine && !s.beaten.revenant);
+s = P.load(null); M.seedRivals(s); s.xp = 36000; M.seedRivals(s);
+assert.equal(R.lockedAt(s, 'mascot', 'warlord'), 1600); assert.equal(R.lockInfo(s, 'mascot', 'warlord').short, 'Rival match');
 s.beaten.warlord = true; assert.equal(R.lockInfo(s, 'mascot', 'warlord'), null);
-assert(!R.crossed(0, 10000).some(p => p.key === 'engine'));
+assert(!R.crossed(0, 40000).some(p => p.key === 'engine'));
 
 // freezes cover short gaps and are earned every seven days
 s = P.load(null);
@@ -58,6 +58,6 @@ for (let i = 0; i < 6; i++) { P.record(s, ['fork'], 'material'); M.outcome(s, ['
 assert.equal(M.nemesis(s, '2027-03-01').theme, 'fork');
 assert.match(M.greetingMemory({ ...s, lastDay: '2027-03-01' }, '2027-03-02'), /Fork caught you 6 times/);
 let news; for (let i = 0; i < 8; i++) news = M.outcome(s, ['fork'], true, '2027-03-02');
-assert.equal(news.beaten, 'fork'); assert.equal(s.xp, 50); assert.equal(s.nemesis, null); assert.equal(M.nemesis(s, '2027-03-03'), null);
+assert.equal(news.beaten, 'fork'); assert.equal(s.xp, 200); assert.equal(s.nemesis, null); assert.equal(M.nemesis(s, '2027-03-03'), null);
 assert.match(M.greetingMemory({ ...s, lastDay: '2027-02-20' }, '2027-03-02'), /10 days away/);
 console.log('modes ok');

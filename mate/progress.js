@@ -1,13 +1,14 @@
 // Saved progress and the rules around it. No DOM here, so it can be tested in node.
+import { migrate } from './economy.js';
 export const DEFAULTS = {
-  mode: 'shuffle', streak: 0, solved: 0, rating: 800, realRating: '', goal: 5, xp: 0,
+  mode: 'shuffle', streak: 0, solved: 0, rating: 800, realRating: '', goal: 20, nextGoal: 0, economy: 2, goalPaid: '', part: null, planNote: false, xp: 0,
   day: '', today: 0, dayStreak: 0, bestDayStreak: 0, lastDay: '',
   autoNext: false, sound: true, volume: 0.7, speak: false, voiceName: '', rate: 1,
   theme: 'system', board: 'lavender', light: '#e9e8f8', dark: '#8f88c9', texture: 'none', pieces: 'cburnett', mascot: 'classic',
   aura: 'none', finisher: 'shatter', trail: 'off', slide: 'normal', trailSpeed: 'normal', respawn: true, arrowUser: 'orange', arrowGood: 'green', arrowBad: 'red',
   sounds: {}, title: 'newcomer', frame: 'plain', finish: 'none', glow: 'none', glowColors: ['#6a4cf0', '#59d9ff', '#ff6fd8'], glowMove: 'flow', showcase: [], backdrop: 'auto', chatter: true, seenItems: null,
   freezes: 0, frozen: [], recentBy: {}, misses: [], nemesis: null, spared: {}, beaten: {}, rivalsSeeded: false, lessons: {}, welcomed: false, daily: {}, dailyMissed: '', best: 0,
-  weekGoal: 0, weekPaid: '', week: null, badges: [], months: {}, picked: [], chosen: {}, sets: {}, moments: {}, name: '', vibrate: true, vibrateMs: 35, vibrateUi: true,
+  weekPaid: '', week: null, badges: [], months: {}, picked: [], chosen: {}, sets: {}, moments: {}, name: '', vibrate: true, vibrateMs: 35, vibrateUi: true,
   log: {}, awardsSeen: null, pathSeen: null, seen: [], mistakes: {}, stats: {}, awards: {}, count: {}, quests: null, bestStreak: 0, kept: null,
 };
 export const dayOf = (date = new Date()) => date.toLocaleDateString('en-CA');
@@ -19,7 +20,7 @@ export function addDays(day, n) {
 export function load(json) {
   let saved = {};
   try { saved = JSON.parse(json || '{}') || {}; } catch {}
-  return { ...structuredClone(DEFAULTS), ...saved };
+  return { ...structuredClone(DEFAULTS), ...migrate(saved) };
 }
 // Reads a saved copy. Returns null unless it looks like one of ours.
 export function readBackup(text) {
@@ -32,7 +33,10 @@ export function readBackup(text) {
   } catch { return null; }
 }
 export function rollDay(s, today = dayOf()) {
-  if (s.day !== today) { s.day = today; s.today = 0; }
+  if (s.day !== today) {
+    s.day = today; s.today = 0;
+    if (s.nextGoal) { s.goal = s.nextGoal; s.nextGoal = 0; }
+  }
   const yesterday = addDays(today, -1);
   if (!s.lastDay || s.lastDay >= yesterday || !s.dayStreak) return;
   const missed = [];

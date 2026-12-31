@@ -16,7 +16,8 @@ assert.equal(E.weekKey('2026-12-31'), '2026-12-28');
 assert.equal(E.weekKey('2027-01-03'), '2026-12-28');
 assert.equal(E.weekKey('2027-01-04'), '2027-01-04');
 let s = fresh();
-assert.equal(E.weekGoal(s), 25);
+assert.equal(E.weekGoal(s), 100);
+s.goal = 5;
 s.log = { '2026-12-27': { n: 40 }, '2026-12-28': { n: 20 }, '2026-12-31': { n: 5 } };
 assert.equal(E.weekCount(s, '2026-12-31'), 25);
 assert.equal(E.payWeek(s, '2026-12-31'), true); assert.equal(s.xp, E.WEEK_XP);
@@ -25,10 +26,10 @@ assert.equal(E.payWeek(s, '2026-12-31'), false);
 // themed week: same for everyone, pays once, keeps a badge
 const w = E.event(fresh(), '2026-12-31');
 assert.equal(E.event(fresh(), '2026-12-29').theme, w.theme);
-s = fresh();
+s = fresh(); s.goal = 15;
 let paid = 0;
 for (let i = 0; i < 20; i++) paid += E.eventSolve(s, [w.theme], '2026-12-31') ? 1 : 0;
-assert.equal(paid, 1); assert.equal(s.xp, E.EVENT_XP); assert.equal(s.badges.length, 1); assert.equal(s.week.n, E.EVENT_GOAL);
+assert.equal(paid, 1); assert.equal(s.xp, E.EVENT_XP); assert.equal(s.badges.length, 1); assert.equal(s.week.n, E.eventGoal(s));
 
 // recap
 s = fresh(); s.log = { '2026-12-30': { n: 3 }, '2026-12-31': { n: 2 } };
@@ -37,17 +38,17 @@ assert.deepEqual(E.recap(s, '2026-12'), { month: '2026-12', puzzles: 5, days: 2,
 assert.equal(E.recap(s, '2026-11').puzzles, 0);
 
 // choosing one of three: unlocks just that one, once
-s = fresh(); s.xp = 900;
-assert.deepEqual(E.pending(s), [250, 850]);
-const three = E.options(s, 250);
+s = fresh(); s.xp = 3600;
+assert.deepEqual(E.pending(s), [1000, 3400]);
+const three = E.options(s, 1000);
 assert.equal(three.length, 3);
-assert(three.every(p => p.xp > 900 && R.lockedAt(s, p.type, p.key)));
+assert(three.every(p => p.xp > 3600 && R.lockedAt(s, p.type, p.key)));
 assert.equal(new Set(three.map(p => p.type)).size, 3);
-assert(E.choose(s, 250, three[1])); assert(!E.choose(s, 250, three[0]));
+assert(E.choose(s, 1000, three[1])); assert(!E.choose(s, 1000, three[0]));
 assert.equal(R.lockedAt(s, three[1].type, three[1].key), 0); assert(R.lockedAt(s, three[0].type, three[0].key));
-assert.deepEqual(E.pending(s), [850]);
-assert(!E.options(s, 850).includes(three[1]));
-s.xp = 20000; assert.deepEqual(E.pending(s), []);
+assert.deepEqual(E.pending(s), [3400]);
+assert(!E.options(s, 3400).includes(three[1]));
+s.xp = 80000; assert.deepEqual(E.pending(s), []);
 
 // training sets
 s = fresh();

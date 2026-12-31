@@ -31,7 +31,7 @@ function testVoice() {
   $('speechNote').hidden = false;
   app.read('Knight takes f3, check. This is how I sound.');
 }
-const PICKERS = { dailyGoal: 'goal', weekGoal_: 'weekGoal', theme: 'theme', voice: 'voiceName' };
+const PICKERS = { dailyGoal: 'goal', theme: 'theme', voice: 'voiceName' };
 
 function showTestMode(message) {
   const on = testing();
@@ -115,7 +115,7 @@ export function init(context) {
   $('settings').addEventListener('click', e => {
     const b = e.target.closest('.opt'), row = b?.parentElement.id;
     if (!b || !PICKERS[row]) return;
-    app.changed(PICKERS[row], row === 'dailyGoal' || row === 'weekGoal_' ? +b.dataset.v : b.dataset.v, row === 'voice' ? testVoice : null);
+    app.changed(PICKERS[row], row === 'dailyGoal' ? +b.dataset.v : b.dataset.v, row === 'voice' ? testVoice : null);
   });
   $('testApply').onclick = applyCode;
   $('backupSave').onclick = saveBackup;

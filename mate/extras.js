@@ -3,20 +3,23 @@
 import { THEMES, addDays, dayOf } from './progress.js';
 import { PATH, lockedAt } from './rewards.js';
 import { hash, near } from './modes.js';
+import { WEEK_XP, EVENT_XP } from './economy.js';
 
 /* ---------- the week runs Monday to Sunday ---------- */
 export const weekKey = (day = dayOf()) => {
   const [y, m, d] = day.split('-').map(Number);
   return addDays(day, -((new Date(y, m - 1, d).getDay() + 6) % 7));
 };
-export const WEEK_GOALS = [15, 25, 50, 100];
-export const weekGoal = s => s.weekGoal || Math.max(15, s.goal * 5);
+// five daily goals in a week
+export const weekGoal = s => s.goal * 5;
 export function weekCount(s, today = dayOf()) {
   let n = 0;
   for (let d = weekKey(today); d <= today; d = addDays(d, 1)) n += s.log?.[d]?.n || 0;
   return n;
 }
-export const WEEK_XP = 50, EVENT_GOAL = 15, EVENT_XP = 40;
+export { WEEK_XP, EVENT_XP };
+// the themed week asks for one day's worth of its topic
+export const eventGoal = s => s.goal;
 export function payWeek(s, today = dayOf()) {
   const key = weekKey(today);
   if (s.weekPaid === key || weekCount(s, today) < weekGoal(s)) return false;
@@ -34,9 +37,9 @@ export function event(s, today = dayOf()) {
 }
 export function eventSolve(s, themes, today = dayOf()) {
   const w = event(s, today);
-  if (w.n >= EVENT_GOAL || !themes.includes(w.theme)) return false;
-  if (++w.n < EVENT_GOAL) return false;
-  s.xp += EVENT_XP;
+  if (w.paid || !themes.includes(w.theme)) return false;
+  if (++w.n < eventGoal(s)) return false;
+  w.paid = true; s.xp += EVENT_XP;
   (s.badges ||= []).push({ week: w.key, theme: w.theme });
   return true;
 }
@@ -65,7 +68,7 @@ export function recap(s, month) {
 }
 
 /* ---------- choose one of three ---------- */
-export const CHOICE_STOPS = [250, 850, 1700, 2500, 3700, 5200, 7600];
+export const CHOICE_STOPS = [1000, 3400, 6800, 10000, 14800, 20800, 30400];
 const open = (s, p) => !lockedAt(s, p.type, p.key);
 // Looks from further along the path, of different kinds where possible. The rest still unlock in their turn.
 export function options(s, stop) {
@@ -84,7 +87,7 @@ export function choose(s, stop, item) {
 }
 
 /* ---------- training sets ---------- */
-export const SET_SIZE = 30, SET_XP = 20;
+export const SET_SIZE = 30, SET_XP = 80;
 export function newSet(pack, theme, rating, rnd = Math.random) {
   const used = new Set(), list = pack[theme] || [];
   while (used.size < Math.min(SET_SIZE, list.length)) {

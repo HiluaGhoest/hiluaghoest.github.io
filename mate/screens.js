@@ -3,6 +3,7 @@ import * as P from './progress.js';
 import * as R from './rewards.js';
 import * as M from './modes.js';
 import * as E from './extras.js';
+import { PLANS, GOAL_XP } from './economy.js';
 import * as board from './board.js';
 import { buzz } from './haptics.js';
 import * as A from './art.js';
@@ -79,10 +80,10 @@ export function home(message) {
     `<li class="${d.played ? 'on' : ''}${d.frozen ? ' frozen' : ''}${i === 6 ? ' today' : ''}"><span>${fmt(d.day, { weekday: 'narrow' })}</span><i>${d.played ? A.icon('flame') : d.frozen ? '❄' : ''}</i></li>`).join('');
 
   const inWeek = E.weekCount(s), weekly = E.weekGoal(s);
-  $('weekGoal').innerHTML = `<span>This week: <b>${Math.min(inWeek, weekly)} of ${weekly}</b>${inWeek >= weekly ? ' · done' : ''}</span>${meter(inWeek / weekly)}`;
+  $('weekGoal').innerHTML = `<span>${s.today < s.goal ? `Finish today’s goal for <b>+${GOAL_XP} XP</b>` : 'Goal bonus earned. Extra puzzles still pay.'}</span><span>This week: <b>${Math.min(inWeek, weekly)} of ${weekly}</b>${inWeek >= weekly ? ' · done' : ''}</span>${meter(inWeek / weekly)}`;
   const spot = E.event(s);
   $('weekCard').innerHTML = `<span class="art t-${spot.theme}">${A.topic(spot.theme)}</span><span><strong>${P.THEMES[spot.theme]} week</strong><small>${
-    spot.n >= E.EVENT_GOAL ? 'Badge earned' : `${spot.n} of ${E.EVENT_GOAL} clean solves for a badge`}</small>${meter(spot.n / E.EVENT_GOAL)}</span>`;
+    spot.paid ? 'Badge earned' : `${spot.n} of ${E.eventGoal(s)} clean solves for a badge`}</small>${meter(spot.paid ? 1 : spot.n / E.eventGoal(s))}</span>`;
   $('weekCard').onclick = () => app.chooseTopic(spot.theme);
   const quests = R.quests(s, P.dayOf()), done = quests.filter(q => q.done).length;
   $('quests').innerHTML = `<div class="cardhead"><h2>Daily quests</h2><span>${done} of ${quests.length}</span></div>` + quests.map(q =>
@@ -473,8 +474,9 @@ export function settingChoices(voices) {
     $(id).innerHTML = entries.map(([k, inner, label]) => `<button type="button" role="radio" class="opt" data-v="${String(k).replaceAll('"', '&quot;')}" aria-checked="${String(k) === String(value)}"
       ${label ? `aria-label="${label}"` : ''}>${inner}</button>`).join('');
   };
-  choices('dailyGoal', [...new Set([1, 3, 5, 10, 15, 20, 30, 50])].map(n => [n, `<b>${n}</b>`, plural(n, 'puzzle')]), s.goal);
-  choices('weekGoal_', E.WEEK_GOALS.map(n => [n, `<b>${n}</b>`, plural(n, 'puzzle')]), E.weekGoal(s));
+  choices('dailyGoal', Object.entries(PLANS).map(([n, p]) => [n, `<b>${p.name}</b><small>${n} puzzles · about ${p.minutes} min</small>`, `${p.name}: ${n} puzzles a day`]), s.nextGoal || s.goal);
+  $('planNote').textContent = s.nextGoal ? `${PLANS[s.nextGoal].name} starts tomorrow. Today stays at ${s.goal}.`
+    : 'Quests and the weekly goal follow your plan. A change after your first puzzle of the day starts tomorrow.';
   choices('theme', [['system', 'Same as phone'], ['light', 'Light'], ['dark', 'Dark']].map(([k, n]) => [k, `<span class="themeico ${k}"></span>${n}`]), s.theme);
   const esc = t => t.replaceAll('<', '&lt;');
   choices('voice', [['', '<span>Phone default</span>'], ...voices.map(([k, n]) => [k, `<span>${esc(n)}</span>`])], voices.some(v => v[0] === s.voiceName) ? s.voiceName : '');

@@ -62,3 +62,6 @@ input#playerName { max-width: 55%; font: inherit; font-weight: 800; padding: 8px
 #updateBtn { display: flex; justify-content: space-between; align-items: center; gap: 10px; width: 100%; margin: 0 0 12px; padding: 12px 16px; border-radius: 16px; background: var(--violet); color: #fff; text-align: left; }
 #updateBtn[hidden] { display: none; }
 #updateBtn span { font-size: .85rem; text-decoration: underline; }
+.opts.plans { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.opts.plans .opt { display: grid; gap: 2px; padding: 10px 6px; }
+.opts.plans small { font-weight: 600; font-size: .75rem; opacity: .8; }

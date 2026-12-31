@@ -1,84 +1,85 @@
 // XP unlocks, daily quests and achievements. No DOM, so node can test it.
 import { rivalOf } from './modes.js';
+import { QUEST_XP } from './economy.js';
 // The path only unlocks looks. Puzzle topics are all open.
 export const PATH = [
-  [50, 'board', 'midnight', 'Midnight board'],
-  [75, 'board', 'walnut', 'Walnut board'],
-  [100, 'sound', 'marble', 'Marble sounds'],
-  [150, 'pieces', 'totoy', 'Totoy pieces'],
-  [185, 'texture', 'felt', 'Felt texture'],
-  [220, 'trail', 'bubbles', 'Bubble trail'],
-  [260, 'board', 'ocean', 'Ocean board'],
-  [300, 'texture', 'stripes', 'Stripes texture'],
-  [350, 'finisher', 'frozen', 'Frozen finisher'],
-  [400, 'mascot', 'warlord', 'Warlord knight'],
-  [450, 'sound', 'glass', 'Glass sounds'],
-  [500, 'board', 'coral', 'Coral board'],
-  [550, 'texture', 'dots', 'Dots texture'],
-  [600, 'trail', 'frost', 'Frost trail'],
-  [700, 'pieces', 'kiwen-suwi', 'Kiwen-Suwi pieces'],
-  [750, 'board', 'forest', 'Forest board'],
-  [800, 'finisher', 'blade', 'Blade finisher'],
-  [900, 'texture', 'checks', 'Checks texture'],
-  [1000, 'sound', 'water', 'Water sounds'],
-  [1130, 'trail', 'petals', 'Petal trail'],
-  [1200, 'board', 'mint', 'Mint board'],
-  [1280, 'board', 'sakura', 'Sakura board'],
-  [1350, 'finisher', 'pixel', 'Pixel burst finisher'],
-  [1420, 'texture', 'leather', 'Leather texture'],
-  [1500, 'board', 'custom', 'Your own board colors'],
-  [1510, 'mascot', 'engine', 'Engine knight'],
-  [1580, 'board', 'rosewood', 'Rosewood board'],
-  [1650, 'trail', 'hoofprints', 'Hoofprint trail'],
-  [1780, 'sound', 'kalimba', 'Kalimba sounds'],
-  [1900, 'pieces', 'cardinal', 'Cardinal pieces'],
-  [2000, 'finisher', 'meteor', 'Meteor finisher'],
-  [2200, 'trail', 'pixels', 'Pixel trail'],
-  [2300, 'texture', 'ripples', 'Ripples texture'],
-  [2350, 'texture', 'bricks', 'Bricks texture'],
-  [2450, 'sound', 'space', 'Space sounds'],
-  [2620, 'trail', 'ink', 'Ink brush trail'],
-  [2700, 'board', 'emerald', 'Emerald board'],
-  [2800, 'pieces', 'gioco', 'Gioco pieces'],
-  [2810, 'mascot', 'revenant', 'Revenant knight'],
-  [2900, 'texture', 'carbon', 'Carbon texture'],
-  [3000, 'finisher', 'petrify', 'Petrify finisher'],
-  [3100, 'board', 'sunset', 'Sunset board'],
-  [3200, 'trail', 'notes', 'Music note trail'],
-  [3400, 'pieces', 'horsey', 'Horsey pieces'],
-  [3550, 'trail', 'shadow', 'Shadow trail'],
-  [4000, 'pieces', 'shapes', 'Shapes pieces'],
-  [4010, 'mascot', 'onyx', 'Onyx knight'],
-  [4300, 'finisher', 'deleted', 'Deleted finisher'],
-  [4600, 'sound', 'crypt', 'Crypt sounds'],
-  [5000, 'trail', 'arc', 'Electric arc trail'],
-  [5500, 'finisher', 'graveyard', 'Graveyard finisher'],
-  [5625, 'frame', 'foil', 'Gold foil card'],
-  [5750, 'board', 'desert', 'Desert board'],
-  [5875, 'finish', 'gold', 'Gold and Silver finish'],
-  [6000, 'texture', 'metal', 'Brushed metal texture'],
-  [6125, 'mascot', 'gilded', 'Gilded knight'],
-  [6250, 'board', 'wine', 'Wine board'],
-  [6375, 'frame', 'velvet', 'Royal velvet card'],
-  [6500, 'texture', 'diamonds', 'Diamonds texture'],
-  [6625, 'finish', 'crystal', 'Crystal finish'],
-  [6750, 'board', 'ebony', 'Ebony board'],
-  [6875, 'mascot', 'crystal', 'Crystal knight'],
-  [7000, 'texture', 'slate', 'Slate texture'],
-  [7125, 'frame', 'holo', 'Holographic card'],
-  [7250, 'board', 'candy', 'Candy board'],
-  [7375, 'finish', 'ember', 'Obsidian and Ember finish'],
-  [7500, 'texture', 'hexagons', 'Hexagons texture'],
-  [7750, 'board', 'arctic', 'Arctic board'],
-  [7875, 'mascot', 'phoenix', 'Phoenix knight'],
-  [8000, 'texture', 'granite', 'Granite texture'],
-  [8125, 'frame', 'galaxy', 'Galaxy card'],
-  [8300, 'board', 'obsidian', 'Obsidian board'],
-  [8375, 'finish', 'neon', 'Neon finish'],
-  [8650, 'texture', 'starry', 'Starry texture'],
-  [8875, 'mascot', 'cosmic', 'Cosmic knight'],
-  [9000, 'board', 'royal', 'Royal board'],
-  [9500, 'glow', 'custom', 'Your own board glow'],
+  [200, 'board', 'midnight', 'Midnight board'],
+  [300, 'board', 'walnut', 'Walnut board'],
+  [400, 'sound', 'marble', 'Marble sounds'],
+  [600, 'pieces', 'totoy', 'Totoy pieces'],
+  [740, 'texture', 'felt', 'Felt texture'],
+  [880, 'trail', 'bubbles', 'Bubble trail'],
+  [1040, 'board', 'ocean', 'Ocean board'],
+  [1200, 'texture', 'stripes', 'Stripes texture'],
+  [1400, 'finisher', 'frozen', 'Frozen finisher'],
+  [1600, 'mascot', 'warlord', 'Warlord knight'],
+  [1800, 'sound', 'glass', 'Glass sounds'],
+  [2000, 'board', 'coral', 'Coral board'],
+  [2200, 'texture', 'dots', 'Dots texture'],
+  [2400, 'trail', 'frost', 'Frost trail'],
+  [2800, 'pieces', 'kiwen-suwi', 'Kiwen-Suwi pieces'],
+  [3000, 'board', 'forest', 'Forest board'],
+  [3200, 'finisher', 'blade', 'Blade finisher'],
+  [3600, 'texture', 'checks', 'Checks texture'],
+  [4000, 'sound', 'water', 'Water sounds'],
+  [4520, 'trail', 'petals', 'Petal trail'],
+  [4800, 'board', 'mint', 'Mint board'],
+  [5120, 'board', 'sakura', 'Sakura board'],
+  [5400, 'finisher', 'pixel', 'Pixel burst finisher'],
+  [5680, 'texture', 'leather', 'Leather texture'],
+  [6000, 'board', 'custom', 'Your own board colors'],
+  [6040, 'mascot', 'engine', 'Engine knight'],
+  [6320, 'board', 'rosewood', 'Rosewood board'],
+  [6600, 'trail', 'hoofprints', 'Hoofprint trail'],
+  [7120, 'sound', 'kalimba', 'Kalimba sounds'],
+  [7600, 'pieces', 'cardinal', 'Cardinal pieces'],
+  [8000, 'finisher', 'meteor', 'Meteor finisher'],
+  [8800, 'trail', 'pixels', 'Pixel trail'],
+  [9200, 'texture', 'ripples', 'Ripples texture'],
+  [9400, 'texture', 'bricks', 'Bricks texture'],
+  [9800, 'sound', 'space', 'Space sounds'],
+  [10480, 'trail', 'ink', 'Ink brush trail'],
+  [10800, 'board', 'emerald', 'Emerald board'],
+  [11200, 'pieces', 'gioco', 'Gioco pieces'],
+  [11240, 'mascot', 'revenant', 'Revenant knight'],
+  [11600, 'texture', 'carbon', 'Carbon texture'],
+  [12000, 'finisher', 'petrify', 'Petrify finisher'],
+  [12400, 'board', 'sunset', 'Sunset board'],
+  [12800, 'trail', 'notes', 'Music note trail'],
+  [13600, 'pieces', 'horsey', 'Horsey pieces'],
+  [14200, 'trail', 'shadow', 'Shadow trail'],
+  [16000, 'pieces', 'shapes', 'Shapes pieces'],
+  [16040, 'mascot', 'onyx', 'Onyx knight'],
+  [17200, 'finisher', 'deleted', 'Deleted finisher'],
+  [18400, 'sound', 'crypt', 'Crypt sounds'],
+  [20000, 'trail', 'arc', 'Electric arc trail'],
+  [22000, 'finisher', 'graveyard', 'Graveyard finisher'],
+  [22500, 'frame', 'foil', 'Gold foil card'],
+  [23000, 'board', 'desert', 'Desert board'],
+  [23500, 'finish', 'gold', 'Gold and Silver finish'],
+  [24000, 'texture', 'metal', 'Brushed metal texture'],
+  [24500, 'mascot', 'gilded', 'Gilded knight'],
+  [25000, 'board', 'wine', 'Wine board'],
+  [25500, 'frame', 'velvet', 'Royal velvet card'],
+  [26000, 'texture', 'diamonds', 'Diamonds texture'],
+  [26500, 'finish', 'crystal', 'Crystal finish'],
+  [27000, 'board', 'ebony', 'Ebony board'],
+  [27500, 'mascot', 'crystal', 'Crystal knight'],
+  [28000, 'texture', 'slate', 'Slate texture'],
+  [28500, 'frame', 'holo', 'Holographic card'],
+  [29000, 'board', 'candy', 'Candy board'],
+  [29500, 'finish', 'ember', 'Obsidian and Ember finish'],
+  [30000, 'texture', 'hexagons', 'Hexagons texture'],
+  [31000, 'board', 'arctic', 'Arctic board'],
+  [31500, 'mascot', 'phoenix', 'Phoenix knight'],
+  [32000, 'texture', 'granite', 'Granite texture'],
+  [32500, 'frame', 'galaxy', 'Galaxy card'],
+  [33200, 'board', 'obsidian', 'Obsidian board'],
+  [33500, 'finish', 'neon', 'Neon finish'],
+  [34600, 'texture', 'starry', 'Starry texture'],
+  [35500, 'mascot', 'cosmic', 'Cosmic knight'],
+  [36000, 'board', 'royal', 'Royal board'],
+  [38000, 'glow', 'custom', 'Your own board glow'],
 ].map(([xp, type, key, name]) => ({ xp, type, key, name }));
 
 export const lockedAt = (s, type, key) => {
@@ -93,23 +94,27 @@ export const nextUnlock = s => given.find(p => p.xp > s.xp) || null;
 export const crossed = (from, to) => given.filter(p => p.xp > from && p.xp <= to);
 
 /* ---------- daily quests ---------- */
+// Every quest is a share of the daily goal, so it asks the same effort on every plan
+// and can be finished by the time the goal is.
+const share = part => g => Math.ceil(g * part);
 const QUESTS = {
-  solve: { text: 'Solve 5 puzzles', goal: 5, xp: 15, hit: () => true },
-  clean: { text: 'Solve 3 puzzles without a mistake', goal: 3, xp: 15, hit: e => e.clean },
-  fast: { text: 'Earn 2 speed bonuses', goal: 2, xp: 15, hit: e => e.bonus > 1 },
-  mate: { text: 'Solve 3 checkmate puzzles', goal: 3, xp: 15, hit: e => e.themes.includes('mate') },
-  nohint: { text: 'Solve 4 puzzles without hints', goal: 4, xp: 15, hit: e => !e.hinted },
-  fix: { text: 'Get 1 of your old mistakes right', goal: 1, xp: 15, hit: e => e.review && e.clean },
+  clean: { text: n => `Solve ${n} puzzles without a mistake`, need: share(0.6), hit: e => e.clean },
+  nohint: { text: n => `Solve ${n} puzzles without hints`, need: share(0.75), hit: e => !e.hinted },
+  fast: { text: n => `Earn ${n} speed bonuses`, need: share(0.3), hit: e => e.bonus > 1 },
+  mate: { text: n => `Solve ${n} checkmate puzzles`, need: share(0.2), hit: e => e.themes.includes('mate') },
+  row: { text: n => `Get ${n} right in a row, first try`, need: g => Math.max(5, Math.min(15, Math.round(g * 0.1))), hit: e => e.row > 0, best: e => e.row },
+  fix: { text: n => (n === 1 ? 'Get 1 of your old mistakes right' : `Get ${n} of your old mistakes right`), need: (g, due) => Math.min(due, Math.max(1, Math.round(g * 0.05))), hit: e => e.review && e.clean },
 };
 const hash = text => [...text].reduce((h, c) => Math.imul(h ^ c.charCodeAt(0), 16777619) >>> 0, 2166136261);
 // Three quests, the same all day.
 export function quests(s, today) {
   if (s.quests?.day !== today) {
-    const pool = Object.keys(QUESTS).filter(k => k !== 'fix' || Object.values(s.mistakes).some(m => m.due <= today));
+    const due = Object.values(s.mistakes).filter(m => m.due <= today).length;
+    const pool = Object.keys(QUESTS).filter(k => k !== 'fix' || due);
     pool.sort((a, b) => hash(today + a) - hash(today + b));
-    s.quests = { day: today, list: pool.slice(0, 3).map(id => ({ id, n: 0 })) };
+    s.quests = { day: today, list: pool.slice(0, 3).map(id => ({ id, n: 0, need: QUESTS[id].need(s.goal, due) })) };
   }
-  return s.quests.list.map(q => ({ ...q, ...QUESTS[q.id], done: q.n >= QUESTS[q.id].goal }));
+  return s.quests.list.map(q => ({ id: q.id, n: q.n, goal: q.need, text: QUESTS[q.id].text(q.need), xp: QUEST_XP, done: q.n >= q.need }));
 }
 // Returns the quests this solve finished, and pays their XP.
 export function advance(s, today, event) {
@@ -117,9 +122,10 @@ export function advance(s, today, event) {
   const finished = [];
   for (const q of s.quests.list) {
     const def = QUESTS[q.id];
-    if (q.n >= def.goal || !def.hit(event)) continue;
-    if (++q.n === def.goal) {
-      s.xp += def.xp; finished.push(def);
+    if (q.n >= q.need || !def.hit(event)) continue;
+    q.n = def.best ? Math.min(q.need, Math.max(q.n, def.best(event))) : q.n + 1;
+    if (q.n === q.need) {
+      s.xp += QUEST_XP; finished.push({ text: def.text(q.need), xp: QUEST_XP });
       (s.count ||= {}).quests = (s.count.quests || 0) + 1;
     }
   }
@@ -207,7 +213,7 @@ export function lockInfo(s, type, key) {
   return { how: `Reach ${xp} XP on the skill path`, short: `${xp} XP`, part: s.xp / xp, progress: `${s.xp} of ${xp} XP` };
 }
 // Home-screen places open with the same milestones as the path's four stages.
-export const BACKDROP_XP = { courtyard: 1500, castle: 2800, throne: 4000 };
+export const BACKDROP_XP = { courtyard: 6000, castle: 11200, throne: 16000 };
 
 // A copy of the save with everything unlocked, for trying things out. The original is not touched.
 export function maxed(s, today) {
