@@ -1,0 +1,2 @@
+# GitHub Pages skips dot-folders by default; Play needs /.well-known/assetlinks.json
+include: [".well-known"]
