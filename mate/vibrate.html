@@ -1,0 +1,28 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Vibration test</title>
+<style>
+  body { font: 18px system-ui, sans-serif; margin: 0; padding: 24px 16px; background: #eef0fc; color: #221f4a; }
+  button { display: block; width: 100%; margin: 12px 0; padding: 20px; border: 0; border-radius: 16px; background: #6a4cf0; color: #fff; font: inherit; font-weight: 700; }
+  @media (prefers-color-scheme: dark) { body { background: #17162b; color: #eee; } }
+</style>
+</head>
+<body>
+<h1>Vibration test</h1>
+<p>Tap each button and note which ones you feel.</p>
+<button data-p="50">1. Short</button>
+<button data-p="400">2. Medium</button>
+<button data-p="2000">3. Long, two seconds</button>
+<p id="out" role="status"></p>
+<script>
+  for (const b of document.querySelectorAll('button')) b.onclick = () => {
+    const ok = navigator.vibrate ? navigator.vibrate(+b.dataset.p) : null;
+    document.getElementById('out').textContent = ok === null ? 'This browser cannot vibrate.'
+      : ok ? `Button ${b.textContent[0]}: the browser accepted it.` : `Button ${b.textContent[0]}: the browser refused it.`;
+  };
+</script>
+</body>
+</html>
