@@ -443,11 +443,27 @@ dialog>form{margin-top:16px;display:flex}
 img.struck{opacity:0}
 .quake{animation:quake .5s .28s linear}
 @keyframes quake{15%{translate:-6px 2px}35%{translate:5px -3px}55%{translate:-4px -1px}75%{translate:3px 2px}}
-i.mtrail{position:absolute;margin:0;padding:0;max-width:none;border-radius:50%;translate:-50% -50%;pointer-events:none;z-index:3;opacity:0;animation:trail .6s ease-out}
+i.mtrail{position:absolute;margin:0;padding:0;border-radius:50%;background:var(--c);translate:-50% -50%;pointer-events:none;z-index:3;opacity:0;animation:trail .65s ease-out;font-style:normal;line-height:1}
 i.mtrail.t-sparkle{border-radius:2px;rotate:45deg;box-shadow:0 0 8px 2px #9c86ff}
 i.mtrail.t-royal{border-radius:2px;rotate:45deg;box-shadow:0 0 6px #c97c00}
 i.mtrail.t-ember{box-shadow:0 0 8px 2px rgba(255,90,31,.7)}
-@keyframes trail{0%{opacity:0;scale:.6}25%{opacity:.8;scale:1}100%{opacity:0;scale:.2}}
+i.mtrail.t-frost{border-radius:0;clip-path:polygon(50% 0,58% 36%,93% 25%,66% 50%,93% 75%,58% 64%,50% 100%,42% 64%,7% 75%,34% 50%,7% 25%,42% 36%);filter:drop-shadow(0 0 2px #3d8fd1)}
+i.mtrail.t-petals{border-radius:90% 0 90% 0;animation-name:fall}
+i.mtrail.t-bubbles{background:rgba(190,230,255,.3);border:2px solid var(--c);box-shadow:0 0 3px #3d8fd1;animation-name:rise-up}
+i.mtrail.t-hoofprints{background:none;border:5px solid var(--c);border-bottom-color:transparent;rotate:var(--turn)}
+i.mtrail.t-pixels{border-radius:0}
+i.mtrail.t-shadow{background:center/100% no-repeat;filter:brightness(.25) opacity(.6)}
+i.mtrail.t-notes{background:none;color:var(--c);display:grid;place-items:center;font-weight:900;text-shadow:0 0 3px #fff,0 0 3px #fff;animation-name:rise-up}
+i.mtrail.t-constellation{box-shadow:0 0 7px 3px #9c86ff}
+i.mtrail.t-arc{box-shadow:0 0 8px 3px #9c86ff}
+.mtrail-line{position:absolute;left:0;top:0;width:100%;height:100%;overflow:visible;pointer-events:none;z-index:3;opacity:0;animation:trail-line .65s ease-out}
+.mtrail-line polyline{fill:none;stroke-linecap:round;stroke-linejoin:round}
+.mtrail-line.t-arc{animation-timing-function:steps(6)}
+.mtrail-line.t-constellation{filter:drop-shadow(0 0 3px #6a4cf0)}
+@keyframes trail{0%{opacity:0;scale:.6}25%{opacity:.85;scale:1}100%{opacity:0;scale:.2}}
+@keyframes trail-line{0%{opacity:0}20%{opacity:1}100%{opacity:0}}
+@keyframes fall{0%{opacity:0;transform:rotate(0)}25%{opacity:1}100%{opacity:0;transform:translate(var(--drift),18px) rotate(220deg)}}
+@keyframes rise-up{0%{opacity:0;scale:.5}25%{opacity:1}100%{opacity:0;scale:1.15;transform:translate(var(--drift),-22px)}}
 
 /* gilded and flaming boards */
 .boardfx[data-board],#boardwrap{isolation:isolate}
@@ -548,7 +564,7 @@ i.mtrail.t-ember{box-shadow:0 0 8px 2px rgba(255,90,31,.7)}
 #settings #styleLink{width:100%;margin-top:10px}
 @media (max-height:660px){#quip{display:none}.show{min-height:0}#stage{position:static}}
 @media (min-width:900px) and (min-height:560px){#style{max-width:640px}}
-@media (prefers-reduced-motion:reduce){i.mtrail{display:none}}
+
 @media (max-width:379px){h1{font-size:20px}}
 
 /* ---------- test mode ---------- */
@@ -558,3 +574,15 @@ i.mtrail.t-ember{box-shadow:0 0 8px 2px rgba(255,90,31,.7)}
 .chip.test{background:var(--gold);border-color:var(--gold-d);color:#3a2500;padding:2px 8px}
 @media (max-width:379px){.chip.test~.chip.lvl{display:none}}
 @media (max-width:379px){header:has(.chip.test) h1{font-size:17px}}
+@media (prefers-reduced-motion:reduce){i.mtrail,.mtrail-line{display:none}}
+
+/* ---------- speeds and finisher tiles ---------- */
+.speed{display:flex;align-items:center;gap:10px;margin-top:10px}.speed>span{width:92px;flex:none;font-weight:800;font-size:13.5px}.speed .seg{flex:1}.speed .seg button{padding:5px}
+.f-frozen{background:#3d8fd1}.f-blade{background:#66638c}.f-meteor{background:#c4501c}.f-petrify{background:#7f7d91}.f-pixel{background:var(--violet)}.f-deleted{background:#14553a}
+.f-graveyard{background:#35346b}.f-dethroned{background:var(--gold-d)}.f-stampede{background:#9c2f28}.f-blackhole{background:#1b1436}
+.s-marble{background:#8f88c9}.s-glass{background:#2e9fc9}.s-water{background:#1d7fe0}.s-space{background:#241f55}.s-drums{background:#9c2f28}.s-crypt{background:#3d3158}.s-kalimba{background:#c97c00}.s-whisper{background:#8f88c9}
+.sw-trail.t-frost{--c:#fff;background:#3d8fd1}.sw-trail.t-petals{--c:#e96a98}.sw-trail.t-bubbles{--c:#1d7fe0}.sw-trail.t-hoofprints{--c:#242149}.sw-trail.t-arc{--c:#ffd23f;background:#35346b}
+.sw-trail.t-ink{--c:#242149}.sw-trail.t-pixels{--c:#1f9d57}.sw-trail.t-shadow{--c:#55536e}.sw-trail.t-notes{--c:#ffad1f;background:#35346b}.sw-trail.t-constellation{--c:#fff;background:#241f55}
+.sw-trail.t-petals i{border-radius:90% 0}.sw-trail.t-pixels i{border-radius:0}.sw-trail.t-hoofprints i{background:none;border:3px solid var(--c);border-bottom-color:transparent}
+.sw-trail.t-bubbles i{background:none;border:2px solid var(--c)}
+.n-finisher,.n-trail,.n-sound{border-radius:22px}

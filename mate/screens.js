@@ -5,6 +5,7 @@ import * as A from './art.js';
 import { KINDS, swatch } from './looks.js';
 import { playerCard, placeFor } from './style.js';
 import { say } from './persona.js';
+import { setup, CATEGORIES } from './sound.js';
 
 const $ = id => document.getElementById(id);
 let app;                                  // { store, save, play, go, ready, chooseTopic, equip, openSettings }
@@ -108,10 +109,12 @@ export function detail(art, title, text, extra = '', action) {
 }
 
 /* ---------- skill path ---------- */
-const STAGES = { 0: 'The stables', 1500: 'The courtyard', 2800: 'The castle' };
+const STAGES = { 0: 'The stables', 1500: 'The courtyard', 2800: 'The castle', 4000: 'The throne room' };
 const X = [28, 66, 40, 74];              // where each stop sits, in percent
 const ROW = 150, BANNER = 82;            // must match .stop and .stage in app.css
-const inUse = (s, p) => s[p.type] === p.key;
+// a sound pack is "in use" when every category plays it
+const inUse = (s, p) => (p.type === 'sound' ? Object.keys(CATEGORIES).every(k => setup(s, k).pack === p.key) : s[p.type] === p.key);
+const use = p => (p.type === 'sound' ? app.equip('sounds', Object.fromEntries(Object.keys(CATEGORIES).map(k => [k, { ...setup(app.store, k), pack: p.key }]))) : app.equip(p.type, p.key));
 export function path() {
   const s = app.store, next = R.nextUnlock(s);
   chips();
@@ -120,7 +123,7 @@ export function path() {
   stops.forEach((p, i) => {
     if (p.xp in STAGES) {
       const open = s.xp >= p.xp;
-      html += `<li class="stage${open ? ' open' : ''}"><span>${A.icon(open ? 'crown' : 'lock')}</span><div><strong>${STAGES[p.xp]}</strong><small>Stage ${++stage} of 3</small></div></li>`;
+      html += `<li class="stage${open ? ' open' : ''}"><span>${A.icon(open ? 'crown' : 'lock')}</span><div><strong>${STAGES[p.xp]}</strong><small>Stage ${++stage} of 4</small></div></li>`;
     }
     const locked = p.type !== 'start' && R.lockedAt(s, p.type, p.key);
     const isNext = p === next, x = X[i % X.length], y = stops[i + 1];
@@ -146,7 +149,7 @@ export function path() {
     const locked = R.lockedAt(s, p.type, p.key);
     detail(swatch(p.type, p.key, s), p.name, `${KINDS[p.type]}. ${locked ? `Unlocks at ${p.xp} XP, ${p.xp - s.xp} to go.` : 'Unlocked.'}`,
       locked ? meter(s.xp / p.xp) : '',
-      locked ? ['Earn XP now', () => app.play('puzzles')] : inUse(s, p) ? null : ['Use it', () => { app.equip(p.type, p.key); path(); }]);
+      locked ? ['Earn XP now', () => app.play('puzzles')] : inUse(s, p) ? null : ['Use it', () => { use(p); path(); }]);
   };
   const changed = s.pathSeen !== s.xp;
   s.pathSeen = s.xp;
@@ -155,8 +158,8 @@ export function path() {
 }
 
 /* ---------- trophy room ---------- */
-const GROUPS = [['Solving', ['first', 'ten', 'hundred', 'fivehundred']], ['Streaks', ['days3', 'days7', 'days30', 'row5', 'row15']],
-  ['Skill', ['brilliant', 'great', 'fast', 'learned']], ['Journey', ['level5', 'collector']]];
+const GROUPS = [['Solving', ['first', 'ten', 'hundred', 'fivehundred']], ['Streaks', ['days3', 'days7', 'days14', 'days30', 'row5', 'row15', 'row25']],
+  ['Skill', ['brilliant', 'great', 'fast', 'learned', 'mate25', 'mate100']], ['Journey', ['level5', 'quests30', 'collector']]];
 export function awards() {
   const s = app.store;
   chips();

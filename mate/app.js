@@ -105,13 +105,16 @@ function render(pop) {
       + (dr === 7 ? `<span class="coord f">${'abcdefgh'[c]}</span>` : '') + '</button>';
   }
   $('board').innerHTML = html;
+  if (gone) $('board').querySelector(`[data-sq="${gone}"] img`)?.classList.add('struck');
   animate(board);
   drawArrows();
 }
 // Slides every piece that changed square since the last draw: moves, castling, take-backs.
 let drawn = null, slides = [];
 const still = matchMedia('(prefers-reduced-motion: reduce)');
-const SLIDE = 220;
+const SLIDES = { slow: 440, normal: 220, fast: 110 };
+const slideTime = () => SLIDES[store.slide] || SLIDES.normal;
+let gone = null;                          // where a finished-off king stays hidden (respawn off)
 function animate(board) {
   const now = {};
   board.forEach((row, r) => row.forEach((p, c) => { if (p) now['abcdefgh'[c] + (8 - r)] = p.color + p.type; }));
@@ -128,14 +131,14 @@ function animate(board) {
     }
   }
   drawn = now;
-  slides = slides.filter(x => performance.now() - x.start < SLIDE);
+  slides = slides.filter(x => performance.now() - x.start < slideTime());
   for (const x of slides) {
     const a = $('board').querySelector(`[data-sq="${x.from}"]`), b = $('board').querySelector(`[data-sq="${x.to}"]`);
     const img = b?.querySelector('img');
     if (!img || !img.offsetWidth) continue;
     b.style.zIndex = 2;
     img.animate([{ transform: `translate(${(a.offsetLeft - b.offsetLeft) / img.offsetWidth * 100}%, ${(a.offsetTop - b.offsetTop) / img.offsetHeight * 100}%)` }, { transform: 'none' }],
-      { duration: SLIDE, easing: 'ease-in-out' }).currentTime = performance.now() - x.start;
+      { duration: slideTime(), easing: 'ease-in-out' }).currentTime = performance.now() - x.start;
   }
 }
 function trailFrom(from, to) {
@@ -144,7 +147,8 @@ function trailFrom(from, to) {
   const size = a.offsetWidth, mid = el => [el.offsetLeft + size / 2, el.offsetTop + size / 2];
   const [x1, y1] = mid(a), [x2, y2] = mid(b), dx = Math.abs(x2 - x1), dy = Math.abs(y2 - y1);
   const knight = Math.abs(dx - 2 * dy) < 2 || Math.abs(dy - 2 * dx) < 2;
-  trail($('boardwrap'), store.trail, [[x1, y1], ...(knight ? [dx > dy ? [x2, y1] : [x1, y2]] : []), [x2, y2]], size);
+  trail($('boardwrap'), store.trail, [[x1, y1], ...(knight ? [dx > dy ? [x2, y1] : [x1, y2]] : []), [x2, y2]], size,
+    { speed: store.trailSpeed, img: b.querySelector('img')?.src });
 }
 function drawArrows() {
   const flip = puzzle.solver === 'b';
@@ -300,7 +304,7 @@ async function start(p) {
   puzzle = Object.assign(p, { id, rating, themes: themes.split(' '), solution, solver: game.turn() === 'w' ? 'b' : 'w' });
   line = solution.slice();
   step = 0; selected = null; lastMove = null; hintLevel = 0; arrows = []; badge = null; clearDrawings();
-  drawn = null; slides = []; autoHeld = false;
+  drawn = null; slides = []; autoHeld = false; gone = null;
   stopFinisher($('boardwrap'));
   $('toast').hidden = true; $('fx').replaceChildren();
   $('promo').hidden = true;
@@ -443,6 +447,7 @@ async function correct(fenBefore, rest, mine) {
   const mated = solved && game.in_checkmate(), bonus = bonusNow();
   let worth = null, event = label === 'great' || label === 'brilliant' ? 'great' : 'good';
   if (solved) {
+    if (mated && !puzzle.solvedOnce) store.count.mate = (store.count.mate || 0) + 1;
     setState('done'); worth = reward();
     event = worth.won?.length ? 'trophy' : worth.unlocked?.length ? 'unlock' : worth.goal ? 'goal' : mated ? 'mate'
       : puzzle.failed || puzzle.hinted ? 'scrappy' : bonus === 1.5 ? 'fast' : event === 'great' ? 'great' : 'win';
@@ -475,7 +480,8 @@ function endGame() {
   const cell = $('board').querySelector(`[data-sq="${sq}"]`);
   if (kind === 'none' || !cell) { sound(store, 'mate'); return Promise.resolve(); }
   finisherSound(store, kind);
-  return finisher($('boardwrap'), kind, { x: cell.offsetLeft, y: cell.offsetTop, size: cell.offsetWidth }, cell.querySelector('img'), { still: still.matches });
+  if (!store.respawn) gone = sq;
+  return finisher($('boardwrap'), kind, { x: cell.offsetLeft, y: cell.offsetTop, size: cell.offsetWidth }, cell.querySelector('img'), { still: still.matches, respawn: store.respawn });
 }
 
 function retry() {

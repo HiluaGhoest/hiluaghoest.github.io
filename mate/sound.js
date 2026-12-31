@@ -1,7 +1,8 @@
 // Every sound is synthesized here: nothing to download, so it all works offline.
 export const CATEGORIES = { move: 'Piece moves', capture: 'Captures', check: 'Check and mate', answer: 'Right and wrong',
   ui: 'Buttons and menus', trophy: 'Trophies', unlock: 'Reward unlocks' };
-export const PACKS = { classic: 'Classic', wood: 'Wooden', retro: 'Retro arcade', metal: 'Heavy metal' };
+export const PACKS = { classic: 'Classic', wood: 'Wooden', retro: 'Retro arcade', metal: 'Heavy metal', marble: 'Marble', glass: 'Glass',
+  water: 'Water', space: 'Space', drums: 'War drums', crypt: 'Crypt', kalimba: 'Kalimba', whisper: 'Whisper' };
 // What a category uses until the player changes it. Buttons stay silent unless switched on.
 export const setup = (store, cat) => ({ pack: 'classic', vol: 1, mute: cat === 'ui', ...store.sounds?.[cat] });
 
@@ -91,6 +92,31 @@ const BANK = {
     unlock: v => { noise(v, 300, .5, .18, 0, 'bandpass', 2, 3000); clang(v, 440, .18, .8, .45); },
   },
 };
+// The other packs share one set of patterns and differ in the instrument.
+// voice(volume, pitch, weight, delay) plays one note; `notes` are the pack's home pitches.
+const marble = (v, f, k, at) => { noise(v, f * 6, .02, .3 * k, at, 'highpass'); tone(v, f * 2.6, .06 * k, 'sine', .16 * k, at); tone(v, f, .05, 'triangle', .12 * k, at); };
+const glass = (v, f, k, at) => seq([1, 2.76, 5.4], (m, i) => tone(v, f * m, (.5 - i * .14) * k, 'sine', (.11 - i * .03) * k, at));
+const water = (v, f, k, at) => { tone(v, f, .11 * k, 'sine', .2 * k, at, f * 2.6); tone(v, f * 1.5, .07, 'sine', .08 * k, at + .05, f * 3); };
+const space = (v, f, k, at) => { tone(v, f, .4 * k, 'sine', .11 * k, at, f * 1.5); tone(v, f * 1.01, .4 * k, 'triangle', .06 * k, at, f * 1.52); noise(v, f * 2, .3 * k, .05 * k, at, 'bandpass', 8, f * 8); };
+const drums = (v, f, k, at) => { tone(v, f * .5, .22 * k, 'sine', .45 * k, at, f * .25); noise(v, f * 2.5, .09 * k, .24 * k, at, 'lowpass'); };
+const crypt = (v, f, k, at) => seq([0, .17, .34], (d, i) => { tone(v, f, .7 * k, 'sine', .15 * k / (i * 1.8 + 1), at + d); tone(v, f * 2.4, .45 * k, 'sine', .05 * k / (i * 2 + 1), at + d); });
+const kalimba = (v, f, k, at) => { tone(v, f, .4 * k, 'sine', .22 * k, at); tone(v, f * 4, .08, 'sine', .08 * k, at); noise(v, 2500, .012, .08 * k, at, 'highpass'); };
+const whisper = (v, f, k, at) => { noise(v, f * 2, .07 * k, .3 * k, at, 'bandpass', 2); tone(v, f, .06 * k, 'sine', .04 * k, at); };
+function pack(voice, [low, mid, high]) {
+  const play = (v, notes, gap, k = 1) => seq(notes, (f, i) => voice(v, f, k, i * gap));
+  return {
+    move: v => voice(v, mid, .9, 0), capture: v => play(v, [low, mid * .8], .06, 1.15),
+    check: v => play(v, [high, mid * 1.2], .1), mate: v => play(v, [mid, low * 1.25, low], .15, 1.35),
+    good: v => play(v, [mid * 1.25, high], .09), win: v => play(v, [mid, mid * 1.25, mid * 1.5, high * 1.33], .1),
+    bad: v => play(v, [low, low * .72], .13, 1.1), ui: v => voice(v, high, .35, 0),
+    trophy: v => play(v, [mid * 1.5, high, high * 1.25, high * 1.5], .085), unlock: v => play(v, [low, mid, high, high * 1.5], .12, 1.1),
+  };
+}
+Object.assign(BANK, {
+  marble: pack(marble, [240, 420, 640]), glass: pack(glass, [523, 784, 1175]), water: pack(water, [220, 370, 560]),
+  space: pack(space, [165, 330, 494]), drums: pack(drums, [120, 200, 310]), crypt: pack(crypt, [147, 220, 330]),
+  kalimba: pack(kalimba, [262, 392, 587]), whisper: pack(whisper, [400, 750, 1300]),
+});
 // Which category each event belongs to.
 const CAT = { move: 'move', capture: 'capture', check: 'check', mate: 'check', good: 'answer', win: 'answer', bad: 'answer', ui: 'ui', trophy: 'trophy', unlock: 'unlock' };
 
@@ -98,6 +124,16 @@ const CAT = { move: 'move', capture: 'capture', check: 'check', mate: 'check', g
 const FINISH = {
   shatter: v => { noise(v, 3500, .5, .35, .28, 'highpass'); seq([2100, 2700, 3300, 1800, 2400], (f, i) => tone(v, f, .18, 'sine', .07, .29 + i * .045)); tone(v, 90, .3, 'sine', .3, .28); },
   inferno: v => { noise(v, 300, 1.4, .34, 0, 'bandpass', .7, 1800); noise(v, 120, 1.5, .3, .1, 'lowpass'); seq([.2, .45, .62, .8, 1.05], t => noise(v, 2500, .04, .22, t, 'highpass')); },
+  frozen: v => { noise(v, 7000, .7, .14, 0, 'highpass'); seq([.7, .8, .9], (t, i) => noise(v, 3000 + i * 900, .03, .25, t, 'highpass')); noise(v, 2500, .5, .35, 1.05, 'highpass'); seq([1500, 2200, 2900, 3600], (f, i) => tone(v, f, .25, 'sine', .07, 1.06 + i * .04)); },
+  blade: v => { seq([.25, .5], t => { noise(v, 1500, .17, .3, t, 'bandpass', 3, 9000); tone(v, 2400, .3, 'sine', .08, t + .1); }); tone(v, 100, .25, 'sine', .3, .76); },
+  meteor: v => { tone(v, 1200, .58, 'sawtooth', .06, 0, 90); noise(v, 800, .6, .15, 0, 'bandpass', 2, 200); noise(v, 900, 1, .5, .6, 'lowpass', 1, 60); tone(v, 70, .9, 'sine', .5, .6, 28); },
+  petrify: v => { noise(v, 300, .8, .2, 0, 'bandpass', 6, 900); noise(v, 2000, .04, .3, .82, 'highpass'); seq([1.02, 1.1, 1.17, 1.26, 1.34, 1.45], (t, i) => { noise(v, 500 - i * 40, .12, .3, t, 'lowpass'); tone(v, 160 - i * 14, .08, 'triangle', .15, t); }); },
+  pixel: v => { tone(v, 220, .3, 'square', .05, 0, 880); seq([880, 660, 990, 440, 740, 330, 550, 220], (f, i) => tone(v, f, .08, 'square', .06, .36 + i * .06)); },
+  deleted: v => { for (let i = 0; i < 16; i++) tone(v, 200 + Math.random() * 1600, .04, 'square', .05, .25 + i * .07); noise(v, 3000, .9, .08, .4, 'bandpass', 12, 300); tone(v, 880, .12, 'square', .07, 1.5); },
+  graveyard: v => { noise(v, 150, 1.6, .25, 0, 'lowpass'); seq([110, 104, 98], (f, i) => tone(v, f, .9, 'sawtooth', .05, .3 + i * .3, f * .9)); tone(v, 196, 1, 'sine', .25, 1.65); tone(v, 470, .7, 'sine', .08, 1.65); },
+  dethroned: v => { tone(v, 1568, .35, 'sine', .12, .55); tone(v, 2349, .3, 'sine', .08, .6); seq([1.0, 1.12], t => tone(v, 1900, .08, 'triangle', .06, t)); noise(v, 250, .35, .45, 1.3, 'lowpass'); tone(v, 80, .4, 'sine', .4, 1.3, 40); seq([392, 330, 262], (f, i) => tone(v, f, .28, 'triangle', .09, 1.45 + i * .16)); },
+  stampede: v => { for (let i = 0; i < 11; i++) { const t = i * .1 + (i % 3 ? 0 : .02); noise(v, 500, .06, .15 + i * .02, t, 'lowpass'); tone(v, 130, .06, 'sine', .2 + i * .015, t); } noise(v, 1200, .25, .4, .7); tone(v, 60, .5, 'sine', .45, .7, 30); },
+  blackhole: v => { tone(v, 60, 1.5, 'sawtooth', .1, 0, 420); tone(v, 63, 1.5, 'sine', .25, 0, 440); noise(v, 200, 1.45, .22, 0, 'bandpass', 4, 2400); noise(v, 3000, .2, .3, 1.52, 'highpass'); tone(v, 120, .7, 'sine', .4, 1.54, 30); },
   lightning: v => { noise(v, 5000, .12, .5, .25, 'highpass'); tone(v, 1400, .14, 'sawtooth', .12, .25, 80); noise(v, 600, 1.3, .45, .3, 'lowpass', 1, 60); tone(v, 55, 1.1, 'sine', .4, .32, 30); },
 };
 

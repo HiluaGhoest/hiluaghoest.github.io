@@ -2,22 +2,44 @@
 // The path only unlocks looks. Puzzle topics are all open.
 export const PATH = [
   [50, 'board', 'midnight', 'Midnight board'],
+  [100, 'sound', 'marble', 'Marble sounds'],
   [150, 'pieces', 'totoy', 'Totoy pieces'],
+  [220, 'trail', 'bubbles', 'Bubble trail'],
   [300, 'texture', 'stripes', 'Stripes texture'],
+  [350, 'finisher', 'frozen', 'Frozen finisher'],
   [400, 'mascot', 'warlord', 'Warlord knight'],
+  [450, 'sound', 'glass', 'Glass sounds'],
   [500, 'board', 'coral', 'Coral board'],
+  [600, 'trail', 'frost', 'Frost trail'],
   [700, 'pieces', 'kiwen-suwi', 'Kiwen-Suwi pieces'],
+  [800, 'finisher', 'blade', 'Blade finisher'],
   [900, 'texture', 'checks', 'Checks texture'],
+  [1000, 'sound', 'water', 'Water sounds'],
   [1050, 'mascot', 'engine', 'Engine knight'],
+  [1130, 'trail', 'petals', 'Petal trail'],
   [1200, 'board', 'mint', 'Mint board'],
+  [1350, 'finisher', 'pixel', 'Pixel burst finisher'],
   [1500, 'board', 'custom', 'Your own board colors'],
+  [1650, 'trail', 'hoofprints', 'Hoofprint trail'],
+  [1780, 'sound', 'kalimba', 'Kalimba sounds'],
   [1900, 'pieces', 'cardinal', 'Cardinal pieces'],
+  [2000, 'finisher', 'meteor', 'Meteor finisher'],
   [2100, 'mascot', 'revenant', 'Revenant knight'],
+  [2200, 'trail', 'pixels', 'Pixel trail'],
   [2300, 'texture', 'ripples', 'Ripples texture'],
+  [2450, 'sound', 'space', 'Space sounds'],
+  [2620, 'trail', 'ink', 'Ink brush trail'],
   [2800, 'pieces', 'gioco', 'Gioco pieces'],
+  [3000, 'finisher', 'petrify', 'Petrify finisher'],
+  [3200, 'trail', 'notes', 'Music note trail'],
   [3400, 'pieces', 'horsey', 'Horsey pieces'],
+  [3550, 'trail', 'shadow', 'Shadow trail'],
   [3700, 'mascot', 'onyx', 'Onyx knight'],
   [4000, 'pieces', 'shapes', 'Shapes pieces'],
+  [4300, 'finisher', 'deleted', 'Deleted finisher'],
+  [4600, 'sound', 'crypt', 'Crypt sounds'],
+  [5000, 'trail', 'arc', 'Electric arc trail'],
+  [5500, 'finisher', 'graveyard', 'Graveyard finisher'],
 ].map(([xp, type, key, name]) => ({ xp, type, key, name }));
 
 export const lockedAt = (s, type, key) => {
@@ -54,7 +76,10 @@ export function advance(s, today, event) {
   for (const q of s.quests.list) {
     const def = QUESTS[q.id];
     if (q.n >= def.goal || !def.hit(event)) continue;
-    if (++q.n === def.goal) { s.xp += def.xp; finished.push(def); }
+    if (++q.n === def.goal) {
+      s.xp += def.xp; finished.push(def);
+      (s.count ||= {}).quests = (s.count.quests || 0) + 1;
+    }
   }
   return finished;
 }
@@ -76,6 +101,11 @@ export const ACHIEVEMENTS = [
   ['fast', 'Lightning', 'Earn the ×1.5 speed bonus 10 times', 10, count('fast')],
   ['learned', 'Lesson learned', 'Clear 5 puzzles from your mistake list', 5, count('learned')],
   ['level5', 'Rising', 'Reach 700 XP', 700, s => s.xp],
+  ['days14', 'Fortnight', 'Keep a 14 day streak', 14, s => s.bestDayStreak],
+  ['row25', 'Flawless', 'Solve 25 in a row without a mistake', 25, s => Math.max(s.bestStreak || 0, s.streak)],
+  ['mate25', 'Executioner', 'Deliver checkmate in 25 puzzles', 25, count('mate')],
+  ['mate100', 'Regicide', 'Deliver checkmate in 100 puzzles', 100, count('mate')],
+  ['quests30', 'Quest keeper', 'Finish 30 daily quests', 30, count('quests')],
   ['collector', 'Collector', 'Unlock the whole path', PATH.at(-1).xp, s => s.xp],
 ].map(([id, name, text, goal, value]) => ({ id, name, text, goal, value }));
 export function award(s, today) {
@@ -104,6 +134,11 @@ export const TROPHY_REWARDS = [
   ['learned', 'frame', 'silver', 'Silver frame'],
   ['level5', 'frame', 'gold', 'Gold frame'],
   ['collector', 'frame', 'royal', 'Royal frame'],
+  ['days14', 'sound', 'drums', 'War drum sounds'],
+  ['row25', 'finisher', 'blackhole', 'Black hole finisher'],
+  ['mate25', 'finisher', 'dethroned', 'Dethroned finisher'],
+  ['mate100', 'finisher', 'stampede', 'Stampede finisher'],
+  ['quests30', 'trail', 'constellation', 'Constellation trail'],
 ].map(([trophy, type, key, name]) => ({ trophy, type, key, name }));
 
 // null when the player may use it, otherwise how to get it and how far along they are.
@@ -123,9 +158,9 @@ export const BACKDROP_XP = { courtyard: 1500, castle: 2800 };
 
 // A copy of the save with everything unlocked, for trying things out. The original is not touched.
 export function maxed(s, today) {
-  const t = structuredClone(s), most = Math.max(5000, t.xp);
+  const t = structuredClone(s), most = Math.max(PATH.at(-1).xp + 500, t.xp);
   Object.assign(t, { xp: most, pathSeen: most, solved: Math.max(999, t.solved), bestStreak: 30, bestDayStreak: 60, dayStreak: 60, lastDay: today,
-    count: { brilliant: 20, great: 50, fast: 50, learned: 20 } });
+    count: { brilliant: 20, great: 50, fast: 50, learned: 20, mate: 150, quests: 60 } });
   t.awards = Object.fromEntries(ACHIEVEMENTS.map(a => [a.id, t.awards?.[a.id] || today]));
   t.awardsSeen = Object.keys(t.awards);
   t.seenItems = earned(t);

@@ -4,7 +4,7 @@ import * as R from './rewards.js';
 import * as A from './art.js';
 import { CATALOG, BOARDS, TEXTURES, ARROWS, TITLES, FRAMES, swatch, pieceImg } from './looks.js';
 import { CATEGORIES, PACKS, setup, sample, finisherSound } from './sound.js';
-import { finisher, stop, trail } from './effects.js';
+import { finisher, stop, trail, SPEEDS } from './effects.js';
 import { COACHES, say } from './persona.js';
 
 const $ = id => document.getElementById(id);
@@ -103,6 +103,8 @@ function arrowRow(key, label) {
   return `<div class="colors"><span>${label}</span><div>${Object.entries(ARROWS).map(([k, [name, hex]]) =>
     `<button data-arrow="${key}" data-key="${k}" style="--c:${hex}" aria-pressed="${app.store[key] === k}" aria-label="${label}: ${name}"></button>`).join('')}</div></div>`;
 }
+const speeds = (key, label) => `<div class="speed"><span>${label}</span><div class="seg" role="group" aria-label="${label}">${Object.entries(SPEEDS).map(([k, n]) =>
+  `<button data-speed="${key}" data-key="${k}" aria-pressed="${app.store[key] === k}">${n}</button>`).join('')}</div></div>`;
 const toggle = (id, label, on) => `<label class="row"><span>${label}</span><input type="checkbox" class="switch" id="${id}"${on ? ' checked' : ''}></label>`;
 
 function body() {
@@ -111,14 +113,14 @@ function body() {
   if (cat === 'board') return tiles('board', 'Board colors')
     + (s.board === 'custom' && !R.lockInfo(s, 'board', 'custom') ? `<label class="row"><span>Light squares</span><input type="color" id="light" value="${s.light}"></label><label class="row"><span>Dark squares</span><input type="color" id="dark" value="${s.dark}"></label>` : '')
     + tiles('texture') + tiles('pieces', 'Pieces');
-  if (cat === 'finisher') return tiles('finisher', 'Plays when you deliver checkmate', 'two');
-  if (cat === 'effects') return tiles('trail') + '<h2 class="group">Arrow colors</h2>' + arrowRow('arrowUser', 'Your drawings') + arrowRow('arrowGood', 'Good ideas') + arrowRow('arrowBad', 'Threats');
+  if (cat === 'finisher') return toggle('respawn', 'King respawns after the finisher', s.respawn) + tiles('finisher', 'Plays when you deliver checkmate');
+  if (cat === 'effects') return speeds('slide', 'Piece slide') + speeds('trailSpeed', 'Trail fade') + tiles('trail') + '<h2 class="group">Arrow colors</h2>' + arrowRow('arrowUser', 'Your drawings') + arrowRow('arrowGood', 'Good ideas') + arrowRow('arrowBad', 'Threats');
   if (cat === 'sound') {
     const c = setup(s, soundCat);
     return `<div class="chips">${Object.entries(CATEGORIES).map(([k, n]) => `<button data-sound="${k}" aria-pressed="${k === soundCat}">${n}${setup(s, k).mute ? ' (off)' : ''}</button>`).join('')}</div>`
       + toggle('catOn', `${CATEGORIES[soundCat]} on`, !c.mute)
       + `<label class="row"><span>Volume</span><input type="range" id="catVol" min="0.1" max="1" step="0.1" value="${c.vol}"></label>`
-      + tiles('sound', `Pack for ${CATEGORIES[soundCat].toLowerCase()}`, 'two')
+      + tiles('sound', `Pack for ${CATEGORIES[soundCat].toLowerCase()}`)
       + (s.sound ? '' : '<p class="small">All sound is switched off in Settings.</p>');
   }
   if (cat === 'card') return tiles('title', 'Title', 'two') + tiles('frame') + `<h2 class="group">Trophies on your card</h2>`
@@ -169,15 +171,16 @@ function demo() {
   const at = i => box.querySelector(`[data-i="${i}"]`);
   if (cat === 'finisher') {
     const sq = at(2), host = box.querySelector('.grid');
+    sq.querySelector('img').classList.remove('struck');
     finisherSound(s, choice.finisher, true);
-    finisher(host, choice.finisher, { x: sq.offsetLeft, y: sq.offsetTop, size: sq.offsetWidth }, sq.querySelector('img'), { still: matchMedia('(prefers-reduced-motion: reduce)').matches });
+    finisher(host, choice.finisher, { x: sq.offsetLeft, y: sq.offsetTop, size: sq.offsetWidth }, sq.querySelector('img'), { still: matchMedia('(prefers-reduced-motion: reduce)').matches, respawn: s.respawn });
   }
   if (cat === 'effects') {
     const from = at(8), to = at(1), img = from.querySelector('img'), size = from.offsetWidth;
     if (!img || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
     const mid = el => [el.offsetLeft + size / 2, el.offsetTop + size / 2];
-    img.animate([{ translate: '0 0' }, { translate: `0 ${to.offsetTop - from.offsetTop}px` }, { translate: `${to.offsetLeft - from.offsetLeft}px ${to.offsetTop - from.offsetTop}px` }], { duration: 650, easing: 'ease-in-out' });
-    trail(box.querySelector('.grid'), choice.trail, [mid(from), [mid(from)[0], mid(to)[1]], mid(to)], size);
+    img.animate([{ translate: '0 0' }, { translate: `0 ${to.offsetTop - from.offsetTop}px` }, { translate: `${to.offsetLeft - from.offsetLeft}px ${to.offsetTop - from.offsetTop}px` }], { duration: { slow: 1300, normal: 650, fast: 330 }[s.slide], easing: 'ease-in-out' });
+    trail(box.querySelector('.grid'), choice.trail, [mid(from), [mid(from)[0], mid(to)[1]], mid(to)], size, { speed: s.trailSpeed, img: img.src });
   }
 }
 
@@ -215,6 +218,7 @@ export function bind() {
       app.equip(d.arrow, d.key);
       return paint();
     }
+    if (d.speed) { app.equip(d.speed, d.key); paint(); return requestAnimationFrame(demo); }
     if (d.sound) { soundCat = d.sound; pick = null; return paint(); }
     if (d.cup) {
       const list = s.showcase.filter(id => s.awards[id]);
@@ -226,7 +230,7 @@ export function bind() {
   screen.addEventListener('change', e => {
     const { id, checked, value } = e.target, s = app.store;
     const sounds = patch => app.equip('sounds', { ...s.sounds, [soundCat]: { ...setup(s, soundCat), ...patch } });
-    if (id === 'chatter') app.equip('chatter', checked);
+    if (id === 'chatter' || id === 'respawn') app.equip(id, checked);
     if (id === 'catOn') sounds({ mute: !checked });
     if (id === 'catVol') sounds({ vol: +value });
     if (id === 'light' || id === 'dark') app.equip(id, value);

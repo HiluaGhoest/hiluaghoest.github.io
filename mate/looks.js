@@ -1,7 +1,8 @@
 // The boards, textures and piece sets a player can choose.
 import PIECES from './pieces.js';
 import { mascot, scenery, AURAS, PLACES, SKINS, icon } from './art.js';
-import { TRAILS } from './effects.js';
+import { TRAILS, FINISHERS } from './effects.js';
+export { FINISHERS };
 import { PACKS } from './sound.js';
 
 export const PIECE_SETS = { cburnett: 'Classic', staunty: 'Staunty', merida: 'Merida', chessnut: 'Chessnut', maestro: 'Maestro',
@@ -28,7 +29,6 @@ export const TEXTURES = {
   ripples: ['Ripples', 'repeating-radial-gradient(circle at 30% 30%,rgba(255,255,255,.18) 0 3px,transparent 3px 11px)'],
 };
 
-export const FINISHERS = { none: 'No finisher', shatter: 'Shatter', inferno: 'Inferno', lightning: 'Lightning' };
 export const ARROWS = { orange: ['Orange', '#f08a14'], green: ['Green', '#1f9d57'], red: ['Red', '#d84232'], blue: ['Blue', '#1d7fe0'],
   violet: ['Violet', '#6a4cf0'], pink: ['Pink', '#e0368f'], yellow: ['Yellow', '#e8b400'], teal: ['Teal', '#0f9d9a'] };
 export const TITLES = { newcomer: 'Newcomer', challenger: 'Challenger', strategist: 'Strategist', relentless: 'Relentless',
@@ -45,6 +45,8 @@ export const CATALOG = {
   frame: { kind: 'Card frame', items: FRAMES, base: 'plain' }, backdrop: { kind: 'Home backdrop', items: BACKDROPS, base: 'auto' },
 };
 export const KINDS = Object.fromEntries(Object.entries(CATALOG).map(([k, c]) => [k, c.kind]));
+const FINISHER_ICON = { none: 'close', shatter: 'shards', inferno: 'flame', lightning: 'bolt', frozen: 'snow', blade: 'slash', meteor: 'meteor',
+  petrify: 'stone', pixel: 'pixels', deleted: 'glitch', graveyard: 'grave', dethroned: 'crown', stampede: 'path', blackhole: 'hole' };
 const urls = {};
 // A drawing is turned into an image address the first time it is needed.
 export function pieceImg(set, color, type) {
@@ -56,7 +58,7 @@ export function pieceImg(set, color, type) {
 export function swatch(type, key, store) {
   if (type === 'mascot') return `<span class="sw sw-mascot">${mascot('idle', '', key, 'none')}</span>`;
   if (type === 'aura') return `<span class="sw sw-mascot">${mascot('idle', '', store.mascot, key)}</span>`;
-  if (type === 'finisher') return `<span class="sw sw-fx f-${key}">${icon({ none: 'close', shatter: 'shards', inferno: 'flame', lightning: 'bolt' }[key])}</span>`;
+  if (type === 'finisher') return `<span class="sw sw-fx f-${key}">${icon(FINISHER_ICON[key])}</span>`;
   if (type === 'trail') return `<span class="sw sw-trail t-${key}"><i></i><i></i><i></i></span>`;
   if (type === 'sound') return `<span class="sw sw-fx s-${key}">${icon('speaker')}</span>`;
   if (type === 'title') return `<span class="sw sw-title">${icon('crown')}</span>`;

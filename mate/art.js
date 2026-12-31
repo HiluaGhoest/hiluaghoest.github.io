@@ -115,6 +115,14 @@ const I = {
   style: '<path d="M12 2a10 10 0 100 20c2 0 2.500-1.500 1.800-2.800-.8-1.600.2-3.200 2-3.200H18a4 4 0 004-4c0-5.500-4.500-10-10-10z" fill="currentColor"/><g fill="var(--card)"><circle cx="7" cy="11" r="1.800"/><circle cx="10" cy="6.800" r="1.800"/><circle cx="15" cy="6.800" r="1.800"/><circle cx="17.500" cy="11" r="1.800"/></g>',
   shards: '<path d="M4 4l7 2-3 6zM14 3l6 5-7 3zM3 15l7-1-2 7zM13 14l8 1-5 6z" fill="currentColor"/>',
   bolt: '<path d="M14 1L4 14h6l-2 9 12-14h-7z" fill="currentColor"/>',
+  snow: '<path d="M12 2v20M3.5 7l17 10M3.5 17l17-10M9 3.5l3 2.5 3-2.5M9 20.5l3-2.5 3 2.5" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"/>',
+  slash: '<path d="M4 20L20 4M5 8l7 7M13 17l6-6" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"/>',
+  meteor: '<circle cx="9" cy="15" r="6" fill="currentColor"/><path d="M13 9l7-7M16 12l6-5M11 6l4-4" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"/>',
+  stone: '<path d="M5 21l-2-7 4-8 8-3 6 8-2 10z" fill="currentColor"/>',
+  pixels: '<path d="M3 3h6v6H3zM12 6h5v5h-5zM6 12h6v6H6zM15 15h6v6h-6zM18 2h4v4h-4z" fill="currentColor"/>',
+  glitch: '<path d="M4 5h12M8 9h13M3 13h9M15 13h5M6 17h12M10 21h6" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"/>',
+  grave: '<path d="M6 21V10a6 6 0 0112 0v11z" fill="currentColor"/><path d="M2 21h20" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"/>',
+  hole: '<circle cx="12" cy="12" r="4.5" fill="currentColor"/><path d="M12 3a9 9 0 019 9M12 21a9 9 0 01-9-9" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"/><ellipse cx="12" cy="12" rx="11" ry="4" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" transform="rotate(-20 12 12)"/>',
   play: '<path d="M7 4l13 8-13 8z" fill="currentColor"/>',
   gear: '<path d="M10 2h4l.6 3 2.6 1.5 2.9-1 2 3.4-2.3 2v3l2.3 2-2 3.5-2.9-1L14.6 20l-.6 3h-4l-.6-3-2.6-1.5-2.9 1-2-3.5 2.3-2v-3l-2.3-2 2-3.4 2.9 1L9.4 5z" transform="translate(0 -.5)" fill="currentColor"/><circle cx="12" cy="12" r="3.6" fill="var(--card)"/>',
   back: '<path d="M15 4l-8 8 8 8" fill="none" stroke="currentColor" stroke-width="3.6" stroke-linecap="round" stroke-linejoin="round"/>',
@@ -176,11 +184,16 @@ const EMBLEM = {
   fast: bolt(22, 16),
   learned: '<path d="M32 22q-8-6-18-3v26q10-3 18 3 8-6 18-3V19q-10-3-18 3z" fill="#fff"/><path d="M32 22v26" stroke="#4a31bd" stroke-width="2"/>' + star(36, 26, .45, '#ffc53d'),
   level5: '<path d="M13 49h12V39h12V29h14v20z" fill="#fff"/><path d="M15 31l14-14M20 15h11v11" fill="none" stroke="#ffc53d" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>',
+  mate25: '<path d="M22 49h20l-4-16 6-5-7-1-5-12-5 12-7 1 6 5z" fill="#fff"/><path d="M16 16l32 32" stroke="#ffc53d" stroke-width="4" stroke-linecap="round"/>',
+  mate100: '<path d="M16 24l9 8 7-15 7 15 9-8-4 21H20z" fill="#fff"/><path d="M12 14l40 36" stroke="#ffc53d" stroke-width="4" stroke-linecap="round"/>' + txt('100', 55, 11),
+  days14: flame + txt('14', 57, 11),
+  row25: '<circle cx="32" cy="32" r="17" fill="none" stroke="#fff" stroke-width="4"/>' + txt('25', 38, 16),
+  quests30: '<path d="M18 14h28v36H18z" fill="#fff"/><path d="M23 24l3 3 5-6M23 36l3 3 5-6" fill="none" stroke="#ffc53d" stroke-width="3.500" stroke-linecap="round"/><path d="M35 25h7M35 37h7" stroke="#4a31bd" stroke-width="3" stroke-linecap="round"/>',
   collector: '<path d="M14 30h36v19H14z" fill="#fff"/><path d="M14 30c0-18 36-18 36 0z" fill="#ffc53d"/><rect x="28" y="27" width="8" height="10" rx="2" fill="#4a31bd"/>',
 };
 export const RARITY = {
   first: 1, ten: 1, days3: 1, row5: 1, hundred: 2, days7: 2, fast: 2, learned: 2, level5: 2, brilliant: 2,
-  fivehundred: 3, days30: 3, row15: 3, great: 3, collector: 3,
+  fivehundred: 3, days30: 3, row15: 3, great: 3, collector: 3, mate25: 2, days14: 2, quests30: 2, mate100: 3, row25: 3,
 };
 export const RARITY_NAME = ['', 'Common', 'Rare', 'Legendary'];
 const SHAPE = [null,
