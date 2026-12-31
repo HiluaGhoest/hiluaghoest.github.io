@@ -1,16 +1,16 @@
 // How much everything is worth. No imports and no DOM, so node can test it.
-// A finished daily goal is worth about the same on every plan, a little more on the heavier ones,
-// so the skill path takes about three months whoever you are.
+// Single puzzles have to feel worth solving, and the first coach (1600 XP) is within two days
+// on any plan. Heavier plans earn more, and the path takes one to two months.
 export const PLANS = {
-  20: { name: 'Casual', minutes: 10, pool: 110 },
-  50: { name: 'Regular', minutes: 25, pool: 150 },
-  100: { name: 'Serious', minutes: 50, pool: 190 },
-  150: { name: 'Intense', minutes: 75, pool: 230 },
+  20: { name: 'Casual', minutes: 10, pool: 600 },
+  50: { name: 'Regular', minutes: 25, pool: 800 },
+  100: { name: 'Serious', minutes: 50, pool: 1000 },
+  150: { name: 'Intense', minutes: 75, pool: 1200 },
 };
 export const GOAL_XP = 150, QUEST_XP = 20, WEEK_XP = 280, EVENT_XP = 160;
 // Past the goal every puzzle still pays, less the further you go. These are the same on every
 // plan, so picking a smaller plan than you play never pays better than picking the right one.
-const EXTRA = [[1.5, 0.8], [3, 0.4], [Infinity, 0.1]];
+const EXTRA = [[1.5, 4], [3, 2], [Infinity, 1]];
 export const planFor = n => (n <= 30 ? 20 : n <= 75 ? 50 : n <= 125 ? 100 : 150);
 
 // Call after the solve has been counted in s.today. Adds the XP and says what it was made of.

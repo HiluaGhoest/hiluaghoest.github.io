@@ -9,7 +9,7 @@ const day = (goal, n, bonus = 1) => {
   return s.xp;
 };
 const plans = Object.keys(E.PLANS).map(Number);
-assert.deepEqual(plans.map(g => day(g, g)), [260, 300, 340, 380], 'a finished goal, a little more on heavier plans');
+assert.deepEqual(plans.map(g => day(g, g)), [750, 950, 1150, 1350], 'a finished goal, a little more on heavier plans');
 // picking a smaller plan than you play never beats picking the one that fits
 for (const small of plans) for (const big of plans) if (small < big)
   for (const bonus of [1, 1.5]) assert(day(small, big, bonus) <= day(big, big, bonus), `${small} plan playing ${big}`);
@@ -17,17 +17,18 @@ for (const small of plans) for (const big of plans) if (small < big)
 const extra = (from, to) => day(100, to) - day(100, from);
 assert(extra(100, 150) > extra(150, 200) && extra(150, 200) > 0);
 assert(extra(300, 400) > 0);
-assert(extra(100, 150) === 40, 'half a goal more');
+assert(extra(100, 150) === 200, 'half a goal more');
 
 // the bonus is paid once a day
 const s = { goal: 20, xp: 0, today: 20 };
 assert(E.solveXP(s, { clean: true }, 'd').reached);
 s.today = 21; assert(!E.solveXP(s, { clean: true }, 'd').reached);
 
-// about three months to the end of the path, counting quests and the week
+// the first coach by the second day, and the end of the path in one to two months
 for (const g of plans) {
   const perDay = day(g, g) + 3 * E.QUEST_XP + (E.WEEK_XP + E.EVENT_XP) / 7, days = 38000 / perDay;
-  assert(days > 70 && days < 105, `${g}: ${days}`);
+  assert((day(g, g) + 3 * E.QUEST_XP) * 2 >= 1600, `${g}: first coach`);
+  assert(days > 25 && days < 50, `${g}: ${days}`);
 }
 
 // changing plan: at once before the first puzzle, otherwise tomorrow
