@@ -1,4 +1,5 @@
 // Color pickers for the Custom board and the board glow. They only hold a draft; style.js decides when to save it.
+import { tr } from './i18n.js';
 const SWATCHES = {
   light: ['#ffffff', '#eeeef2', '#e9e8f8', '#dee3e6', '#d6eef5', '#e3f5ea', '#ebecd0', '#fff0b8', '#f6e7c1', '#f0d9b5', '#ffe3b8', '#fde3d8', '#fdeef3', '#efdbe2'],
   dark: ['#8f88c9', '#6a4cf0', '#35346b', '#788fa8', '#2f7f9e', '#1f7a5c', '#739552', '#b58863', '#7a4a2b', '#d96a4c', '#8c3b3b', '#d880a0', '#8a3a5e', '#55525f'],
@@ -6,9 +7,9 @@ const SWATCHES = {
 SWATCHES.glow = ['#ffffff', '#ff3b1f', '#ff8a1f', '#ffc21f', '#b6ff3a', '#35e08a', '#59d9ff', '#2f7bff', '#6a4cf0', '#b04cff', '#ff4fd8', '#ff6f8d', '#c98700', '#141033'];
 const PRESETS = { Aurora: ['#35e08a', '#59d9ff', '#b04cff'], Inferno: ['#ff3b1f', '#ff8a1f', '#ffc21f'], Ocean: ['#2f7bff', '#59d9ff', '#ffffff'],
   Royal: ['#6a4cf0', '#ffc21f', '#b04cff'], Candy: ['#ff4fd8', '#ffc21f', '#59d9ff'] };
-const MOVES = { flow: 'Flow', pulse: 'Pulse', still: 'Still' };
-const NAMES = { light: 'Light squares', dark: 'Dark squares', g0: 'Color 1', g1: 'Color 2', g2: 'Color 3' };
-const SLIDERS = [['h', 'Color', 360], ['s', 'Strength', 100], ['l', 'Brightness', 100]];
+const MOVES = { flow: tr('Flow'), pulse: tr('Pulse'), still: tr('Still') };
+const NAMES = { light: tr('Light squares'), dark: tr('Dark squares'), g0: tr('Color 1'), g1: tr('Color 2'), g2: tr('Color 3') };
+const SLIDERS = [['h', tr('Color'), 360], ['s', tr('Strength'), 100], ['l', tr('Brightness'), 100]];
 let side = 'dark', stop = 'g0';
 const current = which => (which === 'glow' ? stop : side);
 const hsl = {}, hex = {};
@@ -35,8 +36,8 @@ function contrast(a, b) {
   const [x, y] = [lum(a), lum(b)].sort((p, q) => q - p);
   return (x + .05) / (y + .05);
 }
-const warning = () => (contrast(hex.light, hex.dark) < 1.5 ? 'These two are very close, so the squares will be hard to tell apart.'
-  : contrast(hex.dark, '#000000') < 2 ? 'Black pieces may be hard to see on such a dark square.' : '');
+const warning = () => (contrast(hex.light, hex.dark) < 1.5 ? tr('These two are very close, so the squares will be hard to tell apart.')
+  : contrast(hex.dark, '#000000') < 2 ? tr('Black pieces may be hard to see on such a dark square.') : '');
 const track = (key, which) => {
   const { h, s, l } = hsl[which];
   const stops = key === 'h' ? [0, 60, 120, 180, 240, 300, 360].map(x => `hsl(${x} 70% 55%)`)
@@ -46,7 +47,7 @@ const track = (key, which) => {
 
 function editor(ed, sides) {
   const now = current(ed);
-  return `<div class="sides" role="group" aria-label="Which color">${sides.map(k =>
+  return `<div class="sides" role="group" aria-label="${tr('Which color')}">${sides.map(k =>
     `<button data-side="${k}" data-ed="${ed}" aria-pressed="${k === now}"><i style="background:${hex[k]}"></i>${NAMES[k]}</button>`).join('')}</div>
     <div class="dabs">${SWATCHES[ed === 'glow' ? 'glow' : now].map(c => `<button data-dab="${c}" data-ed="${ed}" style="--c:${c}" aria-pressed="${c === hex[now]}" aria-label="${c}"></button>`).join('')}</div>
     ${SLIDERS.map(([k, n, max]) => `<label class="slide"><span>${n}</span><input type="range" data-hsl="${k}" data-ed="${ed}" min="0" max="${max}" value="${hsl[now][k]}" style="--track:${track(k, now)}"></label>`).join('')}`;
@@ -55,7 +56,7 @@ export const html = () => `<div class="picker" data-picker="board">${editor('boa
 export const glowHtml = move => `<div class="picker" data-picker="glow">
   <div class="presets">${Object.entries(PRESETS).map(([n, c]) => `<button data-preset="${n}" style="--c:linear-gradient(90deg,${c})">${n}</button>`).join('')}</div>
   ${editor('glow', ['g0', 'g1', 'g2'])}
-  <div class="seg moves" role="group" aria-label="Glow movement">${Object.entries(MOVES).map(([k, n]) => `<button data-move="${k}" aria-pressed="${k === move}">${n}</button>`).join('')}</div></div>`;
+  <div class="seg moves" role="group" aria-label="${tr('Glow movement')}">${Object.entries(MOVES).map(([k, n]) => `<button data-move="${k}" aria-pressed="${k === move}">${n}</button>`).join('')}</div></div>`;
 export function click(d) {
   if (d.side) { if (d.ed === 'glow') stop = d.side; else side = d.side; }
   else if (d.dab) set(current(d.ed), d.dab);

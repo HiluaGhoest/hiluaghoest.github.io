@@ -1,5 +1,7 @@
 // Rules for the special runs (placement, lessons, daily puzzle, gauntlet, rival matches), topic mastery,
 // the nemesis and what the coach remembers. No DOM, so node can test it.
+import { tr, lang, locale } from './i18n.js';
+import { MEMORY } from './coaches-pt.js';
 import * as P from './progress.js';
 
 /* ---------- picking puzzles ---------- */
@@ -29,8 +31,8 @@ function base(kind, extra) {
 }
 
 export const LEVELS = [
-  ['new', 'I am new to chess', 500], ['rules', 'I know the rules', 800],
-  ['club', 'I play fairly often', 1250], ['strong', 'I am a strong player', 1700],
+  ['new', tr('I am new to chess'), 500], ['rules', tr('I know the rules'), 800],
+  ['club', tr('I play fairly often'), 1250], ['strong', tr('I am a strong player'), 1700],
 ];
 const STEPS = [250, 200, 150, 100, 75];
 export function placement(store, pack, rnd) {
@@ -43,25 +45,25 @@ export function placement(store, pack, rnd) {
       this.count++; if (ok) this.clean++;
     },
     over() { return this.count >= STEPS.length; },
-    hud() { return `Placement ${Math.min(this.count + 1, STEPS.length)} of ${STEPS.length}`; },
+    hud() { return tr('Placement {n} of {total}', { n: Math.min(this.count + 1, STEPS.length), total: STEPS.length }); },
   });
 }
 
 // What each topic means, in the words shown before its three guided puzzles.
 export const LESSONS = {
-  mateIn1: ['Checkmate in one', 'Checkmate means the king is attacked and nothing can save it. It cannot step away, nothing can block, and nothing can take the attacker. Look at every check you have.'],
-  mateIn2: ['Checkmate in two', 'First a move that leaves them little choice, then the mate. Checks come first, because they limit the reply the most.'],
-  mateIn3: ['Checkmate in three', 'Keep the king in a net. Before each check, picture which squares it can still reach.'],
-  fork: ['The fork', 'One piece attacks two things at once. They can only save one. Knights are famous for it, but any piece can fork.'],
-  pin: ['The pin', 'A piece cannot move, or does not want to, because something more valuable stands behind it. A pinned piece is a poor defender.'],
-  skewer: ['The skewer', 'The pin turned around. You attack the valuable piece in front, it moves, and you take what was behind it.'],
-  discoveredAttack: ['The discovered attack', 'Move one piece out of the way and a second one, behind it, suddenly attacks. Two threats appear with one move.'],
-  hangingPiece: ['The loose piece', 'A piece nothing defends can simply be taken. Before anything else, check what is left unprotected.'],
-  deflection: ['Deflection', 'A defender has a job. Force it to leave, and what it was guarding falls.'],
-  attraction: ['Attraction', 'Lure a piece, often the king, onto a square where it can be forked, pinned or mated. A sacrifice is often the bait.'],
-  sacrifice: ['The sacrifice', 'Give up material on purpose to get something bigger: mate, more material, or an unstoppable pawn. Calculate before you give.'],
-  quietMove: ['The quiet move', 'Not a check, not a capture, but it sets a threat they cannot meet. Ask what your piece would do next if they did nothing.'],
-  endgame: ['The endgame', 'With few pieces left the king becomes a fighter, and every pawn may become a queen. Count the moves in any pawn race.'],
+  mateIn1: [tr('Checkmate in one'), tr('Checkmate means the king is attacked and nothing can save it. It cannot step away, nothing can block, and nothing can take the attacker. Look at every check you have.')],
+  mateIn2: [tr('Checkmate in two'), tr('First a move that leaves them little choice, then the mate. Checks come first, because they limit the reply the most.')],
+  mateIn3: [tr('Checkmate in three'), tr('Keep the king in a net. Before each check, picture which squares it can still reach.')],
+  fork: [tr('The fork'), tr('One piece attacks two things at once. They can only save one. Knights are famous for it, but any piece can fork.')],
+  pin: [tr('The pin'), tr('A piece cannot move, or does not want to, because something more valuable stands behind it. A pinned piece is a poor defender.')],
+  skewer: [tr('The skewer'), tr('The pin turned around. You attack the valuable piece in front, it moves, and you take what was behind it.')],
+  discoveredAttack: [tr('The discovered attack'), tr('Move one piece out of the way and a second one, behind it, suddenly attacks. Two threats appear with one move.')],
+  hangingPiece: [tr('The loose piece'), tr('A piece nothing defends can simply be taken. Before anything else, check what is left unprotected.')],
+  deflection: [tr('Deflection'), tr('A defender has a job. Force it to leave, and what it was guarding falls.')],
+  attraction: [tr('Attraction'), tr('Lure a piece, often the king, onto a square where it can be forked, pinned or mated. A sacrifice is often the bait.')],
+  sacrifice: [tr('The sacrifice'), tr('Give up material on purpose to get something bigger: mate, more material, or an unstoppable pawn. Calculate before you give.')],
+  quietMove: [tr('The quiet move'), tr('Not a check, not a capture, but it sets a threat they cannot meet. Ask what your piece would do next if they did nothing.')],
+  endgame: [tr('The endgame'), tr('With few pieces left the king becomes a fighter, and every pawn may become a queen. Count the moves in any pawn race.')],
 };
 export function lesson(store, pack, topic) {
   const easy = [...pack[topic]].sort((a, b) => a[3] - b[3]).slice(20, 200);
@@ -71,7 +73,7 @@ export function lesson(store, pack, topic) {
     next() { return this.take(easy[(i++ * 37) % easy.length]); },
     result(ok) { this.count++; if (ok) this.clean++; },
     over() { return this.count >= 3; },
-    hud() { return `Lesson ${Math.min(this.count + 1, 3)} of 3`; },
+    hud() { return tr('Lesson {n} of {total}', { n: Math.min(this.count + 1, 3), total: 3 }); },
   });
 }
 
@@ -87,12 +89,12 @@ export function daily(store, pack, day) {
     next() { return this.take(dailyPick(pack, day)); },
     result(ok) { this.count++; if (ok) this.clean++; },
     over() { return this.count >= 1; },
-    hud() { return 'Daily puzzle'; },
+    hud() { return tr('Daily puzzle'); },
   });
 }
 export function shareText(day, entry) {
   const [m, s] = [Math.floor(entry.seconds / 60), String(entry.seconds % 60).padStart(2, '0')];
-  return `Knightwise daily ${day}\n${entry.clean ? '♞ Solved first try' : '♞ Solved'} in ${m}:${s}`;
+  return tr('Knightwise daily {day}', { day }) + '\n' + tr(entry.clean ? '♞ Solved first try in {time}' : '♞ Solved in {time}', { time: `${m}:${s}` });
 }
 
 export function gauntlet(store, pack, rnd) {
@@ -101,20 +103,20 @@ export function gauntlet(store, pack, rnd) {
     next() { return this.take(near(everything(pack), 500 + this.score * 70, this.used, rnd)); },
     result(ok) { this.count++; if (ok) this.score++; else this.lives--; },
     over() { return this.lives <= 0; },
-    hud() { return `${'♥'.repeat(this.lives)}${'♡'.repeat(3 - this.lives)}  ${this.score} solved`; },
+    hud() { return `${'♥'.repeat(this.lives)}${'♡'.repeat(3 - this.lives)}  ${tr('{n} solved', { n: this.score })}`; },
   });
 }
 
 // The first four coaches are won from their owner instead of simply appearing. `xp` opens the match.
 export const RIVALS = [
-  { key: 'warlord', name: 'the Warlord', place: 'The stables', xp: 1600, hp: 5, offset: -150, themes: ['hangingPiece', 'fork'],
-    intro: 'You leave pieces lying around? I collect them.', win: 'Well fought. I ride with you now.', lose: 'Come back when your pieces are guarded.' },
-  { key: 'engine', name: 'the Engine', place: 'The courtyard', xp: 9140, hp: 6, offset: -50, themes: ['pin', 'skewer', 'discoveredAttack'],
-    intro: 'I have calculated your lines. All of them.', win: 'Result unexpected. Updating loyalties.', lose: 'Outcome as predicted.' },
-  { key: 'revenant', name: 'the Revenant', place: 'The castle', xp: 20020, hp: 7, offset: 0, themes: ['mateIn1', 'mateIn2'],
-    intro: 'Every king falls. Show me you know how.', win: 'Then I will haunt them for you.', lose: 'The dead are patient.' },
-  { key: 'onyx', name: 'Onyx', place: 'The throne room', xp: 30060, hp: 8, offset: 100, themes: ['deflection', 'quietMove', 'sacrifice'],
-    intro: 'The quiet moves decide who rules.', win: 'You see in the dark. I am yours.', lose: 'Not yet.' },
+  { key: 'warlord', name: tr('the Warlord'), place: tr('The stables'), xp: 1600, hp: 5, offset: -150, themes: ['hangingPiece', 'fork'],
+    intro: tr('You leave pieces lying around? I collect them.'), win: tr('Well fought. I ride with you now.'), lose: tr('Come back when your pieces are guarded.') },
+  { key: 'engine', name: tr('the Engine'), place: tr('The courtyard'), xp: 9140, hp: 6, offset: -50, themes: ['pin', 'skewer', 'discoveredAttack'],
+    intro: tr('I have calculated your lines. All of them.'), win: tr('Result unexpected. Updating loyalties.'), lose: tr('Outcome as predicted.') },
+  { key: 'revenant', name: tr('the Revenant'), place: tr('The castle'), xp: 20020, hp: 7, offset: 0, themes: ['mateIn1', 'mateIn2'],
+    intro: tr('Every king falls. Show me you know how.'), win: tr('Then I will haunt them for you.'), lose: tr('The dead are patient.') },
+  { key: 'onyx', name: tr('Onyx'), place: tr('The throne room'), xp: 30060, hp: 8, offset: 100, themes: ['deflection', 'quietMove', 'sacrifice'],
+    intro: tr('The quiet moves decide who rules.'), win: tr('You see in the dark. I am yours.'), lose: tr('Not yet.') },
 ];
 export const rivalOf = key => RIVALS.find(r => r.key === key);
 export function rival(store, pack, key, rnd) {
@@ -126,7 +128,7 @@ export function rival(store, pack, key, rnd) {
     result(ok) { this.count++; if (ok) this.hp--; else this.lives--; },
     over() { return this.lives <= 0 || this.hp <= 0; },
     won() { return this.hp <= 0; },
-    hud() { return `${'♥'.repeat(Math.max(0, this.lives))}${'♡'.repeat(3 - this.lives)}  vs ${foe.name.replace('the ', '')} ${this.hp}`; },
+    hud() { return `${'♥'.repeat(Math.max(0, this.lives))}${'♡'.repeat(3 - this.lives)}  vs ${tr(foe.name).replace(/^(the|o|a) /i, '')} ${this.hp}`; },
   });
 }
 // Coaches already earned with XP stay earned.
@@ -139,7 +141,7 @@ export function seedRivals(s) {
 }
 
 /* ---------- mastery ---------- */
-export const CROWNS = ['', 'Bronze', 'Silver', 'Gold'];
+export const CROWNS = ['', tr('Bronze'), tr('Silver'), tr('Gold')];
 // Saves from before the recent list existed start it from their totals.
 function history(right, wrong) {
   const total = right + wrong, n = Math.min(20, Math.max(0, total)), good = total > 0 ? Math.round(right / total * n) : 0;
@@ -223,8 +225,8 @@ const VOICE = {
   cosmic: { away: n => `${n} sunrises since your last visit.`, weak: (t, n) => `${t} pulled you in ${n} times this week. Break orbit.`,
     again: d => `A comet from ${d} returns.`, streak: n => `${n} days in orbit. Lovely.`, crown: t => `${t} shines brighter for you.` },
 };
-const voice = s => VOICE[s.mascot] || VOICE.classic;
-const weekday = day => new Date(day + 'T12:00:00').toLocaleDateString('en', { weekday: 'long' });
+const voice = s => { const set = lang === 'pt' ? MEMORY : VOICE; return set[s.mascot] || set.classic; };
+const weekday = day => new Date(day + 'T12:00:00').toLocaleDateString(locale, { weekday: 'long' });
 export function greetingMemory(s, today = P.dayOf()) {
   const gap = s.lastDay ? Math.round((new Date(today) - new Date(s.lastDay)) / 864e5) : 0;
   if (gap >= 3) return voice(s).away(gap);
@@ -247,7 +249,7 @@ export function setRun(pack, set) {
     next() { return byId.get(ids[set.at] ?? ids[0]); },
     result(ok) { this.count++; if (ok) this.clean++; },
     over() { return !!this.lap; },
-    hud() { return `Set ${Math.min(set.at + 1, ids.length)} of ${ids.length}`; },
+    hud() { return tr('Set {n} of {total}', { n: Math.min(set.at + 1, ids.length), total: ids.length }); },
   });
 }
 
@@ -259,6 +261,6 @@ export function spot(store, pack, rnd = Math.random) {
     next() { const p = near(everything(pack), store.rating, this.used, rnd); this.used.add(p[0]); return p; },
     result(ok) { this.count++; if (ok) this.clean++; },
     over() { return this.count >= SPOT_ROUNDS; },
-    hud() { return `Threat ${Math.min(this.count + 1, SPOT_ROUNDS)} of ${SPOT_ROUNDS}`; },
+    hud() { return tr('Threat {n} of {total}', { n: Math.min(this.count + 1, SPOT_ROUNDS), total: SPOT_ROUNDS }); },
   });
 }

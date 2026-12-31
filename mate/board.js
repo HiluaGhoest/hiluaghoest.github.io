@@ -1,5 +1,6 @@
 // The puzzle board: squares and pieces, the slide from square to square, and arrows.
 // It only draws what it is given; the rules of the puzzle stay in app.js.
+import { tr } from './i18n.js';
 import * as X from './explain.js';
 import { pieceImg } from './looks.js';
 import { trail } from './effects.js';
@@ -42,7 +43,7 @@ export function draw({ game, flip, selected, lastMove, marks, hint, badge, gone 
     const target = legal.find(m => m.to === sq);
     if (target) cls.push(target.captured ? 'cap' : 'dot');
     // writing only what changed matters: rewriting a textured square makes the phone redraw it
-    const el = squares[i], name = cls.join(' '), label = sq + (p ? ` ${p.color === 'w' ? 'white' : 'black'} ${X.NAME[p.type]}` : '');
+    const el = squares[i], name = cls.join(' '), label = sq + (p ? ` ${tr(`${p.color === 'w' ? 'white' : 'black'} ${({ p: 'pawn', n: 'knight', b: 'bishop', r: 'rook', q: 'queen', k: 'king' })[p.type]}`)}` : '');
     if (el.className !== name) el.className = name;
     if (el.dataset.sq !== sq) el.dataset.sq = sq;
     if (el.getAttribute('aria-label') !== label) el.setAttribute('aria-label', label);

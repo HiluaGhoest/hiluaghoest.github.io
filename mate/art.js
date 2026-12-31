@@ -1,4 +1,5 @@
 // Every illustration in the app, drawn here as SVG. No DOM, no image files.
+import { tr } from './i18n.js';
 const svg = (box, body, cls = '') => `<svg class="${cls}" viewBox="0 0 ${box} ${box}" aria-hidden="true">${body}</svg>`;
 
 /* ---------- the knight, our coach ---------- */
@@ -74,9 +75,9 @@ Object.assign(SKIN, {
     + P(SKULL, '#5a1830') + P('M46 8L56 18 58 34 30 66 26 70 13 61 16 50 40 28Z', '#b02a45') + SWEEP + BASE('url(#f~)'),
     GLINT(108, 22, .8, '#ffc53d') + GLINT(16, 28, .6, '#ff8a1f') + GLINT(110, 92, .6, '#ff8a1f'), EYE('#ffe36b'), '#ffe36b'),
 });
-export const SKINS = { classic: 'Classic', cute: 'Cute', warlord: 'Warlord', revenant: 'Revenant', engine: 'Engine', onyx: 'Onyx', gilded: 'Gilded', crystal: 'Crystal', cosmic: 'Cosmic', phoenix: 'Phoenix' };
-export const AURAS = { none: 'No aura', crown: 'Crown', embers: 'Embers', storm: 'Storm', petals: 'Falling petals', frost: 'Frost', fireflies: 'Fireflies',
-  shadow: 'Shadow smoke', halo: 'Halo', cosmic: 'Cosmic orbit', sigil: 'Board sigil', orbit: 'Piece orbit' };
+export const SKINS = { classic: tr('Classic'), cute: tr('Cute'), warlord: tr('Warlord'), revenant: tr('Revenant'), engine: tr('Engine'), onyx: tr('Onyx'), gilded: tr('Gilded'), crystal: tr('Crystal'), cosmic: tr('Cosmic'), phoenix: tr('Phoenix') };
+export const AURAS = { none: tr('No aura'), crown: tr('Crown'), embers: tr('Embers'), storm: tr('Storm'), petals: tr('Falling petals'), frost: tr('Frost'), fireflies: tr('Fireflies'),
+  shadow: tr('Shadow smoke'), halo: tr('Halo'), cosmic: tr('Cosmic orbit'), sigil: tr('Board sigil'), orbit: tr('Piece orbit') };
 const STAR = (x, y, r, fill) => `<path transform="translate(${x} ${y}) scale(${r / 10})" d="M0-10L2.6-3 10-3 4 1.8 6.5 9 0 4.6-6.5 9-4 1.8-10-3-2.6-3Z" fill="${fill}"/>`;
 const FLAME = (x, y, k, fill) => `<path transform="translate(${x} ${y}) scale(${k})" d="M0-16C2-8 9-5 9 3A9 9 0 01-9 3C-9-2-6-4-4-6-4-2-2-1-1 0-3-7-2-11 0-16Z" fill="${fill}"/>`;
 const HEART = (x, y, k) => `<path transform="translate(${x} ${y}) scale(${k})" d="M0 8C-14-2-7-12 0-4 7-12 14-2 0 8Z" fill="#ff6f8d"/>`;
@@ -142,7 +143,7 @@ export function reaction(kind, skin, streak = 0) {
     return `<g transform="translate(${x} ${y})"><g class="rx-bit" style="--x:${dx}px;--y:${dy}px;animation-delay:${kind === 'mate' || kind === 'streak' ? (i % 6) * .12 : (i % 2) * .08}s">${bit(shape, i % 2 ? b : a)}</g></g>`;
   }).join('');
   const sign = kind === 'mate' ? '<path class="rx-sign" d="M40 14l10 10 10-18 10 18 10-10-4 22H44z" fill="#ffad1f" stroke="#c97c00" stroke-width="2" stroke-linejoin="round"/>'
-    : `<g class="rx-sign">${WORD({ great: '!!', streak: `×${streak}`, goal: 'GOAL!' }[kind], kind === 'goal' ? 60 : 98, 18, kind === 'goal' ? '#1f9d57' : a)}</g>`;
+    : `<g class="rx-sign">${WORD({ great: '!!', streak: `×${streak}`, goal: tr('GOAL!') }[kind], kind === 'goal' ? 60 : 98, 18, kind === 'goal' ? '#1f9d57' : a)}</g>`;
   return `<g class="rx">${bits}${sign}</g>`;
 }
 let chosen = 'classic', worn = 'none';
@@ -182,7 +183,7 @@ SCENE.throne = [34, 112, 190].map(x => `<rect x="${x}" y="16" width="22" height=
   + `<path d="M262 138V54q0-24 34-28 34 4 34 28v84Z" fill="#ffad1f" fill-opacity=".9"/><path d="M272 130V60q0-18 24-21 24 3 24 21v70Z" fill="#9c2f55"/>`
   + `<path d="M296 8l5 10 11-5-3 15h-26l-3-15 11 5z" fill="#ffc53d"/><rect x="250" y="102" width="16" height="40" rx="6" fill="#ffad1f"/><rect x="326" y="102" width="16" height="40" rx="6" fill="#ffad1f"/>`
   + `<rect x="232" y="138" width="128" height="12" ${w(.3)}/><path d="M278 138h36l12 12h-60z" fill="#9c2f55"/>`;
-export const PLACES = { classic: 'Chess floor', stables: 'The stables', courtyard: 'The courtyard', castle: 'The castle', throne: 'The throne room' };
+export const PLACES = { classic: tr('Chess floor'), stables: tr('The stables'), courtyard: tr('The courtyard'), castle: tr('The castle'), throne: tr('The throne room') };
 export const scenery = (key, view = '0 0 360 150') => `<svg class="scenery" viewBox="${view}" preserveAspectRatio="xMidYMax slice" aria-hidden="true">${SCENE[key] || ''}</svg>`;
 
 /* ---------- small icons ---------- */
@@ -295,7 +296,7 @@ export const RARITY = {
   first: 1, ten: 1, days3: 1, row5: 1, hundred: 2, days7: 2, fast: 2, learned: 2, level5: 2, brilliant: 2,
   fivehundred: 3, days30: 3, row15: 3, great: 3, collector: 3, mate25: 2, days14: 2, quests30: 2, mate100: 3, row25: 3,
 };
-export const RARITY_NAME = ['', 'Common', 'Rare', 'Legendary'];
+export const RARITY_NAME = ['', tr('Common'), tr('Rare'), tr('Legendary')];
 const SHAPE = [null,
   'M32 3a29 29 0 110 58 29 29 0 010-58z',
   'M32 2l27 9v22c0 15-12 24-27 29C17 57 5 48 5 33V11z',

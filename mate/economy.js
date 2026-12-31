@@ -2,11 +2,12 @@
 // Longer plans earn more (not one-for-one: 7.5 times the play pays about 3 times the XP). Single puzzles
 // have to feel worth solving, the first coach (1600 XP) is within two days on any plan, and
 // the path takes from about three months (Casual) to one (Intense).
+import { tr } from './i18n.js';
 export const PLANS = {
-  20: { name: 'Casual', minutes: 10, pool: 600 },
-  50: { name: 'Regular', minutes: 25, pool: 1000 },
-  100: { name: 'Serious', minutes: 50, pool: 1600 },
-  150: { name: 'Intense', minutes: 75, pool: 2250 },
+  20: { name: tr('Casual'), minutes: 10, pool: 600 },
+  50: { name: tr('Regular'), minutes: 25, pool: 1000 },
+  100: { name: tr('Serious'), minutes: 50, pool: 1600 },
+  150: { name: tr('Intense'), minutes: 75, pool: 2250 },
 };
 export const GOAL_XP = 150, QUEST_XP = 20, WEEK_XP = 280, EVENT_XP = 160;
 // Up to the goal a puzzle pays the plan's boosted rate, past it less the further you go. The

@@ -1,9 +1,12 @@
 // What each coach says. Quips are flavour only: the chess explanation is always written by explain.js.
 // To add a coach: draw it in art.js (SKIN and SKINS) and add an entry here with every event in EVENTS.
+import { lang } from './i18n.js';
+import { COACHES as PT } from './coaches-pt.js';
+
 export const EVENTS = ['home', 'homeDone', 'homeBack', 'start', 'returning', 'good', 'great', 'win', 'fast', 'scrappy', 'mate',
   'mistake', 'ok', 'hint', 'answer', 'trophy', 'unlock', 'goal'];
 
-export const COACHES = {
+const EN = {
   classic: {
     trait: 'Calm and fair. A steady old-school teacher.',
     lines: {
@@ -235,6 +238,8 @@ export const COACHES = {
     },
   },
 };
+
+export const COACHES = lang === 'pt' ? PT : EN;
 
 // Each coach and event deals its lines like a shuffled deck, so nothing repeats back to back.
 const decks = {};

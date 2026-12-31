@@ -1,10 +1,11 @@
 // Checkmate finishers and move trails. Drawing only: nothing here knows or changes the game.
+import { tr } from './i18n.js';
 const running = new Map();                 // host element -> stop function
 export function stop(host) { running.get(host)?.(); }
 
-export const FINISHERS = { none: 'No finisher', shatter: 'Shatter', inferno: 'Inferno', lightning: 'Lightning', frozen: 'Frozen',
-  blade: 'Blade', meteor: 'Meteor', petrify: 'Petrify', pixel: 'Pixel burst', deleted: 'Deleted', graveyard: 'Graveyard',
-  dethroned: 'Dethroned', stampede: 'Stampede', blackhole: 'Black hole' };
+export const FINISHERS = { none: tr('No finisher'), shatter: tr('Shatter'), inferno: tr('Inferno'), lightning: tr('Lightning'), frozen: tr('Frozen'),
+  blade: tr('Blade'), meteor: tr('Meteor'), petrify: tr('Petrify'), pixel: tr('Pixel burst'), deleted: tr('Deleted'), graveyard: tr('Graveyard'),
+  dethroned: tr('Dethroned'), stampede: tr('Stampede'), blackhole: tr('Black hole') };
 
 const rnd = (a, b) => a + Math.random() * (b - a);
 const clamp = v => Math.max(0, Math.min(1, v));
@@ -356,10 +357,10 @@ export function finisher(host, kind, box, king, { still = false, respawn = true 
 }
 
 /* ---------- move trails ---------- */
-export const TRAILS = { off: 'No trail', comet: 'Comet', ember: 'Embers', sparkle: 'Stardust', royal: 'Royal', frost: 'Frost', petals: 'Petals',
-  bubbles: 'Bubbles', hoofprints: 'Hoofprints', arc: 'Electric arc', ink: 'Ink brush', pixels: 'Pixels', shadow: 'Shadow', notes: 'Music notes',
-  constellation: 'Constellation' };
-export const SPEEDS = { slow: 'Slow', normal: 'Normal', fast: 'Fast' };
+export const TRAILS = { off: tr('No trail'), comet: tr('Comet'), ember: tr('Embers'), sparkle: tr('Stardust'), royal: tr('Royal'), frost: tr('Frost'), petals: tr('Petals'),
+  bubbles: tr('Bubbles'), hoofprints: tr('Hoofprints'), arc: tr('Electric arc'), ink: tr('Ink brush'), pixels: tr('Pixels'), shadow: tr('Shadow'), notes: tr('Music notes'),
+  constellation: tr('Constellation') };
+export const SPEEDS = { slow: tr('Slow'), normal: tr('Normal'), fast: tr('Fast') };
 const LIFE = { slow: 1.3, normal: .65, fast: .35 };
 // colors, how many marks, how big (share of a square), how far they stray
 const STYLE = {

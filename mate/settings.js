@@ -1,4 +1,5 @@
 // The settings dialog, including the reading voice and test mode.
+import { tr } from './i18n.js';
 import * as P from './progress.js';
 import * as R from './rewards.js';
 import * as speech from './speech.js';
@@ -37,27 +38,27 @@ function page(voice) {
 function setting(id, key, value, then) { $(id).onchange = e => app.changed(key, value(e), then); }
 const checked = e => e.target.checked, number = e => +e.target.value;
 function testVoice() {
-  $('speechNote').textContent = `Playing: ${$('voice').querySelector('[aria-checked=true]').textContent.trim()}`;
+  $('speechNote').textContent = tr('Playing: {name}', { name: $('voice').querySelector('[aria-checked=true]').textContent.trim() });
   $('speechNote').hidden = false;
-  app.read('Knight takes f3, check. This is how I sound.');
+  app.read(tr('Knight takes f3, check. This is how I sound.'));
 }
-const PICKERS = { theme: 'theme', voice: 'voiceName' };
+const PICKERS = { theme: 'theme', voice: 'voiceName', lang: 'lang' };
 let taps = 0;                            // on the version number: seven open the testing box
 
 function showTestMode(message) {
   const on = testing();
   $('testEntry').hidden = on;
   $('testLeave').hidden = !on;
-  $('testNote').textContent = message || (on ? 'Test mode is on: everything is unlocked. Your real progress is kept aside, and anything you do now is thrown away when you leave.' : '');
+  $('testNote').textContent = message || (on ? tr('Test mode is on: everything is unlocked. Your real progress is kept aside, and anything you do now is thrown away when you leave.') : '');
 }
 function swapSave(write) {
-  try { write(); } catch { return showTestMode('This browser would not store the copy, so nothing changed.'); }
+  try { write(); } catch { return showTestMode(tr('This browser would not store the copy, so nothing changed.')); }
   app.freeze();
   location.reload();
 }
 function applyCode() {
   const code = $('testCode').value.trim().toLowerCase();
-  if (code !== 'unlockall') return showTestMode(code ? 'That code does nothing.' : '');
+  if (code !== 'unlockall') return showTestMode(code ? tr('That code does nothing.') : '');
   app.save();
   swapSave(() => {
     localStorage.setItem(BACKUP, JSON.stringify(app.store));
@@ -70,7 +71,7 @@ function saveBackup() {
   const url = URL.createObjectURL(new Blob([JSON.stringify(app.store)], { type: 'application/json' }));
   Object.assign(document.createElement('a'), { href: url, download: `knightwise-backup-${P.dayOf()}.json` }).click();
   setTimeout(() => URL.revokeObjectURL(url), 10000);
-  $('backupNote').textContent = 'Backup saved to your downloads.';
+  $('backupNote').textContent = tr('Backup saved to your downloads.');
 }
 let pending = null;                       // a chosen backup waiting for a second tap
 async function chooseBackup() {
@@ -79,14 +80,14 @@ async function chooseBackup() {
   if (!file) return;
   pending = P.readBackup(await file.text());
   $('backupNote').textContent = pending
-    ? `That backup has ${pending.xp} XP and ${pending.solved} puzzles solved. You have ${app.store.xp} XP and ${app.store.solved}. Tap “Replace my progress” to use it.`
-    : 'That file is not a Knightwise backup.';
-  $('backupLoad').textContent = pending ? 'Replace my progress' : 'Restore';
+    ? tr('That backup has {xp} XP and {solved} puzzles solved. You have {myXp} XP and {mySolved}. Tap “Replace my progress” to use it.', { xp: pending.xp, solved: pending.solved, myXp: app.store.xp, mySolved: app.store.solved })
+    : tr('That file is not a Knightwise backup.');
+  $('backupLoad').textContent = pending ? tr('Replace my progress') : tr('Restore');
 }
 function loadBackup() {
   if (!pending) return $('backupFile').click();
   try { localStorage.setItem('mate2', JSON.stringify(pending)); }
-  catch { return ($('backupNote').textContent = 'This browser would not store it, so nothing changed.'); }
+  catch { return ($('backupNote').textContent = tr('This browser would not store it, so nothing changed.')); }
   app.freeze();
   location.reload();
 }
@@ -95,7 +96,7 @@ function loadBackup() {
 export function resetBackup() {
   pending = null;
   $('backupNote').textContent = '';
-  $('backupLoad').textContent = 'Restore';
+  $('backupLoad').textContent = tr('Restore');
 }
 async function showVersion() {
   const name = (await window.caches?.keys().catch(() => []))?.find(k => k.startsWith('knightwise-'));
@@ -110,8 +111,8 @@ export function open() {
   $('testing').hidden = !testing();
   showVersion();
   $('offline').textContent = navigator.serviceWorker?.controller
-    ? 'Saved on this device. You can use it without internet.'
-    : 'Not saved yet. Open the app once over https while online.';
+    ? tr('Saved on this device. You can use it without internet.')
+    : tr('Not saved yet. Open the app once over https while online.');
   $('settings').showModal();
   app.paintBars();
 }
@@ -120,6 +121,8 @@ export function init(context) {
   app = context;
   if (speech.supported()) speechSynthesis.addEventListener?.('voiceschanged', fill);
   setting('autoNext', 'autoNext', checked);
+  // the whole app is drawn in one language, so changing it starts it again
+  const restart = () => { app.save(); location.reload(); };
   setting('vibrate', 'vibrate', checked, () => app.store.vibrate && navigator.vibrate?.(150));
   setting('vibrateUi', 'vibrateUi', checked);
   setting('vibrateMs', 'vibrateMs', number, () => {
@@ -128,7 +131,7 @@ export function init(context) {
   });
   setting('sound', 'sound', checked, () => app.sfx.good());
   setting('volume', 'volume', number, () => app.sfx.good());
-  setting('speak', 'speak', checked, () => (app.store.speak ? app.read('I will read my explanations out loud.') : speech.stop()));
+  setting('speak', 'speak', checked, () => (app.store.speak ? app.read(tr('I will read my explanations out loud.')) : speech.stop()));
   setting('rate', 'rate', number);
   $('testVoice').onclick = testVoice;
   $('voiceOpen').onclick = () => page(true);
@@ -137,7 +140,8 @@ export function init(context) {
   $('settings').addEventListener('click', e => {
     const b = e.target.closest('.opt'), row = b?.parentElement.id;
     if (!b || !PICKERS[row]) return;
-    app.changed(PICKERS[row], b.dataset.v, row === 'voice' ? testVoice : null);
+    if (row === 'lang' && b.dataset.v === app.store.lang) return;
+    app.changed(PICKERS[row], b.dataset.v, row === 'voice' ? testVoice : row === 'lang' ? restart : null);
   });
   $('testApply').onclick = applyCode;
   $('backupSave').onclick = saveBackup;

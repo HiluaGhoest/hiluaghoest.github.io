@@ -1,7 +1,8 @@
 // Saved progress and the rules around it. No DOM here, so it can be tested in node.
+import { tr } from './i18n.js';
 import { migrate } from './economy.js';
 export const DEFAULTS = {
-  mode: 'shuffle', streak: 0, solved: 0, rating: 800, realRating: '', goal: 20, nextGoal: 0, economy: 3, goalPaid: '', part: null, planNote: false, xp: 0,
+  lang: '', mode: 'shuffle', streak: 0, solved: 0, rating: 800, realRating: '', goal: 20, nextGoal: 0, economy: 3, goalPaid: '', part: null, planNote: false, xp: 0,
   day: '', today: 0, dayStreak: 0, bestDayStreak: 0, lastDay: '',
   autoNext: false, sound: true, volume: 0.7, speak: false, voiceName: '', rate: 1,
   theme: 'system', board: 'lavender', light: '#e9e8f8', dark: '#8f88c9', texture: 'none', pieces: 'cburnett', mascot: 'classic',
@@ -121,13 +122,13 @@ export const due = (s, today = dayOf()) =>
 
 /* ---------- per-theme record ---------- */
 export const THEMES = {
-  mateIn1: 'Mate in 1', mateIn2: 'Mate in 2', mateIn3: 'Mate in 3', fork: 'Fork', pin: 'Pin', skewer: 'Skewer',
-  discoveredAttack: 'Discovered attack', hangingPiece: 'Hanging piece', deflection: 'Deflection',
-  attraction: 'Attraction', sacrifice: 'Sacrifice', quietMove: 'Quiet move', endgame: 'Endgame',
+  mateIn1: tr('Mate in 1'), mateIn2: tr('Mate in 2'), mateIn3: tr('Mate in 3'), fork: tr('Fork'), pin: tr('Pin'), skewer: tr('Skewer'),
+  discoveredAttack: tr('Discovered attack'), hangingPiece: tr('Hanging piece'), deflection: tr('Deflection'),
+  attraction: tr('Attraction'), sacrifice: tr('Sacrifice'), quietMove: tr('Quiet move'), endgame: tr('Endgame'),
 };
 export const MISTAKES = {
-  material: 'Losing material', mated: 'Allowing checkmate', missedMate: 'Missing the forced mate',
-  slow: 'Too slow, giving them time', stalemate: 'Stalemate', gaveUp: 'Asking for the answer',
+  material: tr('Losing material'), mated: tr('Allowing checkmate'), missedMate: tr('Missing the forced mate'),
+  slow: tr('Too slow, giving them time'), stalemate: tr('Stalemate'), gaveUp: tr('Asking for the answer'),
 };
 // First outcome of a puzzle: kind is null for a clean solve.
 export function record(s, themes, kind) {
@@ -139,8 +140,8 @@ export function record(s, themes, kind) {
 }
 export function summary(x) {
   const tried = x.right + x.wrong, accuracy = tried ? x.right / tried : 0;
-  const mastery = tried < 5 ? 'Just started' : accuracy < 0.5 ? 'Learning' : accuracy < 0.75 ? 'Getting there'
-    : accuracy >= 0.9 && tried >= 15 ? 'Mastered' : 'Strong';
+  const mastery = tried < 5 ? tr('Just started') : accuracy < 0.5 ? tr('Learning') : accuracy < 0.75 ? tr('Getting there')
+    : accuracy >= 0.9 && tried >= 15 ? tr('Mastered') : tr('Strong');
   const worst = Object.entries(x.kinds).sort((a, b) => b[1] - a[1])[0];
   return { tried, accuracy, mastery, common: worst ? MISTAKES[worst[0]] : null };
 }

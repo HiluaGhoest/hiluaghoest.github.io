@@ -1,3 +1,4 @@
+import { tr, trn, lang, san, translatePage } from './i18n.js';
 import * as X from './explain.js';
 import * as P from './progress.js';
 import * as R from './rewards.js';
@@ -19,6 +20,7 @@ import { finisher, stop as stopFinisher } from './effects.js';
 import { say as quipFor } from './persona.js';
 
 const Chess = window.Chess;
+translatePage();
 X.setChess(Chess);
 const $ = id => document.getElementById(id);
 const engine = new Engine();
@@ -201,7 +203,7 @@ async function addThreat(info, fen, spoil) {
 function offerSteps(fen, ucis) {
   puzzle.walk = ucis.length > 1 ? { fen, ucis, at: 0 } : null;
   $('stepBtn').hidden = !puzzle.walk;
-  $('stepBtn').textContent = 'Step by step';
+  $('stepBtn').textContent = tr('Step by step');
 }
 function stepOn() {
   const w = puzzle.walk;
@@ -212,10 +214,10 @@ function stepOn() {
   game = new Chess(one.fen);
   lastMove = { from: one.from, to: one.to }; selected = null; badge = null; clearDrawings();
   arrows = [[one.from, one.to]]; arrowKind = game.turn() === puzzle.solver ? 'bad' : 'good';
-  say(`Step ${n + 1} of ${w.list.length}`, one.text, { event: 'keep' });
+  say(tr('Step {n} of {total}', { n: n + 1, total: w.list.length }), one.text, { event: 'keep' });
   w.at = n + 1;
   $('stepBtn').hidden = false;
-  $('stepBtn').textContent = w.at < w.list.length ? 'Next step' : 'Start again';
+  $('stepBtn').textContent = w.at < w.list.length ? tr('Next step') : tr('Start again');
   render();
 }
 
@@ -225,9 +227,9 @@ function setButtons() {
   $('hint').disabled = state !== 'solve' || punishing || run?.hints === false;
   $('reset').disabled = state === 'loading' || !!run?.oneShot || run?.kind === 'spot';
   $('main').disabled = state === 'loading' || (run?.kind === 'spot' && state === 'busy');
-  const onwardText = run?.over() ? 'See result' : session === 'mistakes' ? 'Next mistake' : 'Next puzzle';
-  $('main').textContent = punishing ? 'Back to puzzle' : state === 'review' ? (spent ? onwardText : 'Try again') : state === 'done' ? onwardText
-    : run?.kind === 'spot' ? 'Show me' : run?.oneShot ? (run.kind === 'placement' ? 'I do not know' : 'Give up') : run?.kind === 'daily' ? 'Leave' : 'Skip puzzle';
+  const onwardText = run?.over() ? tr('See result') : session === 'mistakes' ? tr('Next mistake') : tr('Next puzzle');
+  $('main').textContent = punishing ? tr('Back to puzzle') : state === 'review' ? (spent ? onwardText : tr('Try again')) : state === 'done' ? onwardText
+    : run?.kind === 'spot' ? tr('Show me') : run?.oneShot ? (run.kind === 'placement' ? tr('I do not know') : tr('Give up')) : run?.kind === 'daily' ? tr('Leave') : tr('Skip puzzle');
 }
 function stats() {
   P.rollDay(store);
@@ -235,8 +237,8 @@ function stats() {
   const n = Math.min(store.today, store.goal);
   $('goalFill').style.width = (n / store.goal * 100) + '%';
   $('goal').classList.toggle('full', store.today >= store.goal);
-  $('goalText').textContent = store.today >= store.goal ? `Goal done (${store.today})` : `${n} of ${store.goal}`;
-  $('goal').setAttribute('aria-label', `Daily goal: ${$('goalText').textContent}`);
+  $('goalText').textContent = store.today >= store.goal ? tr('Goal done ({n})', { n: store.today }) : tr('{n} of {total}', { n, total: store.goal });
+  $('goal').setAttribute('aria-label', tr('Daily goal: {text}', { text: $('goalText').textContent }));
   $('goal').classList.toggle('run', !!run);
   if (run) {
     $('goalFill').style.width = '0';
@@ -322,20 +324,20 @@ async function start(p) {
   stopFinisher($('boardwrap'));
   $('fx').replaceChildren();               // a trophy notice stays for its own few seconds
   $('promo').hidden = true;
-  const side = puzzle.solver === 'w' ? 'White' : 'Black';
+  const side = tr(puzzle.solver === 'w' ? 'White' : 'Black');
   puzzle.mate = puzzle.themes.includes('mate') ? solverMoves() : 0;
-  const task = puzzle.mate ? `Find mate in ${puzzle.mate}` : 'Find the best move';
-  $('turn').textContent = `${side} to move`;
-  $('meta').textContent = `Rated ${rating}`;
-  const intro = puzzle.returning ? 'You missed this one before. Second chance! ' : puzzle.review ? 'From your mistakes. ' : '';
-  say(task, `${intro}Watch their last move.`, { event: puzzle.returning || puzzle.review ? 'returning' : 'start', chance: .4 });
+  const task = puzzle.mate ? tr('Find mate in {n}', { n: puzzle.mate }) : tr('Find the best move');
+  $('turn').textContent = tr('{side} to move', { side });
+  $('meta').textContent = tr('Rated {n}', { n: rating });
+  const intro = puzzle.returning ? tr('You missed this one before. Second chance!') + ' ' : puzzle.review ? tr('From your mistakes.') + ' ' : '';
+  say(task, intro + tr('Watch their last move.'), { event: puzzle.returning || puzzle.review ? 'returning' : 'start', chance: .4 });
   setState('busy'); stats(); render();
   await wait(550);
   if (mine !== gen) return;
   lastMove = game.move(X.toMove(setup));
   puzzle.startFen = game.fen();
   sfx.move(lastMove);
-  say(task, `${intro}They played ${lastMove.san}. You play ${side}.`, { event: 'keep' });
+  say(task, intro + tr('They played {move}. You play {side}.', { move: san(lastMove.san), side }), { event: 'keep' });
   const remembered = puzzle.review && store.chatter && M.againMemory(store, store.mistakes[puzzle.id]?.on);
   if (remembered) { $('quip').textContent = remembered; $('quip').hidden = false; }
   if (run?.kind === 'lesson') after(M.LESSONS[run.topic][1]);
@@ -345,7 +347,7 @@ async function start(p) {
 function play(name) {
   if (!pack) return;
   if (name === 'mistakes' && !Object.keys(store.mistakes).length)
-    return V.home('No mistakes saved yet. Any puzzle you miss from now on will appear here.');
+    return V.home(tr('No mistakes saved yet. Any puzzle you miss from now on will appear here.'));
   run = null;
   session = name;
   $('topicsBtn').hidden = name !== 'puzzles';
@@ -392,25 +394,25 @@ function reward() {
   const xp = paid.xp + extra;
   // short labels shown under the coach, so the bubble can stay about the game
   const chips = [];
-  const chip = (text, kind = '') => chips.push({ text, kind });
-  if (xp) chip(paid.extra ? `+${xp} XP` : `+${xp} XP goal boost`, 'xp');
+  const chip = (text, kind = '', onPath = false) => chips.push({ text, kind, onPath });
+  if (xp) chip(paid.extra ? `+${xp} XP` : tr('+{n} XP goal boost', { n: xp }), 'xp');
   let news = null;
   if (helped) {
     // solved with a hint: no rating, the clean run is not extended, and it is asked again
     if (puzzle.review) P.postpone(store, puzzle.id);
     else P.addMistake(store, puzzle.raw);
-    chip('Comes back tomorrow.', 'note');
+    chip(tr('Comes back tomorrow.'), 'note');
   } else if (clean && counted()) {
     store.streak++;
-    if (bonus > 1) chip(`Speed ×${bonus}`);
-    if (ranked()) chip(`Rating +${P.rate(store, puzzle.rating, true)}`);
+    if (bonus > 1) chip(tr('Speed ×{n}', { n: bonus }));
+    if (ranked()) chip(tr('Rating +{n}', { n: P.rate(store, puzzle.rating, true) }));
     P.record(store, puzzle.themes, null);
     news = M.outcome(store, puzzle.themes, true);
-  } else if (puzzle.failed) { if (run?.kind !== 'lesson') chip('Comes back tomorrow.', 'note'); }
+  } else if (puzzle.failed) { if (run?.kind !== 'lesson') chip(tr('Comes back tomorrow.'), 'note'); }
   else if (puzzle.review && store.mistakes[puzzle.id]?.due <= P.dayOf()) {
     const result = P.passMistake(store, puzzle.id);
     if (result === 'learned') store.count.learned = (store.count.learned || 0) + 1;
-    chip(result === 'learned' ? 'Learned: it leaves your mistake list.' : `Next check on ${result.slice(5).replace('-', '/')} (month/day).`, 'note');
+    chip(result === 'learned' ? tr('Learned: it leaves your mistake list.') : tr('Next check on {date} (month/day).', { date: lang === 'pt' ? result.slice(5).split('-').reverse().join('/') : result.slice(5).replace('-', '/') }), 'note');
   }
   if (run?.kind === 'daily') store.daily[run.day] ||= { clean, seconds: Math.round(thought()) };
   if (run && !(run.oneShot && puzzle.failed)) run.result(clean);
@@ -419,26 +421,26 @@ function reward() {
   if (run?.kind === 'gauntlet') store.best = Math.max(store.best, run.score);
   if (run?.kind === 'rival' && run.won()) store.beaten[run.foe.key] = true;
   let memory = '';
-  for (const [theme, level] of news?.crowns || []) { chip(`${M.CROWNS[level]} crown: ${P.THEMES[theme]}`, 'news'); memory = M.crownMemory(store, theme); }
-  if (news?.beaten) chip(`Nemesis beaten: ${P.THEMES[news.beaten]} +${news.xp} XP`, 'news');
-  if (paid.reached) chip(`Daily goal reached, ${GOAL_XP} XP bonus included`, 'big');
+  for (const [theme, level] of news?.crowns || []) { chip(tr('{name} crown: {theme}', { name: M.CROWNS[level], theme: P.THEMES[theme] }), 'news'); memory = M.crownMemory(store, theme); }
+  if (news?.beaten) chip(tr('Nemesis beaten: {theme} +{n} XP', { theme: P.THEMES[news.beaten], n: news.xp }), 'news');
+  if (paid.reached) chip(tr('Daily goal reached, {n} XP bonus included', { n: GOAL_XP }), 'big');
   store.bestStreak = Math.max(store.bestStreak, store.streak);
   if (bonus === 1.5) store.count.fast = (store.count.fast || 0) + 1;
   for (const q of R.advance(store, P.dayOf(), { clean, bonus, themes: puzzle.themes, hinted: puzzle.hinted, review: puzzle.review, row: clean ? store.streak : 0 }))
-    chip(`Quest done +${q.xp} XP`, 'news');
+    chip(tr('Quest done +{n} XP', { n: q.xp }), 'news');
   if (run?.kind !== 'lesson') {
     const spotlight = E.event(store).theme;
-    if (clean && E.eventSolve(store, puzzle.themes)) chip(`${P.THEMES[spotlight]} week badge +${E.EVENT_XP} XP`, 'news');
+    if (clean && E.eventSolve(store, puzzle.themes)) chip(tr('{theme} week badge +{n} XP', { theme: P.THEMES[spotlight], n: E.EVENT_XP }), 'news');
   }
-  if (E.payWeek(store)) chip(`Weekly goal +${E.WEEK_XP} XP`, 'news');
+  if (E.payWeek(store)) chip(tr('Weekly goal +{n} XP', { n: E.WEEK_XP }), 'news');
   if (counted()) E.noteMonth(store, puzzle, clean);
   E.feats(store, { themes: puzzle.themes, fen: puzzle.startFen, line: puzzle.solution, clean: clean && (!run || counted()), review: puzzle.review, seconds: thought(), rating: puzzle.rating });
   const unlocked = R.crossed(startXp, store.xp).filter(u => !store.picked.includes(`${u.type}:${u.key}`)), won = R.award(store, P.dayOf());
   if (won.length) E.remember(store, won, puzzle.startFen, new Chess(puzzle.startFen).move(X.toMove(puzzle.solution[0])).san);
-  if (E.CHOICE_STOPS.some(stop => startXp < stop && store.xp >= stop)) chip('A reward to pick on the Path', 'news');
-  for (const u of unlocked) chip(`Unlocked: ${u.name}`, 'big');
-  for (const foe of M.RIVALS) if (!store.beaten[foe.key] && startXp < foe.xp && store.xp >= foe.xp) chip(`${foe.name[0].toUpperCase() + foe.name.slice(1)} challenges you`, 'news');
-  for (const a of won) chip(`Trophy: ${a.name}`, 'big');
+  if (E.CHOICE_STOPS.some(stop => startXp < stop && store.xp >= stop)) chip(tr('A reward to pick on the Path'), 'news', true);
+  for (const u of unlocked) chip(tr('Unlocked: {name}', { name: u.name }), 'big');
+  for (const foe of M.RIVALS) if (!store.beaten[foe.key] && startXp < foe.xp && store.xp >= foe.xp) chip(tr('{name} challenges you', { name: foe.name[0].toUpperCase() + foe.name.slice(1) }), 'news', true);
+  for (const a of won) chip(tr('Trophy: {name}', { name: a.name }), 'big');
   const today = P.entry(store);
   if (clean) today.clean++;
   today.xp += store.xp - startXp; today.rating = store.rating;
@@ -446,7 +448,8 @@ function reward() {
   const gained = store.xp - startXp, goal = paid.reached;
   if (goal && !run) puzzle.recap = true;
   const note = chips.find(c => c.kind === 'note')?.text || '', also = chips.filter(c => c.kind === 'news').map(c => c.text);
-  return { note, memory, won, unlocked, goal, party: () => celebrate(gained, unlocked, won, also) };
+  const toPath = chips.some(c => c.kind === 'news' && c.onPath);
+  return { note, memory, won, unlocked, goal, party: () => celebrate(gained, unlocked, won, also, toPath) };
 }
 
 /* ---------- moving ---------- */
@@ -456,7 +459,7 @@ function punish() {
   puzzle.punishing = puzzle.punished = true;
   puzzle.punishMisses = 0;
   selected = null; arrows = []; badge = null; clearDrawings();
-  say('Punish it', `You are ${game.turn() === 'w' ? 'White' : 'Black'} now. Show why that move was bad.`);
+  say(tr('Punish it'), tr('You are {side} now. Show why that move was bad.', { side: tr(game.turn() === 'w' ? 'White' : 'Black') }));
   setState('solve'); render();
 }
 function answerPunish(mv) {
@@ -469,16 +472,16 @@ function answerPunish(mv) {
   if (!same) {
     game.undo(); sfx.bad();
     // after two misses the reply is shown, so nobody gets stuck here
-    if (++puzzle.punishMisses < 2) say('Not that one', 'Look again at what your move left open. There is a stronger reply.', { mood: 'bad' });
+    if (++puzzle.punishMisses < 2) say(tr('Not that one'), tr('Look again at what your move left open. There is a stronger reply.'), { mood: 'bad' });
     else {
-      say('Not that one', `The strongest reply is ${want.san}. Play it to see it land.`, { mood: 'bad' });
+      say(tr('Not that one'), tr('The strongest reply is {move}. Play it to see it land.', { move: san(want.san) }), { mood: 'bad' });
       arrows = [[want.from, want.to]]; arrowKind = '';
     }
     return render();
   }
   lastMove = played; arrows = []; sfx.move(played); sfx.good();
   puzzle.punishing = false;
-  say(`${played.san}: that is the punishment`, ['That is what your move allowed.', ...[].concat(puzzle.undo.sentences)], { mood: 'good' });
+  say(tr('{move}: that is the punishment', { move: san(played.san) }), [tr('That is what your move allowed.'), ...[].concat(puzzle.undo.sentences)], { mood: 'good' });
   setState('review'); render();
 }
 async function attempt(mv) {
@@ -495,7 +498,7 @@ async function attempt(mv) {
     return correct(fenBefore, rest, mine);
   }
 
-  say('Let me look…', 'Checking what your opponent can do now.', { mood: 'think' });
+  say(tr('Let me look…'), tr('Checking what your opponent can do now.'), { mood: 'think' });
   const mateIn = puzzle.mate ? Math.ceil((line.length - step) / 2) : 0;
   let verdict;
   try {
@@ -515,7 +518,7 @@ async function attempt(mv) {
   } catch (e) {
     console.error(e);
     if (mine !== gen) return;
-    verdict = { kind: 'miss', mistake: 'slow', san: played.san, sentences: ['The engine could not start, so I cannot explain this one. Close the app and open it again.'], line: [], arrows: [] };
+    verdict = { kind: 'miss', mistake: 'slow', san: played.san, sentences: [tr('The engine could not start, so I cannot explain this one. Close the app and open it again.')], line: [], arrows: [] };
   }
 
   if (verdict.kind === 'also-mate') {      // a different mate of the same length counts
@@ -528,7 +531,7 @@ async function attempt(mv) {
   badge = { sq: played.to, key: label };
   puzzle.undo = { fenBefore, previous, line: verdict.line, fen: game.fen(), arrows: verdict.arrows };
   arrows = verdict.arrows; arrowKind = 'bad';
-  say(`${verdict.san}: ${X.BADGES[label][1].toLowerCase()}`, verdict.sentences, { mood: penalty ? 'bad' : 'idle', voice: true, label, event: penalty ? 'mistake' : 'ok' });
+  say(`${san(verdict.san)}: ${X.BADGES[label][1].toLowerCase()}`, verdict.sentences, { mood: penalty ? 'bad' : 'idle', voice: true, label, event: penalty ? 'mistake' : 'ok' });
   $('lineBtn').hidden = !verdict.line.length;
   $('answerBtn').hidden = !penalty || !!run?.oneShot;
   puzzle.undo.sentences = verdict.sentences;
@@ -561,7 +564,7 @@ async function correct(fenBefore, rest, mine) {
       : puzzle.failed || puzzle.hinted ? 'scrappy' : bonus === 1.5 ? 'fast' : event === 'great' ? 'great' : 'win';
     if (!mated) sfx.win();
   } else sfx.good();
-  say(solved ? `${info.san}: solved` : `${info.san}: ${X.BADGES[label][1].toLowerCase()}`, info.sentences,
+  say(solved ? tr('{move}: solved', { move: san(info.san) }) : `${san(info.san)}: ${X.BADGES[label][1].toLowerCase()}`, info.sentences,
     { mood: 'good', voice: true, label, event, chance: solved || event === 'great' ? 1 : .4 });
   if (worth?.note) { memo = worth.note; $('whyBtn').hidden = false; }
   if (worth?.memory && store.chatter) { $('quip').textContent = worth.memory; $('quip').hidden = false; }
@@ -581,7 +584,7 @@ async function correct(fenBefore, rest, mine) {
     lastMove = game.move(X.toMove(line[step++]));
     arrows = []; badge = null; hintLevel = 0; clearDrawings();
     sfx.move(lastMove);
-    after(`They answered ${lastMove.san}. Your move.`);
+    after(tr('They answered {move}. Your move.', { move: san(lastMove.san) }));
     setState('solve'); render();
   } else if (store.autoNext) {
     // time to read, and never before the finisher, the rewards and the voice are done
@@ -601,10 +604,10 @@ function onward() {
   if (!puzzle.recap) return next();
   puzzle.recap = false;
   const t = P.entry(store), back = Object.values(store.mistakes).filter(m => m.due === P.addDays(P.dayOf(), 1)).length;
-  const rows = [['Solved today', store.today], ['First try, no help', t.clean], ['XP today', t.xp], ['Rating', store.rating],
-    ['Day streak', store.dayStreak], ['Coming back tomorrow', back]];
-  V.detail(A.icon('flame'), 'Daily goal reached', 'That is today done.',
-    `<dl class="recap">${rows.map(([k, v]) => `<div><dt>${k}</dt><dd>${v}</dd></div>`).join('')}</dl>`, ['Keep playing', next]);
+  const rows = [[tr('Solved today'), store.today], [tr('First try, no help'), t.clean], [tr('XP today'), t.xp], [tr('Rating'), store.rating],
+    [tr('Day streak'), store.dayStreak], [tr('Coming back tomorrow'), back]];
+  V.detail(A.icon('flame'), tr('Daily goal reached'), tr('That is today done.'),
+    `<dl class="recap">${rows.map(([k, v]) => `<div><dt>${k}</dt><dd>${v}</dd></div>`).join('')}</dl>`, [tr('Keep playing'), next]);
 }
 
 // The checkmate finisher: the losing king, on the square where it stands.
@@ -625,7 +628,7 @@ function retry() {
   puzzle.punishing = puzzle.punished = false;
   game = new Chess(u.fenBefore);
   lastMove = u.previous; arrows = []; selected = null; badge = null; clearDrawings();
-  say('Your move', 'Have another go. Hint gives you a nudge.');
+  say(tr('Your move'), tr('Have another go. Hint gives you a nudge.'));
   setState('solve'); render();
 }
 // Plays the engine's line on the board, one move at a time.
@@ -655,7 +658,7 @@ function showAnswer() {
   puzzle.hinted = true; hintLevel = 3;
   const m = new Chess(game.fen()).move(X.toMove(line[step]));
   arrows = [[m.from, m.to]]; arrowKind = '';
-  say(`The move is ${m.san}`, 'Play it and I will explain why it works.', { event: 'answer' });
+  say(tr('The move is {move}', { move: san(m.san) }), tr('Play it and I will explain why it works.'), { event: 'answer' });
   render();
 }
 function hint() {
@@ -663,12 +666,12 @@ function hint() {
   puzzle.hinted = true; showTimer(); buzz('hint');
   hintLevel = Math.min(3, hintLevel + 1);
   const u = line[step], piece = game.get(u.slice(0, 2)), idea = X.ideaFor(puzzle.themes);
-  if (hintLevel === 1) say(`Think: ${idea.name}`, [idea.tip, 'A solve with a hint earns less and no rating.'], { event: 'hint' });
-  if (hintLevel === 2) say(`Use your ${X.NAME[piece.type]}`, `It is the one on ${u.slice(0, 2)}. Where does it want to go?`);
+  if (hintLevel === 1) say(tr('Think: {name}', { name: idea.name }), [idea.tip, tr('A solve with a hint earns less and no rating.')], { event: 'hint' });
+  if (hintLevel === 2) say(X.words.useYour(piece.type), X.words.itIsOn(u.slice(0, 2)));
   if (hintLevel === 3) {
     markFailed('gaveUp');       // being shown the move is the same as asking for the answer
     arrows = [[u.slice(0, 2), u.slice(2, 4)]]; arrowKind = '';
-    say('Here it is', `Move your ${X.NAME[piece.type]} to ${u.slice(2, 4)}. This one will come back tomorrow.`);
+    say(tr('Here it is'), X.words.moveTo(piece.type, u.slice(2, 4)));
   }
   render();
 }
@@ -677,7 +680,7 @@ function hint() {
 function choosePromotion(moves) {
   const box = $('promo');
   let pressed = false;
-  box.innerHTML = moves.map((m, i) => `<button data-i="${i}" aria-label="Promote to ${X.NAME[m.promotion]}">${board.piece(puzzle.solver, m.promotion)}</button>`).join('');
+  box.innerHTML = moves.map((m, i) => `<button data-i="${i}" aria-label="${X.words.promoteTo(m.promotion)}">${board.piece(puzzle.solver, m.promotion)}</button>`).join('');
   box.hidden = false;
   box.onpointerdown = () => (pressed = true);
   box.onclick = e => {
@@ -806,7 +809,7 @@ function giveUp() {
   markFailed('gaveUp');
   const m = new Chess(game.fen()).move(X.toMove(line[step]));
   arrows = [[m.from, m.to]]; arrowKind = '';
-  say(`The move was ${m.san}`, run.over() ? 'That is the end of this one.' : 'On to the next when you are ready.', { event: 'answer' });
+  say(tr('The move was {move}', { move: san(m.san) }), run.over() ? tr('That is the end of this one.') : tr('On to the next when you are ready.'), { event: 'answer' });
   setState('review'); render();
 }
 function startRun(next) {
@@ -823,7 +826,7 @@ async function startSpot(p) {
   const mine = ++gen, mineRun = run;
   since = null;
   setState('busy'); stats();
-  say('What are they threatening?', 'Looking for a position…', { mood: 'think' });
+  say(tr('What are they threatening?'), tr('Looking for a position…'), { mood: 'think' });
   let raw = p.raw, found = null;
   for (let tries = 0; tries < 30 && !found; tries++, raw = found ? raw : run.next()) {
     const g = new Chess(raw[1]);
@@ -832,7 +835,7 @@ async function startSpot(p) {
     if (mine !== gen || run !== mineRun) return;
     if (t && (t.mate === 1 || t.diff >= 3)) found = { game: g, t, raw };
   }
-  if (!found) { say('No luck', 'I could not find a clear threat this time. Go back and try again.'); return; }
+  if (!found) { say(tr('No luck'), tr('I could not find a clear threat this time. Go back and try again.')); return; }
   game = found.game;
   const side = game.turn(), [id, , , rating, themes] = found.raw;
   const king = game.board().flatMap((row, r) => row.map((x, c) => (x && x.type === 'k' && x.color === side ? 'abcdefgh'[c] + (8 - r) : null))).find(Boolean);
@@ -840,9 +843,9 @@ async function startSpot(p) {
   line = []; step = 0; selected = null; lastMove = null; hintLevel = 0; arrows = []; badge = null; gone = null; clearDrawings();
   board.reset(); stopFinisher($('boardwrap'));
   $('toast').hidden = true; $('fx').replaceChildren(); $('promo').hidden = true;
-  $('turn').textContent = `You are ${side === 'w' ? 'White' : 'Black'}`;
-  $('meta').textContent = `Rated ${rating}`;
-  say('What are they threatening?', `If you did nothing, what would ${side === 'w' ? 'Black' : 'White'} do? Tap the square they are aiming at.`, { event: 'start', chance: .4 });
+  $('turn').textContent = tr('You are {side}', { side: tr(side === 'w' ? 'White' : 'Black') });
+  $('meta').textContent = tr('Rated {n}', { n: rating });
+  say(tr('What are they threatening?'), tr(side === 'w' ? 'If you did nothing, what would Black do? Tap the square they are aiming at.' : 'If you did nothing, what would White do? Tap the square they are aiming at.'), { event: 'start', chance: .4 });
   setState('solve'); render();
 }
 function answerSpot(sq) {
@@ -852,7 +855,7 @@ function answerSpot(sq) {
   arrows = [[t.from, t.to]]; arrowKind = ok ? 'good' : 'bad';
   if (ok) { sfx.good(); store.xp += 4; store.count.spot = (store.count.spot || 0) + 1; R.award(store, P.dayOf()); } else if (sq) sfx.bad();
   save();
-  say(ok ? 'You saw it' : sq ? 'Not quite' : 'Here it is', X.threatWords(t), { mood: ok ? 'good' : 'bad' });
+  say(ok ? tr('You saw it') : sq ? tr('Not quite') : tr('Here it is'), X.threatWords(t), { mood: ok ? 'good' : 'bad' });
   if (ok) celebrate(4, [], []);
   setState('done'); render(); stats();
 }
@@ -880,44 +883,44 @@ function finishRun() {
   stats(); setButtons();
   if (r.kind === 'placement') {
     store.welcomed = true; save();
-    V.detail(A.mascot('good'), 'You are set', `Your starting rating is ${store.rating}. ${r.clean} of ${r.count} solved. It will keep adjusting as you play.`, '', ['Continue', () => onboard(next)]);
+    V.detail(A.mascot('good'), tr('You are set'), tr('Your starting rating is {rating}. {n} of {total} solved. It will keep adjusting as you play.', { rating: store.rating, n: r.clean, total: r.count }), '', [tr('Continue'), () => onboard(next)]);
   } else if (r.kind === 'lesson') {
     const first = store.lessons[r.topic] !== true;
     store.lessons[r.topic] = true;
     if (first) store.xp += 60;
     R.award(store, P.dayOf()); save();
-    V.detail(topicArt(r.topic), `${M.LESSONS[r.topic][0]}: done`, `${first ? '+60 XP. ' : ''}Now try it without the guide.`, '', ['Practice this topic', () => chooseTopic(r.topic)], ['Home', leave]);
+    V.detail(topicArt(r.topic), tr('{name}: done', { name: M.LESSONS[r.topic][0] }), (first ? '+60 XP. ' : '') + tr('Now try it without the guide.'), '', [tr('Practice this topic'), () => chooseTopic(r.topic)], [tr('Home'), leave]);
   } else if (r.kind === 'daily') {
     const entry = store.daily[r.day];
-    V.detail(A.icon('crown'), 'Daily puzzle done', entry?.clean ? 'Solved first try.' : 'Solved.',
-      `<pre class="share">${M.shareText(r.day, entry)}</pre>`, ['Copy result', () => { navigator.clipboard?.writeText(M.shareText(r.day, entry)).catch(() => {}); leave(); }], ['Home', leave]);
+    V.detail(A.icon('crown'), tr('Daily puzzle done'), entry?.clean ? tr('Solved first try.') : tr('Solved.'),
+      `<pre class="share">${M.shareText(r.day, entry)}</pre>`, [tr('Copy result'), () => { navigator.clipboard?.writeText(M.shareText(r.day, entry)).catch(() => {}); leave(); }], [tr('Home'), leave]);
   } else if (r.kind === 'spot') {
-    V.detail(A.icon('star'), 'Threats spotted', `You saw ${r.clean} of ${r.count}.`, '', ['Another round', startMode.spot], ['Home', leave]);
+    V.detail(A.icon('star'), tr('Threats spotted'), tr('You saw {n} of {total}.', { n: r.clean, total: r.count }), '', [tr('Another round'), startMode.spot], [tr('Home'), leave]);
   } else if (r.kind === 'set') {
     const lap = r.lap, time = s => `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`;
     R.award(store, P.dayOf()); save();
-    V.detail(topicArt(r.theme), lap.record && lap.previous ? 'A new best' : 'Set complete',
-      `${lap.clean} of ${lap.of} first try in ${time(lap.seconds)}.${lap.previous ? ` Before: ${lap.previous.clean} in ${time(lap.previous.seconds)}.` : ' Run it again and beat that.'}${lap.xp ? ` +${lap.xp} XP.` : ''}`,
-      '', ['Run it again', () => startMode.set(r.theme)], ['Home', leave]);
+    V.detail(topicArt(r.theme), lap.record && lap.previous ? tr('A new best') : tr('Set complete'),
+      tr('{n} of {total} first try in {time}.', { n: lap.clean, total: lap.of, time: time(lap.seconds) }) + ' ' + (lap.previous ? tr('Before: {n} in {time}.', { n: lap.previous.clean, time: time(lap.previous.seconds) }) : tr('Run it again and beat that.')) + (lap.xp ? ` +${lap.xp} XP.` : ''),
+      '', [tr('Run it again'), () => startMode.set(r.theme)], [tr('Home'), leave]);
   } else if (r.kind === 'gauntlet') {
     const record = r.score > r.before;
     store.best = Math.max(store.best, r.score); R.award(store, P.dayOf()); save();
-    V.detail(A.icon('flame'), record ? 'A new best' : 'Run over', `You solved ${r.score}. Your best is ${store.best}.`, '', ['Run again', startMode.gauntlet], ['Home', leave]);
+    V.detail(A.icon('flame'), record ? tr('A new best') : tr('Run over'), tr('You solved {n}. Your best is {best}.', { n: r.score, best: store.best }), '', [tr('Run again'), startMode.gauntlet], [tr('Home'), leave]);
   } else if (r.kind === 'rival') {
     if (r.won()) {
       store.beaten[r.foe.key] = true; store.xp += 200;
       R.award(store, P.dayOf()); save();
       sound(store, 'unlock'); buzz('reward');
       V.reveal(r.foe.key, r.foe.win, () => { equip('mascot', r.foe.key); leave(); }, leave);
-    } else V.detail(A.mascot('idle', '', r.foe.key, 'none'), 'Not this time', r.foe.lose, '', ['Try again', () => startMode.rival(r.foe.key)], ['Home', leave]);
+    } else V.detail(A.mascot('idle', '', r.foe.key, 'none'), tr('Not this time'), r.foe.lose, '', [tr('Try again'), () => startMode.rival(r.foe.key)], [tr('Home'), leave]);
   }
 }
 
 /* ---------- welcome and lessons ---------- */
 const topicArt = k => `<span class="art t-${k}">${A.topic(k)}</span>`;
 function welcome() {
-  V.detail(A.mascot('good', 'bob'), 'Welcome to Knightwise', 'I will be your coach. Play a move and I will tell you why it works, or why it does not. How well do you know chess?',
-    `<div class="levels">${M.LEVELS.map(([k, label]) => `<button type="button" class="btn ghost" data-level="${k}">${label}</button>`).join('')}</div>`, null, ['Skip', () => onboard()]);
+  V.detail(A.mascot('good', 'bob'), tr('Welcome to Knightwise'), tr('I will be your coach. Play a move and I will tell you why it works, or why it does not. How well do you know chess?'),
+    `<div class="levels">${M.LEVELS.map(([k, label]) => `<button type="button" class="btn ghost" data-level="${k}">${label}</button>`).join('')}</div>`, null, [tr('Skip'), () => onboard()]);
   $('detailBody').onclick = e => {
     const level = M.LEVELS.find(l => l[0] === e.target.closest('[data-level]')?.dataset.level);
     if (!level) return;
@@ -934,13 +937,13 @@ function welcome() {
 function offerLesson(topic, otherwise) {
   if (!M.LESSONS[topic] || store.lessons[topic] || store.stats[topic]) return otherwise();
   store.lessons[topic] = 'offered'; save();
-  V.detail(topicArt(topic), M.LESSONS[topic][0], 'New here? Three guided puzzles show the idea first.', '', ['Take the lesson', () => startMode.lesson(topic)], ['Just practise', otherwise]);
+  V.detail(topicArt(topic), M.LESSONS[topic][0], tr('New here? Three guided puzzles show the idea first.'), '', [tr('Take the lesson'), () => startMode.lesson(topic)], [tr('Just practise'), otherwise]);
 }
 
 /* ---------- celebrating ---------- */
 let toastTimer = 0;
 // Resolves once nothing here still needs the player to stay on this puzzle.
-function celebrate(xp, unlocked, won, news = []) {
+function celebrate(xp, unlocked, won, news = [], toPath = false) {
   const colors = ['#6a4cf0', '#ffad1f', '#1f9d57', '#8f88c9', '#ff6a5a'];
   $('fx').innerHTML = !xp ? '' : `<b class="xpfly">+${xp} XP</b>` + (still.matches ? '' : Array.from({ length: 28 }, (_, i) =>
     `<i style="--x:${Math.cos(i * 2.4) * (30 + i * 4)}px;--y:${-70 - (i % 7) * 22}px;--r:${i * 67}deg;background:${colors[i % 5]}"></i>`).join(''));
@@ -951,9 +954,9 @@ function celebrate(xp, unlocked, won, news = []) {
     return new Promise(done => $('reveal').addEventListener('close', done, { once: true }));
   });
   const gifts = R.TROPHY_REWARDS.filter(r => won.some(a => a.id === r.trophy));
-  const prize = won[0] ? [A.medal(won[0].id), `Trophy earned: ${won[0].name}`, gifts.length ? `New in Style: ${gifts.map(g => g.name).join(', ')}` : won[0].text, gifts.length ? 'style' : 'you']
-    : unlocked[0] ? [A.icon('xp'), 'Unlocked on your path', unlocked[0].name, 'path']
-      : news[0] ? [A.icon('star'), news[0], news.length > 1 ? `Also: ${news.slice(1).join(', ')}` : '', /Path|challenges/.test(news.join()) ? 'path' : 'home'] : null;
+  const prize = won[0] ? [A.medal(won[0].id), tr('Trophy earned: {name}', { name: won[0].name }), gifts.length ? tr('New in Style: {names}', { names: gifts.map(g => g.name).join(', ') }) : won[0].text, gifts.length ? 'style' : 'you']
+    : unlocked[0] ? [A.icon('xp'), tr('Unlocked on your path'), unlocked[0].name, 'path']
+      : news[0] ? [A.icon('star'), news[0], news.length > 1 ? tr('Also: {names}', { names: news.slice(1).join(', ') }) : '', toPath ? 'path' : 'home'] : null;
   if (!prize) return shown;
   if (won[0] || unlocked[0]) { sound(store, 'trophy'); buzz('reward'); }
   if (gifts.length || unlocked.length) setTimeout(() => sound(store, 'unlock'), 550);
@@ -1111,15 +1114,15 @@ async function boot() {
     if (!res.ok) throw new Error(res.status);
     pack = await res.json();
   } catch {
-    V.home('Puzzles did not load. Check that puzzles.json is next to index.html, then reload.');
+    V.home(tr('Puzzles did not load. Check that puzzles.json is next to index.html, then reload.'));
     return;
   }
   if (screen !== 'game') draw(screen);
   if (!store.welcomed) welcome();
   else if (store.planNote) {
     store.planNote = false; save();
-    V.detail(A.icon('flame'), 'Daily plans are here', 'Quests and rewards now follow the plan you pick. Your XP was converted along with the path, so nothing you unlocked is lost.', '',
-      ['Choose my plan', () => V.askPlan()], ['Later']);
+    V.detail(A.icon('flame'), tr('Daily plans are here'), tr('Quests and rewards now follow the plan you pick. Your XP was converted along with the path, so nothing you unlocked is lost.'), '',
+      [tr('Choose my plan'), () => V.askPlan()], [tr('Later')]);
   }
   engine.start().catch(console.error);
 }

@@ -1,4 +1,5 @@
 // XP unlocks, daily quests and achievements. No DOM, so node can test it.
+import { tr } from './i18n.js';
 import { rivalOf, crown, LESSONS } from './modes.js';
 import { QUEST_XP } from './economy.js';
 // The path only unlocks looks. Puzzle topics are all open.
@@ -83,7 +84,7 @@ export const PATH = [
   [70780, 'mascot', 'cosmic', 'Cosmic knight'],
   [71820, 'board', 'royal', 'Royal board'],
   [76000, 'glow', 'custom', 'Your own board glow'],
-].map(([xp, type, key, name]) => ({ xp, type, key, name }));
+].map(([xp, type, key, name]) => ({ xp, type, key, name: tr(name) }));
 
 export const lockedAt = (s, type, key) => {
   if (type === 'mascot' && rivalOf(key)) return s.beaten?.[key] || s.kept?.includes(`${type}:${key}`) ? 0 : rivalOf(key).xp;
@@ -101,12 +102,12 @@ export const crossed = (from, to) => given.filter(p => p.xp > from && p.xp <= to
 // and can be finished by the time the goal is.
 const share = part => g => Math.ceil(g * part);
 const QUESTS = {
-  clean: { text: n => `Solve ${n} puzzles without a mistake`, need: share(0.6), hit: e => e.clean },
-  nohint: { text: n => `Solve ${n} puzzles without hints`, need: share(0.75), hit: e => !e.hinted },
-  fast: { text: n => `Earn ${n} speed bonuses`, need: share(0.3), hit: e => e.bonus > 1 },
-  mate: { text: n => `Solve ${n} checkmate puzzles`, need: share(0.2), hit: e => e.themes.includes('mate') },
-  row: { text: n => `Get ${n} right in a row, first try`, need: g => Math.max(5, Math.min(15, Math.round(g * 0.1))), hit: e => e.row > 0, best: e => e.row },
-  fix: { text: n => (n === 1 ? 'Get 1 of your old mistakes right' : `Get ${n} of your old mistakes right`), need: (g, due) => Math.min(due, Math.max(1, Math.round(g * 0.05))), hit: e => e.review && e.clean },
+  clean: { text: n => tr('Solve {n} puzzles without a mistake', { n }), need: share(0.6), hit: e => e.clean },
+  nohint: { text: n => tr('Solve {n} puzzles without hints', { n }), need: share(0.75), hit: e => !e.hinted },
+  fast: { text: n => tr('Earn {n} speed bonuses', { n }), need: share(0.3), hit: e => e.bonus > 1 },
+  mate: { text: n => tr('Solve {n} checkmate puzzles', { n }), need: share(0.2), hit: e => e.themes.includes('mate') },
+  row: { text: n => tr('Get {n} right in a row, first try', { n }), need: g => Math.max(5, Math.min(15, Math.round(g * 0.1))), hit: e => e.row > 0, best: e => e.row },
+  fix: { text: n => (n === 1 ? tr('Get 1 of your old mistakes right') : tr('Get {n} of your old mistakes right', { n })), need: (g, due) => Math.min(due, Math.max(1, Math.round(g * 0.05))), hit: e => e.review && e.clean },
 };
 const hash = text => [...text].reduce((h, c) => Math.imul(h ^ c.charCodeAt(0), 16777619) >>> 0, 2166136261);
 // Three quests, the same all day.
@@ -174,7 +175,7 @@ export const ACHIEVEMENTS = [
   ['drilled', 'Drilled', 'Finish a training set', 1, s => Object.values(s.sets || {}).reduce((n, set) => n + (set.runs || 0), 0)],
   ['lookout', 'Lookout', 'Spot 20 threats', 20, count('spot')],
   ['nemesis', 'Score settled', 'Beat a nemesis topic', 1, count('nemesis')],
-].map(([id, name, text, goal, value]) => ({ id, name, text, goal, value, hidden: ['underpromote', 'slow', 'giant'].includes(id) }));
+].map(([id, name, text, goal, value]) => ({ id, name: tr(name), text: tr(text), goal, value, hidden: ['underpromote', 'slow', 'giant'].includes(id) }));
 export function award(s, today) {
   s.awards ||= {};
   const fresh = ACHIEVEMENTS.filter(a => !s.awards[a.id] && a.value(s) >= a.goal);
@@ -208,7 +209,7 @@ export const TROPHY_REWARDS = [
   ['quests30', 'trail', 'constellation', 'Constellation trail'],
   ['rival1', 'aura', 'sigil', 'Board sigil aura'], ['rival4', 'aura', 'orbit', 'Piece orbit aura'],
   ['gauntlet15', 'aura', 'shadow', 'Shadow smoke aura'], ['daily7', 'aura', 'fireflies', 'Fireflies aura'], ['crowned', 'aura', 'halo', 'Halo aura'],
-].map(([trophy, type, key, name]) => ({ trophy, type, key, name }));
+].map(([trophy, type, key, name]) => ({ trophy, type, key, name: tr(name) }));
 
 // null when the player may use it, otherwise how to get it and how far along they are.
 export function lockInfo(s, type, key) {
@@ -216,16 +217,16 @@ export function lockInfo(s, type, key) {
   if (prize) {
     if (s.awards?.[prize.trophy]) return null;
     const a = ACHIEVEMENTS.find(x => x.id === prize.trophy), n = Math.min(a.goal, a.value(s));
-    return { trophy: a.id, how: `Trophy “${a.name}”: ${a.text.toLowerCase()}`, short: a.name, part: n / a.goal, progress: `${n} of ${a.goal}` };
+    return { trophy: a.id, how: tr('Trophy “{name}”: {text}', { name: a.name, text: a.text.toLowerCase() }), short: a.name, part: n / a.goal, progress: tr('{n} of {total}', { n, total: a.goal }) };
   }
   const foe = type === 'mascot' && rivalOf(key);
   if (foe) {
     if (!lockedAt(s, type, key)) return null;
-    return { how: `Beat ${foe.name} on the skill path`, short: 'Rival match', part: Math.min(1, s.xp / foe.xp), progress: s.xp >= foe.xp ? 'The match is open' : `Opens at ${foe.xp} XP` };
+    return { how: tr('Beat {name} on the skill path', { name: foe.name }), short: tr('Rival match'), part: Math.min(1, s.xp / foe.xp), progress: s.xp >= foe.xp ? tr('The match is open') : tr('Opens at {n} XP', { n: foe.xp }) };
   }
   const xp = type === 'backdrop' ? BACKDROP_XP[key] || 0 : lockedAt(s, type, key);
   if (!xp || s.xp >= xp) return null;
-  return { how: `Reach ${xp} XP on the skill path`, short: `${xp} XP`, part: s.xp / xp, progress: `${s.xp} of ${xp} XP` };
+  return { how: tr('Reach {n} XP on the skill path', { n: xp }), short: `${xp} XP`, part: s.xp / xp, progress: tr('{n} of {total} XP', { n: s.xp, total: xp }) };
 }
 // Home-screen places open with the same milestones as the path's four stages.
 export const BACKDROP_XP = { courtyard: 9060, castle: 19940, throne: 29980 };

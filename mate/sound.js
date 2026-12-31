@@ -1,8 +1,9 @@
 // Every sound is synthesized here: nothing to download, so it all works offline.
-export const CATEGORIES = { move: 'Piece moves', capture: 'Captures', check: 'Check and mate', answer: 'Right and wrong',
-  ui: 'Buttons and menus', trophy: 'Trophies', unlock: 'Reward unlocks' };
-export const PACKS = { classic: 'Classic', wood: 'Wooden', retro: 'Retro arcade', metal: 'Heavy metal', marble: 'Marble', glass: 'Glass',
-  water: 'Water', space: 'Space', drums: 'War drums', crypt: 'Crypt', kalimba: 'Kalimba', whisper: 'Whisper' };
+import { tr } from './i18n.js';
+export const CATEGORIES = { move: tr('Piece moves'), capture: tr('Captures'), check: tr('Check and mate'), answer: tr('Right and wrong'),
+  ui: tr('Buttons and menus'), trophy: tr('Trophies'), unlock: tr('Reward unlocks') };
+export const PACKS = { classic: tr('Classic'), wood: tr('Wooden'), retro: tr('Retro arcade'), metal: tr('Heavy metal'), marble: tr('Marble'), glass: tr('Glass'),
+  water: tr('Water'), space: tr('Space'), drums: tr('War drums'), crypt: tr('Crypt'), kalimba: tr('Kalimba'), whisper: tr('Whisper') };
 // What a category uses until the player changes it. Buttons stay silent unless switched on.
 export const setup = (store, cat) => ({ pack: 'classic', vol: 1, mute: cat === 'ui', ...store.sounds?.[cat] });
 
