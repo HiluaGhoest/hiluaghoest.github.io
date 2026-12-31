@@ -84,3 +84,45 @@ export function award(s, today) {
   fresh.forEach(a => (s.awards[a.id] = today));
   return fresh;
 }
+
+/* ---------- trophy rewards ---------- */
+// Cosmetics earned from achievements. They follow from s.awards, so trophies already won count,
+// and nothing can be granted twice.
+export const TROPHY_REWARDS = [
+  ['first', 'title', 'challenger', 'Challenger title'],
+  ['ten', 'sound', 'retro', 'Retro arcade sounds'], ['ten', 'frame', 'bronze', 'Bronze frame'],
+  ['hundred', 'sound', 'metal', 'Heavy metal sounds'], ['hundred', 'aura', 'crown', 'Crown for your coach'],
+  ['fivehundred', 'board', 'gilded', 'Gilded board'], ['fivehundred', 'title', 'grandmaster', 'Grandmaster title'],
+  ['days3', 'trail', 'ember', 'Ember trail'],
+  ['days7', 'aura', 'embers', 'Ember aura'], ['days7', 'title', 'relentless', 'Relentless title'],
+  ['days30', 'board', 'blaze', 'Flaming board'], ['days30', 'title', 'eternal', 'Eternal Flame title'],
+  ['row5', 'finisher', 'inferno', 'Inferno finisher'],
+  ['row15', 'aura', 'storm', 'Storm aura'], ['row15', 'title', 'unstoppable', 'Unstoppable title'],
+  ['brilliant', 'trail', 'sparkle', 'Stardust trail'],
+  ['great', 'title', 'strategist', 'Strategist title'], ['great', 'trail', 'royal', 'Royal trail'],
+  ['fast', 'finisher', 'lightning', 'Lightning finisher'],
+  ['learned', 'frame', 'silver', 'Silver frame'],
+  ['level5', 'frame', 'gold', 'Gold frame'],
+  ['collector', 'frame', 'royal', 'Royal frame'],
+].map(([trophy, type, key, name]) => ({ trophy, type, key, name }));
+
+// null when the player may use it, otherwise how to get it and how far along they are.
+export function lockInfo(s, type, key) {
+  const prize = TROPHY_REWARDS.find(r => r.type === type && r.key === key);
+  if (prize) {
+    if (s.awards?.[prize.trophy]) return null;
+    const a = ACHIEVEMENTS.find(x => x.id === prize.trophy), n = Math.min(a.goal, a.value(s));
+    return { trophy: a.id, how: `Trophy “${a.name}”: ${a.text.toLowerCase()}`, short: a.name, part: n / a.goal, progress: `${n} of ${a.goal}` };
+  }
+  const xp = type === 'backdrop' ? BACKDROP_XP[key] || 0 : lockedAt(s, type, key);
+  if (!xp || s.xp >= xp) return null;
+  return { how: `Reach ${xp} XP on the skill path`, short: `${xp} XP`, part: s.xp / xp, progress: `${s.xp} of ${xp} XP` };
+}
+// Home-screen places open with the same milestones as the path's three stages.
+export const BACKDROP_XP = { courtyard: 1500, castle: 2800 };
+
+// Everything earned so far, as "type:key".
+export function earned(s) {
+  return [...TROPHY_REWARDS, ...PATH, ...Object.keys(BACKDROP_XP).map(key => ({ type: 'backdrop', key }))]
+    .filter(r => !lockInfo(s, r.type, r.key)).map(r => `${r.type}:${r.key}`);
+}

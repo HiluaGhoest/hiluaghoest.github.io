@@ -1,0 +1,236 @@
+// The Style screen: browse, try on and equip every cosmetic. Trying something on never changes the game.
+import * as P from './progress.js';
+import * as R from './rewards.js';
+import * as A from './art.js';
+import { CATALOG, BOARDS, TEXTURES, ARROWS, TITLES, FRAMES, swatch, pieceImg } from './looks.js';
+import { CATEGORIES, PACKS, setup, sample, finisherSound } from './sound.js';
+import { finisher, stop, trail } from './effects.js';
+import { COACHES, say } from './persona.js';
+
+const $ = id => document.getElementById(id);
+let app;                                        // { store, save, equip, play }
+export const init = context => (app = context);
+
+const CATS = [['coach', 'Coach'], ['board', 'Board'], ['finisher', 'Finishers'], ['effects', 'Trails'], ['sound', 'Sound'],
+  ['card', 'Player card'], ['places', 'Places'], ['rewards', 'Rewards']];
+const HOME = { mascot: 'coach', aura: 'coach', board: 'board', texture: 'board', pieces: 'board', finisher: 'finisher', trail: 'effects', sound: 'sound', title: 'card', frame: 'card', backdrop: 'places' };
+const names = type => (type === 'texture' ? Object.fromEntries(Object.entries(TEXTURES).map(([k, t]) => [k, t[0]])) : CATALOG[type].items);
+let cat = 'coach', pick = null /* { type, key } being looked at */, soundCat = 'move', fresh = new Set();
+
+const equippedKey = type => (type === 'sound' ? setup(app.store, soundCat).pack : app.store[type]);
+// What the previews show: the player's real choices with the thing being tried on laid over them.
+const look = () => ({ ...app.store, ...(pick && pick.type !== 'sound' ? { [pick.type]: pick.key } : {}) });
+export const unseen = s => R.earned(s).filter(id => !s.seenItems.includes(id));
+
+/* ---------- player card (also used on the home screen) ---------- */
+export function playerCard(s, choice = s) {
+  const lv = P.level(s.xp), won = Object.keys(s.awards).length;
+  const shown = (s.showcase.length ? s.showcase.filter(id => s.awards[id]) : Object.keys(s.awards).slice(-3)).slice(0, 3);
+  return `<span class="pcard fr-${choice.frame}"><span class="face">${A.mascot('idle', '', choice.mascot, choice.aura)}</span>
+    <span class="who"><strong>${TITLES[choice.title] || TITLES.newcomer}</strong><small>Level ${lv.level} · ${won} of ${R.ACHIEVEMENTS.length} trophies</small>
+    <span class="meter"><i style="width:${lv.into / lv.need * 100}%"></i></span></span>
+    <span class="cups">${[0, 1, 2].map(i => `<i>${shown[i] ? A.medal(shown[i]) : ''}</i>`).join('')}</span></span>`;
+}
+
+/* ---------- previews ---------- */
+function mini(choice, pieces, cls = '') {
+  const s = app.store, [, light, dark] = BOARDS[choice.board] || BOARDS.lavender;
+  const vars = `--sq-l:${light || s.light};--sq-d:${dark || s.dark};--tex:${(TEXTURES[choice.texture] || TEXTURES.none)[1].replaceAll('"', '&quot;')}`;
+  let html = '';
+  for (let i = 0; i < 12; i++) {
+    const p = pieces[i];
+    html += `<span class="sq ${(i + (i / 4 | 0)) % 2 ? 'dark' : ''}" data-i="${i}" style="--pos:${(i % 4) * 33.3}% ${(i / 4 | 0) * 33.3}%">${p ? pieceImg(choice.pieces, p[0], p[1]) : ''}</span>`;
+  }
+  return `<div class="mini boardfx ${cls}" data-board="${choice.board}" style="${vars}"><div class="grid">${html}</div></div>`;
+}
+const POSITION = { board: { 1: 'bk', 3: 'bn', 4: 'wp', 6: 'bb', 9: 'wq', 11: 'wr' }, finisher: { 2: 'bk', 5: 'wq', 10: 'wk' }, effects: { 8: 'wn', 3: 'bp' } };
+function preview(choice) {
+  if (cat === 'coach') {
+    const skin = choice.mascot;
+    return `<div class="coachshow"><div id="tryCoach">${A.mascot('idle', 'bob', skin, choice.aura)}</div>
+      <p id="tryLine">${(COACHES[skin] || COACHES.classic).trait}</p></div>
+      <div class="tries">${[['home', 'Greet'], ['win', 'Win'], ['mistake', 'Mistake'], ['mate', 'Checkmate']].map(([e, n]) => `<button data-react="${e}">${n}</button>`).join('')}</div>`;
+  }
+  if (cat === 'board') return mini(choice, POSITION.board);
+  if (cat === 'finisher') return mini(choice, POSITION.finisher) + '<div class="tries"><button data-demo>Play it again</button></div>';
+  if (cat === 'effects') {
+    const at = i => `${(i % 4) + .5},${(i / 4 | 0) + .5}`;
+    const arrow = (a, b, key) => { const [x1, y1] = at(a).split(',').map(Number), [x2, y2] = at(b).split(',').map(Number), an = Math.atan2(y2 - y1, x2 - x1);
+      const tip = (d, side) => `${x2 - d * Math.cos(an) - side * Math.sin(an)},${y2 - d * Math.sin(an) + side * Math.cos(an)}`;
+      return `<g style="--a:${ARROWS[key][1]}"><polyline points="${x1},${y1} ${tip(.3, 0)}"/><polygon points="${tip(.02, 0)} ${tip(.42, .24)} ${tip(.42, -.24)}"/></g>`; };
+    return `<div class="withmarks">${mini(choice, POSITION.effects)}<svg class="marks" viewBox="0 0 4 3">${arrow(0, 9, choice.arrowGood)}${arrow(5, 3, choice.arrowBad)}${arrow(6, 11, choice.arrowUser)}</svg></div>
+      <div class="tries"><button data-demo>Move the knight</button></div>`;
+  }
+  if (cat === 'sound') return `<div class="soundshow">${A.icon('speaker')}<strong>${CATEGORIES[soundCat]}</strong><button class="btn ghost" data-demo>Listen</button></div>`;
+  if (cat === 'card') return playerCard(app.store, choice);
+  if (cat === 'places') return `<div class="place">${A.scenery(placeFor(app.store, choice.backdrop))}<div class="talk">${say(choice.mascot, 'home')}</div><div class="who">${A.mascot('idle', '', choice.mascot, choice.aura)}</div></div>`;
+  return '';
+}
+export const placeFor = (s, key) => (key !== 'auto' ? key : s.xp >= R.BACKDROP_XP.castle ? 'castle' : s.xp >= R.BACKDROP_XP.courtyard ? 'courtyard' : 'stables');
+
+function stage() {
+  if (cat === 'rewards') return '';
+  const s = app.store, choice = look();
+  const type = pick?.type, lock = pick && R.lockInfo(s, type, pick.key);
+  const on = pick && equippedKey(type) === pick.key;
+  const base = type && CATALOG[type].base;
+  let bar = '<p class="hint">Tap anything below to try it on.</p>';
+  if (pick) {
+    const label = names(type)[pick.key];
+    const info = lock ? `<small>${lock.how} (${lock.progress})</small><span class="meter"><i style="width:${Math.min(1, lock.part) * 100}%"></i></span>`
+      : `<small>${CATALOG[type].kind}${on ? ', equipped' : ''}</small>`;
+    const button = lock ? `<button class="btn ghost" disabled>${A.icon('lock')}Locked</button>`
+      : !on ? '<button class="btn primary" data-equip>Equip</button>'
+      : pick.key !== base && type !== 'sound' ? '<button class="btn ghost" data-unequip>Unequip</button>'
+      : `<button class="btn ghost" disabled>${A.icon('check')}Equipped</button>`;
+    bar = `<div class="about"><strong>${label}</strong>${info}</div>${button}`;
+  }
+  return `<div class="stagecard"><div class="show">${preview(choice)}</div><div class="equipbar">${bar}</div></div>`;
+}
+
+/* ---------- tiles ---------- */
+function tiles(type, title, wide = '') {
+  const s = app.store;
+  return `<h2 class="group">${title || CATALOG[type].kind}</h2><div class="items ${wide}">` + Object.entries(names(type)).map(([key, name]) => {
+    const lock = R.lockInfo(s, type, key), on = equippedKey(type) === key, looking = pick?.type === type && pick.key === key;
+    return `<button class="item${looking ? ' looking' : ''}${on ? ' on' : ''}${lock ? ' locked' : ''}" data-type="${type}" data-key="${key}"
+      aria-pressed="${looking}" aria-label="${name}${lock ? ', locked' : on ? ', equipped' : ''}">
+      ${fresh.has(`${type}:${key}`) ? '<span class="new">New</span>' : ''}${type === 'title' ? '' : swatch(type, key, s)}<span>${name}</span>
+      ${lock ? `<em>${A.icon('lock')}${lock.short}</em>` : on ? `<em class="using">${A.icon('check')}On</em>` : ''}</button>`;
+  }).join('') + '</div>';
+}
+function arrowRow(key, label) {
+  return `<div class="colors"><span>${label}</span><div>${Object.entries(ARROWS).map(([k, [name, hex]]) =>
+    `<button data-arrow="${key}" data-key="${k}" style="--c:${hex}" aria-pressed="${app.store[key] === k}" aria-label="${label}: ${name}"></button>`).join('')}</div></div>`;
+}
+const toggle = (id, label, on) => `<label class="row"><span>${label}</span><input type="checkbox" class="switch" id="${id}"${on ? ' checked' : ''}></label>`;
+
+function body() {
+  const s = app.store;
+  if (cat === 'coach') return tiles('mascot') + tiles('aura') + toggle('chatter', 'Coach comments during puzzles', s.chatter);
+  if (cat === 'board') return tiles('board', 'Board colors')
+    + (s.board === 'custom' && !R.lockInfo(s, 'board', 'custom') ? `<label class="row"><span>Light squares</span><input type="color" id="light" value="${s.light}"></label><label class="row"><span>Dark squares</span><input type="color" id="dark" value="${s.dark}"></label>` : '')
+    + tiles('texture') + tiles('pieces', 'Pieces');
+  if (cat === 'finisher') return tiles('finisher', 'Plays when you deliver checkmate', 'two');
+  if (cat === 'effects') return tiles('trail') + '<h2 class="group">Arrow colors</h2>' + arrowRow('arrowUser', 'Your drawings') + arrowRow('arrowGood', 'Good ideas') + arrowRow('arrowBad', 'Threats');
+  if (cat === 'sound') {
+    const c = setup(s, soundCat);
+    return `<div class="chips">${Object.entries(CATEGORIES).map(([k, n]) => `<button data-sound="${k}" aria-pressed="${k === soundCat}">${n}${setup(s, k).mute ? ' (off)' : ''}</button>`).join('')}</div>`
+      + toggle('catOn', `${CATEGORIES[soundCat]} on`, !c.mute)
+      + `<label class="row"><span>Volume</span><input type="range" id="catVol" min="0.1" max="1" step="0.1" value="${c.vol}"></label>`
+      + tiles('sound', `Pack for ${CATEGORIES[soundCat].toLowerCase()}`, 'two')
+      + (s.sound ? '' : '<p class="small">All sound is switched off in Settings.</p>');
+  }
+  if (cat === 'card') return tiles('title', 'Title', 'two') + tiles('frame') + `<h2 class="group">Trophies on your card</h2>`
+    + (Object.keys(s.awards).length ? `<p class="small">Pick up to three.</p><div class="pickcups">${R.ACHIEVEMENTS.filter(a => s.awards[a.id]).map(a =>
+      `<button data-cup="${a.id}" aria-pressed="${s.showcase.includes(a.id)}" aria-label="${a.name}">${A.medal(a.id)}</button>`).join('')}</div>` : '<p class="small">Earn a trophy and you can show it here.</p>');
+  if (cat === 'places') return tiles('backdrop', 'Behind your coach on the home screen', 'two');
+  return '<p class="lead">Trophies unlock these. Tap one to try it.</p>' + R.ACHIEVEMENTS.map(a => {
+    const prizes = R.TROPHY_REWARDS.filter(r => r.trophy === a.id);
+    if (!prizes.length) return '';
+    const got = s.awards[a.id], n = got ? a.goal : Math.min(a.goal, a.value(s));
+    return `<div class="prize${got ? ' got' : ''}"><span class="trophy r${A.RARITY[a.id]}${got ? ' got' : ''}">${A.medal(a.id)}</span>
+      <div><strong>${a.name}</strong><small>${got ? 'Earned' : `${a.text} (${n} of ${a.goal})`}</small>${got ? '' : `<span class="meter"><i style="width:${n / a.goal * 100}%"></i></span>`}
+      ${prizes.map(r => `<button data-goto="${r.type}" data-key="${r.key}">${swatch(r.type, r.key, s)}<span>${r.name}</span></button>`).join('')}</div></div>`;
+  }).join('');
+}
+
+/* ---------- drawing the screen ---------- */
+function paint({ keep = true } = {}) {
+  const box = $('styleBody'), at = box.scrollTop, row = $('cats').scrollLeft;
+  stop($('stage'));
+  $('cats').innerHTML = CATS.map(([k, n]) => `<button data-cat="${k}" aria-pressed="${k === cat}">${n}${[...fresh].some(id => HOME[id.split(':')[0]] === k) ? '<i class="dot"></i>' : ''}</button>`).join('');
+  $('cats').scrollLeft = row;
+  $('stage').innerHTML = stage();
+  $('stage').hidden = cat === 'rewards';
+  $('styleItems').innerHTML = body();
+  box.scrollTop = keep ? at : 0;
+}
+// Anything from this category now counts as seen.
+function markSeen() {
+  const s = app.store, mine = unseen(s).filter(id => HOME[id.split(':')[0]] === cat);
+  if (mine.length) { s.seenItems.push(...mine); app.save(); }
+}
+export function show(open) {
+  if (open) { cat = open; pick = null; }
+  fresh = new Set(unseen(app.store));
+  markSeen();
+  paint({ keep: false });
+}
+export function leave() { pick = null; if ($('stage')) stop($('stage')); }
+
+function demo() {
+  const s = app.store, choice = look(), box = $('stage').querySelector('.mini');
+  if (cat === 'sound') {
+    const pack = pick?.type === 'sound' ? pick.key : setup(s, soundCat).pack;
+    return sample(s, soundCat, pack);
+  }
+  if (!box) return;
+  const at = i => box.querySelector(`[data-i="${i}"]`);
+  if (cat === 'finisher') {
+    const sq = at(2), host = box.querySelector('.grid');
+    finisherSound(s, choice.finisher, true);
+    finisher(host, choice.finisher, { x: sq.offsetLeft, y: sq.offsetTop, size: sq.offsetWidth }, sq.querySelector('img'), { still: matchMedia('(prefers-reduced-motion: reduce)').matches });
+  }
+  if (cat === 'effects') {
+    const from = at(8), to = at(1), img = from.querySelector('img'), size = from.offsetWidth;
+    if (!img || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    const mid = el => [el.offsetLeft + size / 2, el.offsetTop + size / 2];
+    img.animate([{ translate: '0 0' }, { translate: `0 ${to.offsetTop - from.offsetTop}px` }, { translate: `${to.offsetLeft - from.offsetLeft}px ${to.offsetTop - from.offsetTop}px` }], { duration: 650, easing: 'ease-in-out' });
+    trail(box.querySelector('.grid'), choice.trail, [mid(from), [mid(from)[0], mid(to)[1]], mid(to)], size);
+  }
+}
+
+export function bind() {
+  const screen = $('style');
+  screen.addEventListener('click', e => {
+    const el = e.target.closest('button');
+    if (!el) return;
+    const d = el.dataset, s = app.store;
+    if (d.cat) { cat = d.cat; pick = null; fresh = new Set(unseen(s)); markSeen(); return paint({ keep: false }); }
+    if (d.goto) { cat = HOME[d.goto]; if (d.goto === 'sound') soundCat = 'move'; pick = { type: d.goto, key: d.key }; fresh = new Set(unseen(s)); markSeen(); paint({ keep: false }); return requestAnimationFrame(demo); }
+    if (d.type) { pick = { type: d.type, key: d.key }; paint(); return requestAnimationFrame(demo); }
+    if (d.react) {
+      const skin = look().mascot, svg = $('tryCoach').firstElementChild, bad = d.react === 'mistake';
+      svg.dataset.mood = bad ? 'bad' : d.react === 'home' ? 'idle' : 'good';
+      delete svg.dataset.act; void svg.getBoundingClientRect();
+      if (d.react !== 'home') svg.dataset.act = bad ? 'lose' : 'win';
+      $('tryLine').textContent = `“${say(skin, d.react)}”`;
+      return;
+    }
+    if ('demo' in d) return demo();
+    if ('equip' in d || 'unequip' in d) {
+      const type = pick.type, key = 'unequip' in d ? CATALOG[type].base : pick.key;
+      pick = { type, key };
+      if (type === 'sound') app.equip('sounds', { ...s.sounds, [soundCat]: { ...setup(s, soundCat), pack: key, mute: false } });
+      else app.equip(type, key);
+      paint();
+      $('stage').querySelector('.show').classList.add('equipped');
+      return;
+    }
+    if (d.arrow) {
+      // two purposes never share a color: whoever had it takes the old one
+      const other = ['arrowUser', 'arrowGood', 'arrowBad'].find(k => k !== d.arrow && s[k] === d.key);
+      if (other) app.equip(other, s[d.arrow]);
+      app.equip(d.arrow, d.key);
+      return paint();
+    }
+    if (d.sound) { soundCat = d.sound; pick = null; return paint(); }
+    if (d.cup) {
+      const list = s.showcase.filter(id => s.awards[id]);
+      const next = list.includes(d.cup) ? list.filter(id => id !== d.cup) : [...list, d.cup].slice(-3);
+      app.equip('showcase', next);
+      return paint();
+    }
+  });
+  screen.addEventListener('change', e => {
+    const { id, checked, value } = e.target, s = app.store;
+    const sounds = patch => app.equip('sounds', { ...s.sounds, [soundCat]: { ...setup(s, soundCat), ...patch } });
+    if (id === 'chatter') app.equip('chatter', checked);
+    if (id === 'catOn') sounds({ mute: !checked });
+    if (id === 'catVol') sounds({ vol: +value });
+    if (id === 'light' || id === 'dark') app.equip(id, value);
+    paint();
+    if (id === 'catOn' && checked || id === 'catVol') sample(s, soundCat, setup(s, soundCat).pack);
+  });
+}

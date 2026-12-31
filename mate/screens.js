@@ -2,7 +2,9 @@
 import * as P from './progress.js';
 import * as R from './rewards.js';
 import * as A from './art.js';
-import { PIECE_SETS, BOARDS, TEXTURES, KINDS, swatch } from './looks.js';
+import { KINDS, swatch } from './looks.js';
+import { playerCard, placeFor } from './style.js';
+import { say } from './persona.js';
 
 const $ = id => document.getElementById(id);
 let app;                                  // { store, save, play, go, ready, chooseTopic, equip, openSettings }
@@ -24,21 +26,31 @@ export function chips() {
   const s = app.store, lv = P.level(s.xp);
   for (const el of document.querySelectorAll('.stats')) {
     el.innerHTML = `<span class="chip" title="Day streak">${A.icon('flame', s.dayStreak ? '' : 'off')}<b>${s.dayStreak}</b></span>
-      <span class="chip" title="Experience points">${A.icon('gem')}<b>${s.xp}</b></span>
+      <span class="chip" title="Experience points">${A.icon('xp')}<b>${s.xp}</b></span>
       <span class="chip lvl" title="Level ${lv.level}, ${lv.into} of ${lv.need} XP" style="--p:${lv.into / lv.need * 100}"><b>${lv.level}</b></span>`;
   }
 }
 
 /* ---------- home ---------- */
+let greeting = {};
+export const newGreeting = () => (greeting = {});
 export function home(message) {
   const s = app.store;
   P.rollDay(s);
   chips();
   const back = P.due(s).length, saved = Object.keys(s.mistakes).length, left = s.goal - s.today;
-  $('greet').textContent = message ? message : !app.ready() ? 'Setting up the pieces…'
+  const fact = message ? message : !app.ready() ? 'Setting up the pieces…'
     : back ? `${back} missed ${back === 1 ? 'puzzle is' : 'puzzles are'} back today. Give ${back === 1 ? 'it' : 'them'} another go.`
     : left > 0 ? `${plural(left, 'puzzle')} to go for today’s goal.` : 'Daily goal done! Anything extra is a bonus.';
+  // the coach's greeting stays the same until something about it changes
+  const event = left <= 0 ? 'homeDone' : back ? 'homeBack' : 'home', id = `${s.mascot}:${event}`;
+  if (greeting.id !== id) greeting = { id, text: say(s.mascot, event) };
+  $('greet').textContent = fact;
+  if (!message && app.ready()) $('greet').insertAdjacentHTML('afterbegin', `<b>${greeting.text}</b>`);
   $('heroMascot').innerHTML = A.mascot(left <= 0 ? 'good' : 'idle', 'bob');
+  const place = placeFor(s, s.backdrop);
+  if ($('scene').dataset.place !== place) { $('scene').dataset.place = place; $('scene').innerHTML = A.scenery(place); }
+  $('cardBtn').innerHTML = playerCard(s);
   $('playTopic').textContent = modeName();
   $('playArt').innerHTML = A.topic(s.mode);
   $('playBtn').disabled = !app.ready();
@@ -159,8 +171,11 @@ export function awards() {
     const b = e.target.closest('.trophy');
     if (!b) return;
     const a = R.ACHIEVEMENTS.find(x => x.id === b.dataset.id), { got, n } = info(a);
+    const gifts = R.TROPHY_REWARDS.filter(r => r.trophy === a.id);
+    const list = gifts.length ? `<div class="gifts">${gifts.map(g => `<span>${swatch(g.type, g.key, s)}<small>${g.name}</small></span>`).join('')}</div>` : '';
     detail(`<span class="trophy r${A.RARITY[a.id]}${got ? ' got' : ''}">${A.medal(a.id)}</span>`, a.name, a.text,
-      `<p class="rarity r${A.RARITY[a.id]}">${A.RARITY_NAME[A.RARITY[a.id]]}</p>` + (got ? `<p class="small">Earned ${fmt(got, { day: 'numeric', month: 'long', year: 'numeric' })}</p>` : `${meter(n / a.goal)}<p class="small">${n} of ${a.goal}</p>`));
+      list + `<p class="rarity r${A.RARITY[a.id]}">${A.RARITY_NAME[A.RARITY[a.id]]}</p>` + (got ? `<p class="small">Earned ${fmt(got, { day: 'numeric', month: 'long', year: 'numeric' })}</p>` : `${meter(n / a.goal)}<p class="small">${n} of ${a.goal}</p>`),
+      gifts.length && got ? ['Try them in Style', () => app.openStyle(gifts[0].type)] : null);
   };
   s.awardsSeen = Object.keys(s.awards);
   app.save();
@@ -254,15 +269,11 @@ export function insights() {
 export function settingChoices(voices) {
   const s = app.store;
   const choices = (id, entries, value) => {
-    $(id).innerHTML = entries.map(([k, inner, at, label]) => `<button type="button" role="radio" class="opt" data-v="${String(k).replaceAll('"', '&quot;')}" aria-checked="${String(k) === String(value)}"
-      ${label ? `aria-label="${label}${at ? `, locked until ${at} XP` : ''}"` : ''} ${at ? 'disabled' : ''}>${inner}${at ? `<span class="lockat">${A.icon('lock')}${at} XP</span>` : ''}</button>`).join('');
+    $(id).innerHTML = entries.map(([k, inner, label]) => `<button type="button" role="radio" class="opt" data-v="${String(k).replaceAll('"', '&quot;')}" aria-checked="${String(k) === String(value)}"
+      ${label ? `aria-label="${label}"` : ''}>${inner}</button>`).join('');
   };
-  choices('dailyGoal', [...new Set([1, 3, 5, 10, 15, 20, 30, 50])].map(n => [n, `<b>${n}</b>`, 0, plural(n, 'puzzle')]), s.goal);
+  choices('dailyGoal', [...new Set([1, 3, 5, 10, 15, 20, 30, 50])].map(n => [n, `<b>${n}</b>`, plural(n, 'puzzle')]), s.goal);
   choices('theme', [['system', 'Same as phone'], ['light', 'Light'], ['dark', 'Dark']].map(([k, n]) => [k, `<span class="themeico ${k}"></span>${n}`]), s.theme);
-  choices('boardStyle', Object.entries(BOARDS).map(([k, b]) => [k, `${swatch('board', k, s)}<span>${b[0]}</span>`, R.lockedAt(s, 'board', k), b[0]]), s.board);
-  choices('texture', Object.entries(TEXTURES).map(([k, t]) => [k, `${swatch('texture', k, s)}<span>${t[0]}</span>`, R.lockedAt(s, 'texture', k), t[0]]), s.texture);
-  choices('mascotSkin', Object.entries(A.SKINS).map(([k, n]) => [k, `${swatch('mascot', k, s)}<span>${n}</span>`, R.lockedAt(s, 'mascot', k), n]), s.mascot);
-  choices('pieceSet', Object.entries(PIECE_SETS).map(([k, n]) => [k, `${swatch('pieces', k, s)}<span>${n}</span>`, R.lockedAt(s, 'pieces', k), n]), s.pieces);
   const esc = t => t.replaceAll('<', '&lt;');
   choices('voice', [['', '<span>Phone default</span>'], ...voices.map(([k, n]) => [k, `<span>${esc(n)}</span>`])], voices.some(v => v[0] === s.voiceName) ? s.voiceName : '');
 }

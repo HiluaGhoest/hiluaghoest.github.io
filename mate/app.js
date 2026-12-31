@@ -5,7 +5,11 @@ import { Engine } from './engine.js';
 import * as speech from './speech.js';
 import * as A from './art.js';
 import * as V from './screens.js';
-import { pieceImg, BOARDS, TEXTURES, PIECE_SETS } from './looks.js';
+import { pieceImg, BOARDS, TEXTURES, CATALOG, ARROWS } from './looks.js';
+import * as Style from './style.js';
+import { sound, setup, finisherSound, CATEGORIES } from './sound.js';
+import { finisher, stop as stopFinisher, trail } from './effects.js';
+import { say as quipFor } from './persona.js';
 
 const Chess = window.Chess;
 X.setChess(Chess);
@@ -60,23 +64,14 @@ document.addEventListener('visibilitychange', () => {
 });
 
 /* ---------- sound ---------- */
-let audio;
-function tone(f, d, type = 'triangle', gain = .15, when = 0) {
-  if (!store.sound) return;
-  try {
-    audio ||= new AudioContext();
-    const t = audio.currentTime + when, o = audio.createOscillator(), g = audio.createGain();
-    o.type = type; o.frequency.value = f;
-    g.gain.setValueAtTime(gain * store.volume * 1.4, t); g.gain.exponentialRampToValueAtTime(.001, t + d);
-    o.connect(g).connect(audio.destination); o.start(t); o.stop(t + d);
-  } catch {}
-}
 const sfx = {
-  move: m => m?.captured ? tone(120, .14, 'square', .1) : tone(180, .09, 'triangle', .22),
-  good: () => [660, 880].forEach((f, i) => tone(f, .18, 'sine', .18, i * .09)),
-  win: () => [523, 659, 784, 1046].forEach((f, i) => tone(f, .3, 'triangle', .16, i * .1)),
-  bad: () => tone(160, .22, 'sawtooth', .07),
+  // checkmate has its own moment in correct(), so here it sounds like any other move
+  move: m => sound(store, m?.san.includes('+') ? 'check' : m?.captured ? 'capture' : 'move'),
+  good: () => sound(store, 'good'),
+  win: () => sound(store, 'win'),
+  bad: () => sound(store, 'bad'),
 };
+document.addEventListener('click', e => { if (e.target.closest('button:not(.sq)')) sound(store, 'ui'); });
 
 /* ---------- board ---------- */
 const PIECE = (c, t) => pieceImg(store.pieces, c, t);
@@ -124,6 +119,7 @@ function animate(board) {
       const [from] = left.splice(i, 1);
       slides = slides.filter(x => x.to !== to);
       slides.push({ from, to, start: performance.now() });
+      trailFrom(from, to);
     }
   }
   drawn = now;
@@ -136,6 +132,14 @@ function animate(board) {
     img.animate([{ transform: `translate(${(a.offsetLeft - b.offsetLeft) / img.offsetWidth * 100}%, ${(a.offsetTop - b.offsetTop) / img.offsetHeight * 100}%)` }, { transform: 'none' }],
       { duration: SLIDE, easing: 'ease-in-out' }).currentTime = performance.now() - x.start;
   }
+}
+function trailFrom(from, to) {
+  const a = $('board').querySelector(`[data-sq="${from}"]`), b = $('board').querySelector(`[data-sq="${to}"]`);
+  if (!a?.offsetWidth) return;
+  const size = a.offsetWidth, mid = el => [el.offsetLeft + size / 2, el.offsetTop + size / 2];
+  const [x1, y1] = mid(a), [x2, y2] = mid(b), dx = Math.abs(x2 - x1), dy = Math.abs(y2 - y1);
+  const knight = Math.abs(dx - 2 * dy) < 2 || Math.abs(dy - 2 * dx) < 2;
+  trail($('boardwrap'), store.trail, [[x1, y1], ...(knight ? [dx > dy ? [x2, y1] : [x1, y2]] : []), [x2, y2]], size);
 }
 function drawArrows() {
   const flip = puzzle.solver === 'b';
@@ -158,7 +162,18 @@ function clearDrawings() { marks.clear(); userArrows = []; }
 
 /* ---------- coach ---------- */
 let full = [];
-function say(title, sentences, { mood = 'idle', voice = false, label = null } = {}) {
+// A short remark in the coach's own voice. It sits above the explanation and never replaces it.
+function quip(event, chance = 1) {
+  const text = store.chatter && event && Math.random() < chance ? quipFor(store.mascot, event) : '';
+  $('quip').textContent = text;
+  $('quip').hidden = !text;
+}
+function act(kind) {
+  const svg = $('mascot').firstElementChild;
+  delete svg.dataset.act;
+  if (kind) { void svg.getBoundingClientRect(); svg.dataset.act = kind; }
+}
+function say(title, sentences, { mood = 'idle', voice = false, label = null, event = null, chance = 1 } = {}) {
   full = [].concat(sentences);
   // the bubble shows only the key point; the rest is one tap away
   const short = full[0].length < 30 && full[1] ? `${full[0]} ${full[1]}` : full[0];
@@ -167,6 +182,8 @@ function say(title, sentences, { mood = 'idle', voice = false, label = null } = 
   $('say').textContent = short;
   $('after').hidden = true;
   $('mascot').firstElementChild.dataset.mood = mood;
+  act(mood === 'good' ? 'win' : mood === 'bad' ? 'lose' : '');
+  if (event !== 'keep') quip(event, chance);
   $('bubble').className = 'bubble ' + (mood === 'good' || mood === 'bad' ? mood : '');
   for (const id of ['lineBtn', 'answerBtn']) $(id).hidden = true;
   $('whyBtn').hidden = short === full.join(' ') && short.length < 110;
@@ -209,7 +226,11 @@ function stats() {
 }
 
 /* ---------- screens ---------- */
-const HUBS = ['home', 'practice', 'path', 'awards', 'insights'];
+const HUBS = ['home', 'practice', 'path', 'style', 'awards', 'insights'];
+const draw = name => {
+  if (name === 'style') Style.show(); else V[name]();
+  $('nav').querySelector('[data-go=style]').classList.toggle('has-new', Style.unseen(store).length > 0);
+};
 function show(name) {
   screen = name;
   for (const id of [...HUBS, 'game']) $(id).hidden = id !== name;
@@ -218,7 +239,10 @@ function show(name) {
   if (name !== 'game') {
     gen++; speech.stop(); $('sheet').hidden = true; $('promo').hidden = true; $('toast').hidden = true;
     if (puzzle) setState(state === 'done' ? 'done' : 'busy');
-    V[name]();
+    stopFinisher($('boardwrap'));
+    if (name !== 'home') V.newGreeting();
+    if (name !== 'style') Style.leave();
+    draw(name);
   }
 }
 function go(name) { history.pushState({ name }, ''); show(name); }
@@ -272,6 +296,7 @@ async function start(p) {
   line = solution.slice();
   step = 0; selected = null; lastMove = null; hintLevel = 0; arrows = []; badge = null; clearDrawings();
   drawn = null; slides = []; autoHeld = false;
+  stopFinisher($('boardwrap'));
   $('toast').hidden = true; $('fx').replaceChildren();
   $('promo').hidden = true;
   const side = puzzle.solver === 'w' ? 'White' : 'Black';
@@ -280,13 +305,13 @@ async function start(p) {
   $('turn').textContent = `${side} to move`;
   $('meta').textContent = `Rated ${rating}`;
   const intro = puzzle.returning ? 'You missed this one before. Second chance! ' : puzzle.review ? 'From your mistakes. ' : '';
-  say(task, `${intro}Watch their last move.`);
+  say(task, `${intro}Watch their last move.`, { event: puzzle.returning || puzzle.review ? 'returning' : 'start', chance: .4 });
   setState('busy'); stats(); render();
   await wait(550);
   if (mine !== gen) return;
   lastMove = game.move(X.toMove(setup));
   sfx.move(lastMove);
-  say(task, `${intro}They played ${lastMove.san}. You play ${side}.`);
+  say(task, `${intro}They played ${lastMove.san}. You play ${side}.`, { event: 'keep' });
   setState('solve'); render(lastMove.to);
 }
 function play(name) {
@@ -318,7 +343,7 @@ function markFailed(kind) {
 }
 // Returns a line about what the solve was worth.
 function reward() {
-  if (puzzle.solvedOnce) return '';
+  if (puzzle.solvedOnce) return { text: '', party() {} };
   puzzle.solvedOnce = true;
   const startXp = store.xp;
   P.countSolve(store);
@@ -349,8 +374,8 @@ function reward() {
   if (clean) today.clean++;
   today.xp += store.xp - startXp; today.rating = store.rating;
   save(); stats();
-  celebrate(store.xp - startXp, unlocked, won);
-  return text;
+  const gained = store.xp - startXp, goal = store.today === store.goal;
+  return { text, won, unlocked, goal, party: () => celebrate(gained, unlocked, won) };
 }
 
 /* ---------- moving ---------- */
@@ -393,7 +418,7 @@ async function attempt(mv) {
   badge = { sq: played.to, key: label };
   puzzle.undo = { fenBefore, previous, line: verdict.line, fen: game.fen(), arrows: verdict.arrows };
   arrows = verdict.arrows; arrowKind = 'bad';
-  say(`${verdict.san}: ${X.BADGES[label][1].toLowerCase()}`, verdict.sentences, { mood: penalty ? 'bad' : 'idle', voice: true, label });
+  say(`${verdict.san}: ${X.BADGES[label][1].toLowerCase()}`, verdict.sentences, { mood: penalty ? 'bad' : 'idle', voice: true, label, event: penalty ? 'mistake' : 'ok' });
   $('lineBtn').hidden = !verdict.line.length;
   $('answerBtn').hidden = !penalty;
   setState('review'); render();
@@ -410,11 +435,20 @@ async function correct(fenBefore, rest, mine) {
     store.count[label] = (store.count[label] || 0) + 1;
   step++;
   const more = !solved;
-  let worth = '';
-  if (solved) { setState('done'); worth = reward(); sfx.win(); } else sfx.good();
-  say(solved ? `${info.san}: solved` : `${info.san}: ${X.BADGES[label][1].toLowerCase()}`, info.sentences, { mood: 'good', voice: true, label });
-  if (worth) after(worth);
+  const mated = solved && game.in_checkmate(), bonus = bonusNow();
+  let worth = null, event = label === 'great' || label === 'brilliant' ? 'great' : 'good';
+  if (solved) {
+    setState('done'); worth = reward();
+    event = worth.won?.length ? 'trophy' : worth.unlocked?.length ? 'unlock' : worth.goal ? 'goal' : mated ? 'mate'
+      : puzzle.failed || puzzle.hinted ? 'scrappy' : bonus === 1.5 ? 'fast' : event === 'great' ? 'great' : 'win';
+    if (!mated) sfx.win();
+  } else sfx.good();
+  say(solved ? `${info.san}: solved` : `${info.san}: ${X.BADGES[label][1].toLowerCase()}`, info.sentences,
+    { mood: 'good', voice: true, label, event, chance: solved || event === 'great' ? 1 : .4 });
+  if (worth?.text) after(worth.text);
   setButtons(); render();
+  if (mated) endGame().then(() => screen === 'game' && worth.party());
+  else worth?.party();
   if (more) {
     await wait(1100);
     if (mine !== gen) return;
@@ -427,6 +461,16 @@ async function correct(fenBefore, rest, mine) {
     await wait(3000);
     if (mine === gen && !autoHeld && screen === 'game' && !document.querySelector('dialog[open]')) next();
   }
+}
+
+// The checkmate finisher: the losing king, on the square where it stands.
+function endGame() {
+  const kind = store.finisher;
+  const sq = game.board().flatMap((row, r) => row.map((p, c) => p && p.type === 'k' && p.color === game.turn() ? 'abcdefgh'[c] + (8 - r) : null)).find(Boolean);
+  const cell = $('board').querySelector(`[data-sq="${sq}"]`);
+  if (kind === 'none' || !cell) { sound(store, 'mate'); return Promise.resolve(); }
+  finisherSound(store, kind);
+  return finisher($('boardwrap'), kind, { x: cell.offsetLeft, y: cell.offsetTop, size: cell.offsetWidth }, cell.querySelector('img'), { still: still.matches });
 }
 
 function retry() {
@@ -460,7 +504,7 @@ function showAnswer() {
   puzzle.hinted = true; hintLevel = 3;
   const m = new Chess(game.fen()).move(X.toMove(line[step]));
   arrows = [[m.from, m.to]]; arrowKind = '';
-  say(`The move is ${m.san}`, 'Play it and I will explain why it works.');
+  say(`The move is ${m.san}`, 'Play it and I will explain why it works.', { event: 'answer' });
   render();
 }
 function hint() {
@@ -468,7 +512,7 @@ function hint() {
   puzzle.hinted = true; showTimer();
   hintLevel = Math.min(3, hintLevel + 1);
   const u = line[step], piece = game.get(u.slice(0, 2)), idea = X.ideaFor(puzzle.themes);
-  if (hintLevel === 1) say(`Think: ${idea.name}`, idea.tip);
+  if (hintLevel === 1) say(`Think: ${idea.name}`, idea.tip, { event: 'hint' });
   if (hintLevel === 2) say(`Use your ${X.NAME[piece.type]}`, `It is the one on ${u.slice(0, 2)}. Where does it want to go?`);
   if (hintLevel === 3) { arrows = [[u.slice(0, 2), u.slice(2, 4)]]; arrowKind = ''; say('Here it is', `Move your ${X.NAME[piece.type]} to ${u.slice(2, 4)}.`); }
   render();
@@ -572,9 +616,12 @@ function celebrate(xp, unlocked, won) {
   const colors = ['#6a4cf0', '#ffad1f', '#1f9d57', '#8f88c9', '#ff6a5a'];
   $('fx').innerHTML = `<b class="xpfly">+${xp} XP</b>` + (still.matches ? '' : Array.from({ length: 28 }, (_, i) =>
     `<i style="--x:${Math.cos(i * 2.4) * (30 + i * 4)}px;--y:${-70 - (i % 7) * 22}px;--r:${i * 67}deg;background:${colors[i % 5]}"></i>`).join(''));
-  const prize = won[0] ? [A.medal(won[0].id), 'Trophy earned', won[0].name, 'awards']
-    : unlocked[0] ? [A.icon('gem'), 'Unlocked on your path', unlocked[0].name, 'path'] : null;
+  const gifts = R.TROPHY_REWARDS.filter(r => won.some(a => a.id === r.trophy));
+  const prize = won[0] ? [A.medal(won[0].id), `Trophy earned: ${won[0].name}`, gifts.length ? `New in Style: ${gifts.map(g => g.name).join(', ')}` : won[0].text, gifts.length ? 'style' : 'awards']
+    : unlocked[0] ? [A.icon('xp'), 'Unlocked on your path', unlocked[0].name, 'path'] : null;
   if (!prize) return;
+  sound(store, 'trophy');
+  if (gifts.length || unlocked.length) setTimeout(() => sound(store, 'unlock'), 550);
   const [art, head, name, to] = prize;
   $('toast').innerHTML = `${art}<span><strong>${head}</strong><small>${name}</small></span>`;
   $('toast').hidden = false;
@@ -624,8 +671,12 @@ function applyLook() {
   root.style.setProperty('--sq-l', light || store.light);
   root.style.setProperty('--sq-d', deep || store.dark);
   root.style.setProperty('--tex', (TEXTURES[store.texture] || TEXTURES.none)[1]);
-  const skin = A.setSkin(store.mascot), coach = $('mascot').firstElementChild;
-  if (coach?.dataset.skin !== skin) $('mascot').innerHTML = A.mascot(coach?.dataset.mood);
+  root.style.setProperty('--arrow-user', (ARROWS[store.arrowUser] || ARROWS.orange)[1]);
+  root.style.setProperty('--arrow-good', (ARROWS[store.arrowGood] || ARROWS.green)[1]);
+  root.style.setProperty('--arrow-bad', (ARROWS[store.arrowBad] || ARROWS.red)[1]);
+  $('boardwrap').dataset.board = store.board;
+  const skin = A.setSkin(store.mascot), aura = A.setAura(store.aura), coach = $('mascot').firstElementChild;
+  if (coach?.dataset.skin !== skin || coach.dataset.aura !== aura) $('mascot').innerHTML = A.mascot(coach?.dataset.mood);
   paintBars();
 }
 function paintBars() {
@@ -645,11 +696,6 @@ function fillSettings() {
   $('speak').checked = store.speak;
   $('speak').disabled = !speech.supported();
   $('rate').value = store.rate;
-  $('custom').hidden = store.board !== 'custom';
-  $('light').value = store.light;
-  $('dark').value = store.dark;
-  $('preview').innerHTML = [['b', 'n'], ['w', 'q'], ['b', 'k'], ['w', 'n']]
-    .map(([c, t], i) => `<span class="sq ${i % 2 ? 'dark' : ''}" style="--pos:${i * 33.3}% 0">${PIECE(c, t)}</span>`).join('');
 }
 if (speech.supported()) speechSynthesis.addEventListener?.('voiceschanged', fillSettings);
 function changed(key, value, then) {
@@ -659,7 +705,7 @@ function changed(key, value, then) {
   applyLook(); fillSettings(); stats();
   rows.forEach((r, i) => (r.scrollLeft = at[i]));
   if (screen === 'game') { if (puzzle) render(); }
-  else V[screen]();
+  else if (screen !== 'style') draw(screen);          // the Style screen repaints itself
   then?.();
 }
 function setting(id, key, value, then) { $(id).onchange = e => changed(key, value(e), then); }
@@ -669,15 +715,13 @@ setting('sound', 'sound', checked, () => sfx.good());
 setting('volume', 'volume', number, () => sfx.good());
 setting('speak', 'speak', checked, () => (store.speak ? read('I will read my explanations out loud.') : speech.stop()));
 setting('rate', 'rate', number);
-setting('light', 'light', e => e.target.value);
-setting('dark', 'dark', e => e.target.value);
 function testVoice() {
   $('speechNote').textContent = `Playing: ${$('voice').querySelector('[aria-checked=true]').textContent.trim()}`;
   $('speechNote').hidden = false;
   read('Knight takes f3, check. This is how I sound.');
 }
 $('testVoice').onclick = testVoice;
-const PICKERS = { dailyGoal: 'goal', theme: 'theme', boardStyle: 'board', texture: 'texture', pieceSet: 'pieces', mascotSkin: 'mascot', voice: 'voiceName' };
+const PICKERS = { dailyGoal: 'goal', theme: 'theme', voice: 'voiceName' };
 $('settings').addEventListener('click', e => {
   const b = e.target.closest('.opt'), row = b?.parentElement.id;
   if (!b || !PICKERS[row]) return;
@@ -701,11 +745,25 @@ $('playBtn').onclick = () => play('puzzles');
 $('topicChange').onclick = () => go('practice');
 $('mistakeCard').onclick = () => play('mistakes');
 $('nextCard').onclick = () => go('path');
+function openStyle(category) {
+  if ($('settings').open) $('settings').close();
+  if (screen === 'home') go('style'); else { history.replaceState({ name: 'style' }, ''); show('style'); }
+  if (category) Style.show(category);
+}
+$('styleLink').onclick = () => openStyle('coach');
+$('cardBtn').onclick = () => openStyle('card');
 $('goalCard').onclick = () => openSettings('goalHead');
 
 /* ---------- boot ---------- */
 for (const el of document.querySelectorAll('[data-icon]')) el.insertAdjacentHTML('afterbegin', A.icon(el.dataset.icon));
-V.init({ store, save, play, go, ready: () => !!pack, chooseTopic, equip, openSettings });
+// Anything equipped that the player has not earned goes back to the standard one.
+for (const [type, c] of Object.entries(CATALOG)) if (type !== 'sound' && R.lockInfo(store, type, store[type])) store[type] = c.base;
+for (const k of Object.keys(CATEGORIES)) if (R.lockInfo(store, 'sound', setup(store, k).pack)) store.sounds[k] = { ...setup(store, k), pack: 'classic' };
+// Trophy rewards already earned show up as new; what was there before does not.
+store.seenItems ||= R.earned(store).filter(id => !R.TROPHY_REWARDS.some(r => `${r.type}:${r.key}` === id));
+V.init({ store, save, play, go, ready: () => !!pack, chooseTopic, equip, openSettings, openStyle: type => openStyle(type === 'sound' ? 'sound' : { aura: 'coach', title: 'card', frame: 'card', trail: 'effects', finisher: 'finisher', board: 'board' }[type]) });
+Style.init({ store, save, equip });
+Style.bind();
 async function boot() {
   applyLook();
   window.caches?.keys().then(keys => keys.filter(k => k.startsWith('webllm')).forEach(k => caches.delete(k)));
@@ -720,7 +778,7 @@ async function boot() {
     V.home('Puzzles did not load. Check that puzzles.json is next to index.html, then reload.');
     return;
   }
-  if (screen !== 'game') V[screen]();
+  if (screen !== 'game') draw(screen);
   engine.start().catch(console.error);
 }
 boot();

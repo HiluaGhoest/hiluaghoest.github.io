@@ -19,11 +19,13 @@
   <div class="scroll"><div class="columns">
     <div>
       <div class="hero">
+        <div id="scene" aria-hidden="true"></div>
         <div class="talk"><p id="greet" role="status">Setting up the pieces…</p></div>
         <div id="heroMascot"></div>
         <button id="playBtn" class="bigplay" disabled><span id="playArt"></span><span><strong>Play</strong><small id="playTopic">Shuffle</small></span></button>
         <button id="topicChange" class="change">Change topic</button>
       </div>
+      <button id="cardBtn" aria-label="Your player card"></button>
       <button id="goalCard" class="panel goalcard" aria-label="Daily goal, tap to change">
         <span class="cardhead"><strong>Daily goal</strong><span id="hGoalText"></span></span>
         <span id="hGoal"></span><ul id="week"></ul>
@@ -62,6 +64,7 @@
     <div class="coach" aria-live="polite">
       <div id="mascot"></div>
       <div class="bubble" id="bubble">
+        <p id="quip" hidden></p>
         <h2 id="title"></h2>
         <p id="say"></p>
         <p id="after" hidden></p>
@@ -105,10 +108,17 @@
   <div class="scroll" id="awardsBody"></div>
 </section>
 
+<section id="style" class="screen hub" hidden>
+  <header class="bar"><h1>Style</h1><div class="stats"></div></header>
+  <div id="cats" class="chips"></div>
+  <div class="scroll" id="styleBody"><div id="stage"></div><div id="styleItems"></div></div>
+</section>
+
 <nav id="nav" aria-label="Main">
   <button data-go="home" data-icon="home">Home</button>
   <button data-go="practice" data-icon="practice">Practice</button>
   <button data-go="path" data-icon="path">Path</button>
+  <button data-go="style" data-icon="style">Style</button>
   <button data-go="awards" data-icon="trophy">Trophies</button>
   <button data-go="insights" data-icon="chart">Insights</button>
 </nav>
@@ -132,13 +142,8 @@
   <p class="small">For other voices, open your phone’s Settings, search for “text-to-speech” and choose or download an English voice there.</p>
   <p class="small" id="speechNote" role="status" hidden></p>
   <h4>Appearance</h4>
-  <p class="label" id="mascotSkinLabel">Coach</p><div id="mascotSkin" class="opts carousel" role="radiogroup" aria-labelledby="mascotSkinLabel"></div>
-  <div id="preview" aria-hidden="true"></div>
   <p class="label" id="themeLabel">Theme</p><div id="theme" class="opts three" role="radiogroup" aria-labelledby="themeLabel"></div>
-  <p class="label" id="boardStyleLabel">Board colors</p><div id="boardStyle" class="opts carousel" role="radiogroup" aria-labelledby="boardStyleLabel"></div>
-  <div id="custom"><label class="row"><span>Light squares</span><input type="color" id="light"></label><label class="row"><span>Dark squares</span><input type="color" id="dark"></label></div>
-  <p class="label" id="textureLabel">Board texture</p><div id="texture" class="opts carousel" role="radiogroup" aria-labelledby="textureLabel"></div>
-  <p class="label" id="pieceSetLabel">Pieces</p><div id="pieceSet" class="opts carousel" role="radiogroup" aria-labelledby="pieceSetLabel"></div>
+  <button id="styleLink" class="btn ghost" type="button">Coach, board, pieces and effects</button>
   <h4>Offline</h4>
   <p class="small" id="offline">Checking…</p>
   <p class="small">Puzzles from Lichess (CC0). Engine: Stockfish (GPLv3). <a href="CREDITS.txt">Credits and licences</a>.</p>

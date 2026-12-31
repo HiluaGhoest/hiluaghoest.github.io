@@ -51,10 +51,50 @@ const SKIN = {
     P('M32 39H52Q48 47 40 46Q34 45 32 39Z', '#fff') + '<circle cx="40" cy="42" r="2.6" fill="#242149"/>', [42, 42], '#fff'),
 };
 export const SKINS = { classic: 'Classic', cute: 'Cute', warlord: 'Warlord', revenant: 'Revenant', engine: 'Engine', onyx: 'Onyx' };
-let chosen = 'classic';
+export const AURAS = { none: 'No aura', crown: 'Crown', embers: 'Embers', storm: 'Storm' };
+const STAR = (x, y, r, fill) => `<path transform="translate(${x} ${y}) scale(${r / 10})" d="M0-10L2.6-3 10-3 4 1.8 6.5 9 0 4.6-6.5 9-4 1.8-10-3-2.6-3Z" fill="${fill}"/>`;
+const FLAME = (x, y, k, fill) => `<path transform="translate(${x} ${y}) scale(${k})" d="M0-16C2-8 9-5 9 3A9 9 0 01-9 3C-9-2-6-4-4-6-4-2-2-1-1 0-3-7-2-11 0-16Z" fill="${fill}"/>`;
+const HEART = (x, y, k) => `<path transform="translate(${x} ${y}) scale(${k})" d="M0 8C-14-2-7-12 0-4 7-12 14-2 0 8Z" fill="#ff6f8d"/>`;
+const BOLT = (x, y, k, fill) => `<path transform="translate(${x} ${y}) scale(${k})" d="M2-12L-7 2H-1L-3 12 8-3H1L5-12Z" fill="${fill}"/>`;
+const WORD = (t, x, y, fill) => `<text x="${x}" y="${y}" font-family="Nunito,sans-serif" font-weight="900" font-size="15" text-anchor="middle" fill="${fill}">${t}</text>`;
+// What appears around each coach when something goes well or badly.
+const FX = {
+  classic: [STAR(104, 22, 10, '#ffad1f') + STAR(16, 32, 6, '#ffad1f'), WORD('?', 104, 30, '#d84232')],
+  cute: [HEART(104, 24, 1) + HEART(16, 40, .7) + STAR(100, 60, 6, '#ffad1f'), '<path d="M100 40q9 13 0 17-9-4 0-17z" fill="#59b7ff"/>'],
+  warlord: [FLAME(104, 30, 1, '#ff5a45') + FLAME(18, 34, .7, '#ffad1f') + STAR(100, 70, 6, '#ffad1f'), '<path d="M14 70q-12-2-8-12M18 80q-14 2-14 14" fill="none" stroke="#d84232" stroke-width="4" stroke-linecap="round"/>' + WORD('!!', 102, 28, '#d84232')],
+  revenant: [FLAME(102, 34, 1, '#9c86ff') + FLAME(18, 50, .8, '#6a4cf0') + FLAME(108, 78, .6, '#c7baff'), WORD('R.I.P.', 96, 24, '#8f88c9')],
+  engine: [WORD('+1.0', 99, 22, '#1f9d57') + '<path d="M10 40h14M6 50h14" stroke="#1f9d57" stroke-width="4" stroke-linecap="round"/>', WORD('ERR', 99, 22, '#ff5a45') + '<path d="M8 38h16M14 48h16M6 58h12" stroke="#ff5a45" stroke-width="4"/>'],
+  onyx: [STAR(102, 24, 8, '#ffad1f'), WORD('…', 100, 26, '#8f88c9')],
+};
+const AURA = {
+  none: ['', ''],
+  crown: ['', '<path d="M42 16l8 8 9-16 9 16 8-8-3 18H45z" fill="#ffad1f" stroke="#c97c00" stroke-width="2" stroke-linejoin="round"/>'],
+  embers: ['<g class="aura aura-embers">' + [[14, 100, .8], [30, 60, .5], [102, 96, .9], [112, 60, .55], [92, 30, .45]].map(([x, y, k]) => FLAME(x, y, k, '#ff8a1f')).join('') + '</g>', ''],
+  storm: ['<g class="aura aura-storm">' + BOLT(14, 40, 1.3, '#ffd23f') + BOLT(108, 34, 1, '#9c86ff') + BOLT(108, 90, 1.2, '#ffd23f') + BOLT(12, 92, .8, '#9c86ff') + '</g>', ''],
+};
+let chosen = 'classic', worn = 'none';
 export const setSkin = key => (chosen = SKIN[key] ? key : 'classic');
-export const mascot = (mood = 'idle', cls = '', key = chosen) =>
-  `<svg class="mascot ${cls}" data-skin="${key}" data-mood="${mood}" viewBox="0 0 120 128" aria-hidden="true">${SKIN[key] || SKIN.classic}</svg>`;
+export const setAura = key => (worn = AURA[key] ? key : 'none');
+export const mascot = (mood = 'idle', cls = '', key = chosen, aura = worn) => {
+  const skin = SKIN[key] ? key : 'classic', [behind, above] = AURA[aura] || AURA.none;
+  return `<svg class="mascot ${cls}" data-skin="${skin}" data-aura="${aura}" data-mood="${mood}" viewBox="0 0 120 128" aria-hidden="true">${behind}${SKIN[skin]}${above}
+  <g class="fx fx-win">${FX[skin][0]}</g><g class="fx fx-lose">${FX[skin][1]}</g></svg>`;
+};
+
+/* ---------- home-screen places ---------- */
+const w = o => `fill="#fff" fill-opacity="${o}"`;
+const towers = (x, width, top, o) => `<path d="M${x} 150V${top}h${width / 5}v8h${width / 5}v-8h${width / 5}v8h${width / 5}v-8h${width / 5}V150Z" ${w(o)}/>`;
+const SCENE = {
+  classic: '',
+  stables: `<path d="M196 150V86l60-34 60 34v64Z" ${w(.14)}/><path d="M236 150v-40q20-24 40 0v40Z" ${w(.16)}/><path d="M0 118h190M0 134h190" stroke="#fff" stroke-opacity=".22" stroke-width="5"/>`
+    + [6, 52, 98, 144].map(x => `<rect x="${x}" y="106" width="8" height="44" rx="3" ${w(.24)}/>`).join('') ,
+  courtyard: `<rect x="0" y="58" width="360" height="10" ${w(.18)}/>` + [0, 72, 144, 216, 288].map(x => `<path d="M${x} 150V68h72v82H${x + 60}v-48q-24-34-48 0v48Z" ${w(.13)}/>`).join('')
+    + `<ellipse cx="180" cy="140" rx="46" ry="9" ${w(.3)}/><path d="M180 136v-30M180 108q-22-4-24 22M180 108q22-4 24 22" fill="none" stroke="#c7e4ff" stroke-opacity=".7" stroke-width="3" stroke-linecap="round"/>`,
+  castle: towers(0, 62, 44, .17) + towers(298, 62, 44, .17) + towers(62, 236, 100, .11) + towers(132, 96, 66, .2)
+    + `<path d="M166 150v-26q14-18 28 0v26Z" fill="#242149" fill-opacity=".35"/><path d="M31 44V22M329 44V22M180 66V42" stroke="#fff" stroke-opacity=".5" stroke-width="3"/><path d="M31 22h22l-7 7 7 7H31ZM329 22h22l-7 7 7 7h-22ZM180 42h22l-7 7 7 7h-22Z" fill="#ffad1f" fill-opacity=".85"/>`,
+};
+export const PLACES = { classic: 'Chess floor', stables: 'The stables', courtyard: 'The courtyard', castle: 'The castle' };
+export const scenery = key => `<svg class="scenery" viewBox="0 0 360 150" preserveAspectRatio="xMidYMax slice" aria-hidden="true">${SCENE[key] || ''}</svg>`;
 
 /* ---------- small icons ---------- */
 const I = {
@@ -63,11 +103,15 @@ const I = {
   path: '<path d="M5 20h9v-8H5V4h9" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" stroke-dasharray="3 4"/><path d="M15 2h7l-2 3 2 3h-7z" fill="currentColor"/><circle cx="5" cy="20" r="3" fill="currentColor"/>',
   trophy: '<path d="M7 3h10v6a5 5 0 01-10 0zM10 14h4v4h3v3H7v-3h3z" fill="currentColor"/><path d="M7 5H3.5c0 4 2 6 4 6M17 5h3.5c0 4-2 6-4 6" fill="none" stroke="currentColor" stroke-width="2"/>',
   chart: '<rect x="3" y="12" width="5" height="9" rx="1.5" fill="currentColor"/><rect x="10" y="3" width="5" height="18" rx="1.5" fill="currentColor"/><rect x="17" y="8" width="5" height="13" rx="1.5" fill="currentColor"/>',
+  xp: '<circle cx="12" cy="12" r="11" fill="#6a4cf0"/><circle cx="12" cy="12" r="8.6" fill="none" stroke="#c7baff" stroke-width="1.2"/><path d="M12 5.6l1.8 3.9 4.2.5-3.1 2.9.8 4.2-3.7-2.1-3.7 2.1.8-4.2L6 10l4.2-.5z" fill="#fff"/>',
+  style: '<path d="M12 2a10 10 0 100 20c2 0 2.500-1.500 1.800-2.800-.8-1.600.2-3.200 2-3.200H18a4 4 0 004-4c0-5.500-4.500-10-10-10z" fill="currentColor"/><g fill="var(--card)"><circle cx="7" cy="11" r="1.800"/><circle cx="10" cy="6.800" r="1.800"/><circle cx="15" cy="6.800" r="1.800"/><circle cx="17.500" cy="11" r="1.800"/></g>',
+  shards: '<path d="M4 4l7 2-3 6zM14 3l6 5-7 3zM3 15l7-1-2 7zM13 14l8 1-5 6z" fill="currentColor"/>',
+  bolt: '<path d="M14 1L4 14h6l-2 9 12-14h-7z" fill="currentColor"/>',
+  play: '<path d="M7 4l13 8-13 8z" fill="currentColor"/>',
   gear: '<path d="M10 2h4l.6 3 2.6 1.5 2.9-1 2 3.4-2.3 2v3l2.3 2-2 3.5-2.9-1L14.6 20l-.6 3h-4l-.6-3-2.6-1.5-2.9 1-2-3.5 2.3-2v-3l-2.3-2 2-3.4 2.9 1L9.4 5z" transform="translate(0 -.5)" fill="currentColor"/><circle cx="12" cy="12" r="3.6" fill="var(--card)"/>',
   back: '<path d="M15 4l-8 8 8 8" fill="none" stroke="currentColor" stroke-width="3.6" stroke-linecap="round" stroke-linejoin="round"/>',
   close: '<path d="M6 6l12 12M18 6L6 18" stroke="currentColor" stroke-width="3.4" stroke-linecap="round"/>',
   flame: '<path d="M12 1.500c1 4 7.500 7 7.500 13.500a7.500 7.500 0 01-15 0c0-3 1.500-5 3-6 .2 2 1 3 2 3.500C9 8 10 4 12 1.500z" fill="#ff8a1f"/><path d="M12 11c.5 2.500 4 4 4 6.500a4 4 0 01-8 0c0-2 1.500-3 2-4 .3 1 .8 1.500 1.500 1.700-.3-1.700 0-3 .5-4.200z" fill="#ffd23f"/>',
-  gem: '<path d="M6 3h12l4 6-10 13L2 9z" fill="#6a4cf0"/><path d="M6 3l3 6h6l3-6zM9 9l3 13 3-13z" fill="#9c86ff"/><path d="M2 9h20" stroke="#c7baff" stroke-width="1"/>',
   lock: '<path d="M7 11V8a5 5 0 0110 0v3" fill="none" stroke="currentColor" stroke-width="3"/><rect x="4" y="10" width="16" height="12" rx="3" fill="currentColor"/><circle cx="12" cy="15.500" r="2" fill="var(--card)"/>',
   check: '<path d="M4 13l5 5L20 6" fill="none" stroke="currentColor" stroke-width="4.2" stroke-linecap="round" stroke-linejoin="round"/>',
   star: '<path d="M12 2l3 6.500 7 .8-5.200 4.800 1.400 7L12 17.500 5.800 21.100l1.400-7L2 9.300l7-.8z" fill="currentColor"/>',

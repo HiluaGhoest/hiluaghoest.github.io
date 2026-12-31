@@ -23,14 +23,22 @@ On a computer: `python3 -m http.server 8000`, then open http://localhost:8000. O
 | app.js | Board, moves, settings, navigation |
 | screens.js | Home, practice, skill path, trophies, insights |
 | art.js | Coach skins, icons, topic pictures and medals, drawn as SVG |
-| looks.js, pieces.js | Boards, textures and piece drawings |
+| style.js | The Style screen and the player card |
+| looks.js, pieces.js | Every cosmetic's catalog, boards, textures and piece drawings |
+| persona.js | Each coach's personality and lines |
+| sound.js | Sound packs and finisher sounds, synthesized (no audio files) |
+| effects.js | Checkmate finishers and move trails |
 | progress.js | Rating, streaks, speed bonus, mistake schedule, per-theme record |
-| rewards.js | Skill path unlocks, daily quests, achievements |
+| rewards.js | Skill path unlocks, trophy rewards, daily quests, achievements |
+
+## Adding things
+- A coach: draw it in art.js (`SKIN`, `SKINS`, `FX`) and give it a `trait` and lines for every event in persona.js.
+- A reward: add the choice to its list, then one row in `TROPHY_REWARDS` or `PATH` in rewards.js. Anything not listed there is free.
 
 No LLM is used: every sentence comes from the engine and the code.
 
 ## Tests
-`node test-progress.mjs`, `node test-rewards.mjs` and `node test-explain.mjs` (every solution move, a few minutes; `STEP=40` for a quick run).
+`node test-progress.mjs`, `node test-rewards.mjs`, `node test-persona.mjs` and `node test-explain.mjs` (every solution move, a few minutes; `STEP=40` for a quick run).
 
 ## Licences
 Stockfish is GPLv3: if you publish the app, keep its licence text (CREDITS.txt) and keep your source available.
