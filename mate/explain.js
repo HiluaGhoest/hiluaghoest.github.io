@@ -208,7 +208,39 @@ function motifs(fen, uci, spoil = true) {
 }
 
 // line[0] is the correct move being explained; the rest is how it plays out.
-export function explainCorrect(fen, line, { spoil = true } = {}) {
+// The puzzle's own tags, used when the board alone gives nothing specific to say. Most telling first.
+const ABOUT = {
+  backRankMate: 'a back rank mate: the king is stuck behind its own pieces',
+  smotheredMate: 'a smothered mate: the king is boxed in by its own pieces',
+  doubleCheck: 'a double check, which only a king move can answer',
+  discoveredCheck: 'a discovered check: one piece moves and another gives check',
+  fork: 'a fork: one piece attacking two things at once',
+  pin: 'a pin: a piece that cannot move because something bigger stands behind it',
+  skewer: 'a skewer: attack a big piece and take what is behind it',
+  discoveredAttack: 'a discovered attack: moving one piece opens the line of another',
+  deflection: 'deflection: dragging a defender away from its job',
+  attraction: 'attraction: luring a piece onto a bad square',
+  capturingDefender: 'removing the defender',
+  interference: 'interference: cutting the line between a piece and what it protects',
+  intermezzo: 'an in-between move: a bigger threat before the expected reply',
+  clearance: 'clearance: moving your own piece out of the way',
+  xRayAttack: 'an x-ray: a piece acting through another one',
+  trappedPiece: 'a trapped piece with nowhere safe to go',
+  hangingPiece: 'a loose piece that is not defended well enough',
+  zugzwang: 'zugzwang: any move they make only hurts them',
+  promotion: 'getting a pawn through to promote',
+  advancedPawn: 'a dangerous advanced pawn',
+  exposedKing: 'a king with too little cover',
+  sacrifice: 'a sacrifice: giving up material to get something better',
+  quietMove: 'a quiet move: the key is neither a check nor a capture',
+};
+const GENERIC = /^(That is the right idea|It is a quiet move|The point is what follows|It gives check, so|It trades on|It creates a serious threat)/;
+export const about = themes => {
+  const key = Object.keys(ABOUT).find(k => themes.includes(k));
+  return key ? `This puzzle turns on ${ABOUT[key]}.` : '';
+};
+
+export function explainCorrect(fen, line, { spoil = true, themes = [] } = {}) {
   const { m, game, sentences, arrows } = motifs(fen, line[0], spoil);
   if (game.in_checkmate()) return { san: m.san, ...mateFacts(game) };
 
@@ -236,6 +268,9 @@ export function explainCorrect(fen, line, { spoil = true } = {}) {
       ? `Your pawn is now ${toGo === 1 ? 'one step' : 'two steps'} from promoting.`
       : 'It is a quiet move that improves your position.');
   }
+  const idea = about(themes);
+  // the idea goes first, so it is what shows in the coach's bubble
+  if (idea && sentences.every(x => GENERIC.test(x))) sentences.unshift(idea);
   return { san: m.san, sentences, arrows };
 }
 
@@ -346,14 +381,23 @@ export const BADGES = {
   brilliant: ['!!', 'Brilliant'], great: ['!', 'Great move'], best: ['★', 'Best move'], good: ['✓', 'Good'],
   miss: ['✕', 'Miss'], mistake: ['?', 'Mistake'], blunder: ['??', 'Blunder'],
 };
-// line[0] is a correct move. Brilliant: it offers material. Great: quiet and hard to see.
+// line is the solution from here on, line[0] being the move just found.
+// Brilliant: a real sacrifice, still paid for after their reply, from a position not already won.
+// Great: a quiet move that is not just saving a piece or pushing a pawn home, and that wins.
 export function judge(fen, line) {
-  const g = new Chess(fen), m = g.move(toMove(line[0]));
+  const g = new Chess(fen), before = pieces(g), m = g.move(toMove(line[0]));
   if (g.in_checkmate()) return 'best';
+  const me = m.color, start = balance(new Chess(fen), me);
   const takes = g.moves({ verbose: true }).some(x => x.to === m.to && x.captured);
-  if (takes && m.piece !== 'p' && m.piece !== 'k' && VAL[m.piece] - (VAL[m.captured] || 0) >= 2) return 'brilliant';
-  if (!m.captured && !m.promotion && !g.in_check()) return 'great';
-  return 'best';
+  if (takes && m.piece !== 'p' && m.piece !== 'k' && VAL[m.piece] - (VAL[m.captured] || 0) >= 2 &&
+    start < 5 && swing(fen, line, me, 3).diff <= -2) return 'brilliant';
+  if (m.captured || m.promotion || g.in_check() || new Chess(fen).in_check()) return 'best';
+  const fleeing = m.piece !== 'p' && attackers(before, m.from, other(me)).length > 0;
+  const queening = m.piece === 'p' && (me === 'w' ? +m.to[1] >= 7 : +m.to[1] <= 2);
+  if (fleeing || queening) return 'best';
+  const end = new Chess(fen);
+  line.forEach(u => end.move(toMove(u)));
+  return end.in_checkmate() || swing(fen, line, me, line.length).diff >= 3 ? 'great' : 'best';
 }
 export const judgeWrong = v => v.kind === 'good' ? 'good' : v.kind === 'miss' ? 'miss'
   : v.mistake === 'material' && v.loss < 3 ? 'mistake' : 'blunder';

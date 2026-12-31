@@ -142,3 +142,8 @@ dialog>form{margin-top:16px;display:flex}
 @media (max-height:660px){#mascot{display:none}#say{-webkit-line-clamp:2}}
 @media (max-width:359px){.chip.lvl{display:none}h1{font-size:20px}}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+
+.recap { margin: 12px 0 4px; text-align: left; }
+.recap div { display: flex; justify-content: space-between; gap: 12px; padding: 7px 0; border-bottom: 2px solid var(--line, rgba(127, 127, 200, .25)); }
+.recap dt { font-weight: 600; }
+.recap dd { margin: 0; font-weight: 900; }

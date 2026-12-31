@@ -16,4 +16,10 @@ assert.deepEqual(P.summary(s.stats.fork), { tried: 2, accuracy: 0.5, mastery: 'J
 const w = P.days(s, 7, '2027-01-03');
 assert.equal(w.length, 7); assert.equal(w[6].day, '2027-01-03'); assert.equal(w[5].n, 0);
 assert.equal(P.days(s, 7, '2027-01-01')[6].n, 1);
+assert.equal(P.rate({ rating: 800 }, 800, true), 16);
+P.addMistake(s, ['b'], '2027-02-01'); P.passMistake(s, 'b', '2027-02-02'); P.postpone(s, 'b', '2027-02-05');
+assert.deepEqual([s.mistakes.b.stage, s.mistakes.b.due], [1, '2027-02-06']);
+assert.equal(P.readBackup('{"xp":5,"solved":1,"mistakes":{}}').xp, 5);
+assert.equal(P.readBackup('{"xp":5}'), null); assert.equal(P.readBackup('nope'), null);
+assert.equal(P.readBackup('{"xp":5,"solved":1,"mistakes":{},"title":"<b>"}'), null);
 console.log('progress ok');

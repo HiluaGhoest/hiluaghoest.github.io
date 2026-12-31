@@ -279,15 +279,20 @@ function reward() {
   puzzle.solvedOnce = true;
   const startXp = store.xp;
   P.countSolve(store);
-  const bonus = bonusNow(), clean = !puzzle.failed;
+  const bonus = bonusNow(), helped = puzzle.hinted && !puzzle.failed, clean = !puzzle.failed && !helped;
   const xp = Math.round((clean ? 10 : 5) * bonus);
   store.xp += xp;
   let text = `+${xp} XP`;
-  if (clean && !puzzle.review) {
+  if (helped) {
+    // solved with a hint: no rating, the clean run is not extended, and it is asked again
+    if (puzzle.review) P.postpone(store, puzzle.id);
+    else P.addMistake(store, puzzle.raw);
+    text += ' with a hint. It comes back tomorrow.';
+  } else if (clean && !puzzle.review) {
     store.streak++;
-    const delta = P.rate(store, puzzle.rating, true, bonus);
+    const delta = P.rate(store, puzzle.rating, true);
     P.record(store, puzzle.themes, null);
-    text += `, rating +${delta}${bonus > 1 ? ` (speed ×${bonus})` : ''}`;
+    text += `${bonus > 1 ? ` (speed ×${bonus})` : ''}, rating +${delta}`;
   } else if (puzzle.failed) text += '. It comes back tomorrow.';
   else if (store.mistakes[puzzle.id]?.due <= P.dayOf()) {
     const result = P.passMistake(store, puzzle.id);
@@ -307,6 +312,7 @@ function reward() {
   today.xp += store.xp - startXp; today.rating = store.rating;
   save(); stats();
   const gained = store.xp - startXp, goal = store.today === store.goal;
+  if (goal) puzzle.recap = true;
   return { text, won, unlocked, goal, party: () => celebrate(gained, unlocked, won) };
 }
 
@@ -359,11 +365,11 @@ async function attempt(mv) {
 let autoHeld = false;                    // set when the player is still reading
 async function correct(fenBefore, rest, mine) {
   const solved = step + 1 >= line.length || game.in_checkmate();
-  const info = X.explainCorrect(fenBefore, rest, { spoil: solved });
+  const info = X.explainCorrect(fenBefore, rest, { spoil: solved, themes: puzzle.themes });
   const label = X.judge(fenBefore, rest);
   arrows = info.arrows.slice(0, 5); arrowKind = 'good';
   badge = { sq: lastMove.to, key: label };
-  if (!puzzle.solvedOnce && !puzzle.failed && (label === 'brilliant' || label === 'great'))
+  if (!puzzle.solvedOnce && !puzzle.failed && !puzzle.hinted && (label === 'brilliant' || label === 'great'))
     store.count[label] = (store.count[label] || 0) + 1;
   step++;
   const more = !solved;
@@ -392,8 +398,18 @@ async function correct(fenBefore, rest, mine) {
     setState('solve'); render();
   } else if (store.autoNext) {
     await wait(3000);
-    if (mine === gen && !autoHeld && screen === 'game' && !document.querySelector('dialog[open]')) next();
+    if (mine === gen && !autoHeld && screen === 'game' && !document.querySelector('dialog[open]')) onward();
   }
+}
+// On to the next puzzle, stopping once to sum up the day when the goal has just been reached.
+function onward() {
+  if (!puzzle.recap) return next();
+  puzzle.recap = false;
+  const t = P.entry(store), back = Object.values(store.mistakes).filter(m => m.due === P.addDays(P.dayOf(), 1)).length;
+  const rows = [['Solved today', store.today], ['First try, no help', t.clean], ['XP today', t.xp], ['Rating', store.rating],
+    ['Day streak', store.dayStreak], ['Coming back tomorrow', back]];
+  V.detail(A.icon('flame'), 'Daily goal reached', 'That is today done.',
+    `<dl class="recap">${rows.map(([k, v]) => `<div><dt>${k}</dt><dd>${v}</dd></div>`).join('')}</dl>`, ['Keep playing', next]);
 }
 
 // The checkmate finisher: the losing king, on the square where it stands.
@@ -446,9 +462,13 @@ function hint() {
   puzzle.hinted = true; showTimer();
   hintLevel = Math.min(3, hintLevel + 1);
   const u = line[step], piece = game.get(u.slice(0, 2)), idea = X.ideaFor(puzzle.themes);
-  if (hintLevel === 1) say(`Think: ${idea.name}`, idea.tip, { event: 'hint' });
+  if (hintLevel === 1) say(`Think: ${idea.name}`, [idea.tip, 'A solve with a hint earns less and no rating.'], { event: 'hint' });
   if (hintLevel === 2) say(`Use your ${X.NAME[piece.type]}`, `It is the one on ${u.slice(0, 2)}. Where does it want to go?`);
-  if (hintLevel === 3) { arrows = [[u.slice(0, 2), u.slice(2, 4)]]; arrowKind = ''; say('Here it is', `Move your ${X.NAME[piece.type]} to ${u.slice(2, 4)}.`); }
+  if (hintLevel === 3) {
+    markFailed('gaveUp');       // being shown the move is the same as asking for the answer
+    arrows = [[u.slice(0, 2), u.slice(2, 4)]]; arrowKind = '';
+    say('Here it is', `Move your ${X.NAME[piece.type]} to ${u.slice(2, 4)}. This one will come back tomorrow.`);
+  }
   render();
 }
 
@@ -539,7 +559,7 @@ $('board').addEventListener('click', e => {   // keyboard
 
 $('hint').onclick = hint;
 $('reset').onclick = () => start(puzzle);
-$('main').onclick = () => (state === 'review' ? retry() : next());
+$('main').onclick = () => (state === 'review' ? retry() : state === 'done' ? onward() : next());
 $('lineBtn').onclick = showLine;
 $('answerBtn').onclick = showAnswer;
 
@@ -670,6 +690,7 @@ async function boot() {
   history.replaceState({ name: 'home' }, '');
   stats(); show('home');
   if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(console.warn);
+  navigator.storage?.persist?.().catch(() => {});
   try {
     const res = await fetch('puzzles.json');
     if (!res.ok) throw new Error(res.status);

@@ -19,6 +19,16 @@ export function load(json) {
   try { saved = JSON.parse(json || '{}') || {}; } catch {}
   return { ...structuredClone(DEFAULTS), ...saved };
 }
+// Reads a saved copy. Returns null unless it looks like one of ours.
+export function readBackup(text) {
+  // nothing the app saves contains "<", and saved text ends up on screen
+  if (text.length > 4e6 || text.includes('<')) return null;
+  try {
+    const d = JSON.parse(text);
+    const ok = d && typeof d.xp === 'number' && typeof d.solved === 'number' && d.mistakes && typeof d.mistakes === 'object';
+    return ok ? d : null;
+  } catch { return null; }
+}
 export function rollDay(s, today = dayOf()) {
   if (s.day !== today) { s.day = today; s.today = 0; }
   if (s.lastDay && s.lastDay < addDays(today, -1)) s.dayStreak = 0;
@@ -59,9 +69,9 @@ export function multiplier(seconds, moves) {
   const step = STEPS.find(([limit]) => seconds <= limit * moves);
   return step ? step[1] : 1;
 }
-export function rate(s, puzzleRating, won, bonus = 1) {
+export function rate(s, puzzleRating, won) {
   const expected = 1 / (1 + 10 ** ((puzzleRating - s.rating) / 400));
-  const change = 32 * ((won ? 1 : 0) - expected) * (won ? bonus : 1);
+  const change = 32 * ((won ? 1 : 0) - expected);
   const before = s.rating;
   s.rating = Math.round(Math.max(400, Math.min(2800, s.rating + change)));
   return s.rating - before;
@@ -84,6 +94,10 @@ export function passMistake(s, id, today = dayOf()) {
   m.stage++;
   m.due = addDays(today, GAPS[m.stage]);
   return m.due;
+}
+// A review solved with help keeps its place and is asked again tomorrow.
+export function postpone(s, id, today = dayOf()) {
+  if (s.mistakes[id]) s.mistakes[id].due = addDays(today, 1);
 }
 export const due = (s, today = dayOf()) =>
   Object.values(s.mistakes).filter(m => m.due <= today).sort((a, b) => a.due.localeCompare(b.due));

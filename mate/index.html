@@ -150,6 +150,13 @@
   <h4>Appearance</h4>
   <p class="label" id="themeLabel">Theme</p><div id="theme" class="opts three" role="radiogroup" aria-labelledby="themeLabel"></div>
   <button id="styleLink" class="btn ghost" type="button">Coach, board, pieces and effects</button>
+  <div id="backup">
+    <h4>Your progress</h4>
+    <p class="small">Progress lives only in this browser. Save a copy now and then, or before changing phone.</p>
+    <div class="code"><button id="backupSave" class="btn ghost" type="button">Save backup</button><button id="backupLoad" class="btn ghost" type="button">Restore</button></div>
+    <input id="backupFile" type="file" accept=".json,application/json" hidden>
+    <p class="small" id="backupNote" role="status"></p>
+  </div>
   <h4>Testing</h4>
   <div id="testEntry" class="code"><input id="testCode" type="text" placeholder="Enter a code" aria-label="Test code" autocomplete="off" autocapitalize="off" spellcheck="false"><button id="testApply" class="btn ghost" type="button">Apply</button></div>
   <p class="small" id="testNote" role="status"></p>

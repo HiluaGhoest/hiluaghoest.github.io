@@ -31,6 +31,7 @@ const PICKERS = { dailyGoal: 'goal', theme: 'theme', voice: 'voiceName' };
 function showTestMode(message) {
   const on = testing();
   $('testEntry').hidden = on;
+  $('backup').hidden = on;
   $('testLeave').hidden = !on;
   $('testNote').textContent = message || (on ? 'Test mode is on: everything is unlocked. Your real progress is kept aside, and anything you do now is thrown away when you leave.' : '');
 }
@@ -49,8 +50,37 @@ function applyCode() {
   });
 }
 
+function saveBackup() {
+  app.save();
+  const url = URL.createObjectURL(new Blob([JSON.stringify(app.store)], { type: 'application/json' }));
+  Object.assign(document.createElement('a'), { href: url, download: `knightwise-backup-${P.dayOf()}.json` }).click();
+  setTimeout(() => URL.revokeObjectURL(url), 10000);
+  $('backupNote').textContent = 'Backup saved to your downloads.';
+}
+let pending = null;                       // a chosen backup waiting for a second tap
+async function chooseBackup() {
+  const file = $('backupFile').files[0];
+  $('backupFile').value = '';
+  if (!file) return;
+  pending = P.readBackup(await file.text());
+  $('backupNote').textContent = pending
+    ? `That backup has ${pending.xp} XP and ${pending.solved} puzzles solved. You have ${app.store.xp} XP and ${app.store.solved}. Tap “Replace my progress” to use it.`
+    : 'That file is not a Knightwise backup.';
+  $('backupLoad').textContent = pending ? 'Replace my progress' : 'Restore';
+}
+function loadBackup() {
+  if (!pending) return $('backupFile').click();
+  try { localStorage.setItem('mate2', JSON.stringify(pending)); }
+  catch { return ($('backupNote').textContent = 'This browser would not store it, so nothing changed.'); }
+  app.freeze();
+  location.reload();
+}
+
 export function open(section) {
   fill();
+  pending = null;
+  $('backupNote').textContent = '';
+  $('backupLoad').textContent = 'Restore';
   $('testCode').value = '';
   showTestMode();
   $('offline').textContent = navigator.serviceWorker?.controller
@@ -76,6 +106,9 @@ export function init(context) {
     app.changed(PICKERS[row], row === 'dailyGoal' ? +b.dataset.v : b.dataset.v, row === 'voice' ? testVoice : null);
   });
   $('testApply').onclick = applyCode;
+  $('backupSave').onclick = saveBackup;
+  $('backupLoad').onclick = loadBackup;
+  $('backupFile').onchange = chooseBackup;
   $('testCode').onkeydown = e => { if (e.key === 'Enter') applyCode(); };
   $('testLeave').onclick = () => swapSave(() => {
     localStorage.setItem('mate2', localStorage.getItem(BACKUP));
