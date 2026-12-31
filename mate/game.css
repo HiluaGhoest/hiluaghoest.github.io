@@ -56,9 +56,7 @@ h2 .badge{position:static;display:inline-grid;width:24px;vertical-align:-4px;mar
 .bubble.good h2{color:#14703d}.bubble.bad h2{color:#a82a1d}
 [data-theme=dark] .bubble.good{border-color:#2d6b47}[data-theme=dark] .bubble.bad{border-color:#8a3b34}
 [data-theme=dark] .bubble.good h2{color:#6fdc9c}[data-theme=dark] .bubble.bad h2{color:#ff9d91}
-#say{display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
 #after{margin-top:4px;font-weight:800}
-.bubble:has(#after:not([hidden])) #say{-webkit-line-clamp:2}
 #note{margin:8px 0 0;font-size:13px}
 [data-theme=dark] .goal{color:#fff}[data-theme=dark] #goalText{text-shadow:0 1px 2px #000}
 footer{display:flex;gap:10px;width:100%;padding:8px 12px calc(12px + var(--safe-b))}
@@ -139,12 +137,12 @@ dialog>form{margin-top:16px;display:flex}
   #game main{display:contents}
   #game .turn{grid-column:1;grid-row:1;align-self:end;width:100%;padding-bottom:8px}
   #boardwrap{grid-column:1;grid-row:2/4;margin:0}
-  .coach{grid-column:2;grid-row:2;align-self:start}
+  .coach{grid-column:2;grid-row:2;align-self:start;min-height:0;max-height:100%;overflow-y:auto}
   #game footer{grid-column:2;grid-row:4;padding:0 0 24px}
   #sheet{left:auto;right:24px;bottom:24px;margin:0;width:400px;max-height:60dvh;border-radius:22px;border-bottom:2px solid var(--line)}
 }
 @media (min-height:760px){.coach{min-height:128px}}
-@media (max-height:660px){#mascot{display:none}#say{-webkit-line-clamp:2}}
+@media (max-height:660px){#mascot{display:none}}
 @media (max-width:359px){.chip.lvl{display:none}h1{font-size:20px}}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 
@@ -157,3 +155,4 @@ dialog>form{margin-top:16px;display:flex}
 #boardwrap .dropzone[hidden] { display: none; }
 
 @media (max-width:360px){.turn{gap:6px}.turn strong{font-size:16px;white-space:nowrap}.turn #meta{display:none}}
+.turn{position:relative;z-index:2}

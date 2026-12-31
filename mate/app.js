@@ -162,7 +162,7 @@ function setText(sentences) {
   $('say').textContent = short;
   return short;
 }
-function showWhy(short) { $('whyBtn').hidden = !memo && short === full.join(' ') && short.length < 110; }
+function showWhy(short) { $('whyBtn').hidden = !memo && short === full.join(' '); }
 function note(text) { $('note').textContent = text; $('note').hidden = !text; }
 function after(text) { $('after').textContent = text; $('after').hidden = false; }
 const read = text => speech.speak(text, { voice: store.voiceName, rate: store.rate, onProblem: speechProblem });
