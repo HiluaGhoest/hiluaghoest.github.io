@@ -6,11 +6,15 @@
   --board:max(240px,min(100vw - 24px,480px,100dvh - 345px))}
 [data-theme=dark]{--bg:#16152a;--card:#222140;--ink:#eeedfb;--soft:#a8a5cc;--line:#3a3866;--good-bg:#163626;--bad-bg:#43211f;color-scheme:dark}
 *{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+/* The room kept for the phone's gesture bar. After a restart from inside the app, Android can report it as
+   nothing until the app is opened again, so the installed app asks for the largest it can be. */
+:root{--safe-b:env(safe-area-inset-bottom,0px)}
+@media (display-mode:standalone){:root{--safe-b:env(safe-area-max-inset-bottom,env(safe-area-inset-bottom,0px))}}
 html{background:var(--bg);color-scheme:light}
 html.modal{background:#757490}
 html[data-theme=dark]{color-scheme:dark}
 html.modal[data-theme=dark]{background:#1e1c3d}
-body{background:var(--bg);color:var(--ink);font:600 16px/1.4 Nunito,system-ui,sans-serif;height:100dvh;overflow:hidden;display:flex;flex-direction:column}
+body{background:var(--bg);color:var(--ink);font:600 16px/1.4 Nunito,system-ui,sans-serif;position:fixed;inset:0;overflow:hidden;display:flex;flex-direction:column}
 button{font:inherit;color:inherit;cursor:pointer;border:0;background:none}
 button:disabled{cursor:default}
 button:focus-visible,input:focus-visible,a:focus-visible{outline:3px solid var(--violet);outline-offset:2px}
@@ -36,7 +40,7 @@ header h1{flex:1;min-width:0;white-space:nowrap}
 .chip .ic{width:19px;height:19px}
 .chip.lvl{width:32px;height:32px;padding:0;border:0;justify-content:center;background:radial-gradient(var(--card) 55%,transparent 57%),conic-gradient(var(--violet) calc(var(--p)*1%),var(--line) 0)}
 .icon{color:var(--soft);padding:4px;line-height:1;flex:none;display:grid;place-items:center}
-#nav{display:flex;width:100%;max-width:520px;margin:0 auto;padding:6px 6px calc(6px + env(safe-area-inset-bottom));background:var(--card);border-top:2px solid var(--line)}
+#nav{display:flex;width:100%;max-width:520px;margin:0 auto;padding:6px 6px calc(6px + var(--safe-b));background:var(--card);border-top:2px solid var(--line)}
 #nav button{flex:1;display:flex;flex-direction:column;align-items:center;gap:2px;font-size:11.5px;font-weight:800;color:var(--soft);padding:5px 0;border-radius:14px;border:2px solid transparent}
 #nav button .ic{width:26px;height:26px}
 #nav button[aria-current]{color:var(--violet-d);border-color:var(--violet);background:color-mix(in srgb,var(--violet) 12%,transparent)}

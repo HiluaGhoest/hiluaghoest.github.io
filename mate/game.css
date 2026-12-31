@@ -64,7 +64,7 @@ h2 .badge{position:static;display:inline-grid;width:24px;vertical-align:-4px;mar
 .links button{margin-top:6px;font-weight:900;font-size:14px;color:var(--violet-d);text-decoration:underline;text-underline-offset:3px}
 [data-theme=dark] .links button{color:#b9a9ff}
 [data-theme=dark] .goal{color:#fff}[data-theme=dark] #goalText{text-shadow:0 1px 2px #000}
-footer{display:flex;gap:10px;width:100%;padding:8px 12px calc(12px + env(safe-area-inset-bottom))}
+footer{display:flex;gap:10px;width:100%;padding:8px 12px calc(12px + var(--safe-b))}
 footer .btn{padding:11px 12px}footer .btn .ic{width:20px;height:20px}
 .tools{display:flex;gap:8px;justify-content:center}
 .tools button{display:flex;align-items:center;gap:5px;background:var(--card);border:2px solid var(--line);border-bottom-width:4px;border-radius:12px;padding:4px 14px;font-weight:800;font-size:14px;touch-action:none;user-select:none;-webkit-touch-callout:none}
@@ -72,7 +72,7 @@ footer .btn{padding:11px 12px}footer .btn .ic{width:20px;height:20px}
 .tools button[aria-pressed=true]{background:#f08a14;border-color:#c86f08;color:#fff}
 .tools button:disabled{opacity:.45}
 #sheet{position:fixed;left:0;right:0;bottom:0;max-width:520px;margin:0 auto;max-height:max(220px,calc(100dvh - var(--board) - 92px - env(safe-area-inset-top)));overflow-y:auto;
-  z-index:10;background:var(--card);border-radius:22px 22px 0 0;border:2px solid var(--line);border-bottom:0;padding:12px 16px calc(16px + env(safe-area-inset-bottom));box-shadow:0 -8px 24px rgba(0,0,0,.25);animation:sheet .25s ease-out}
+  z-index:10;background:var(--card);border-radius:22px 22px 0 0;border:2px solid var(--line);border-bottom:0;padding:12px 16px calc(16px + var(--safe-b));box-shadow:0 -8px 24px rgba(0,0,0,.25);animation:sheet .25s ease-out}
 @keyframes sheet{from{translate:0 100%}}
 .sheethead{display:flex;justify-content:space-between;align-items:center;font-size:17px}
 #sheet ul{padding-left:18px;list-style:disc}#sheet li{margin-top:8px}
