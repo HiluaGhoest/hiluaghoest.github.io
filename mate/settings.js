@@ -97,7 +97,7 @@ export function init(context) {
   app = context;
   if (speech.supported()) speechSynthesis.addEventListener?.('voiceschanged', fill);
   setting('autoNext', 'autoNext', checked);
-  setting('vibrate', 'vibrate', checked, () => app.store.vibrate && navigator.vibrate?.(25));
+  setting('vibrate', 'vibrate', checked, () => app.store.vibrate && navigator.vibrate?.(150));
   setting('playerName', 'name', e => (e.target.value = e.target.value.replace(/[<>&"]/g, '').trim().slice(0, 16)));
   setting('sound', 'sound', checked, () => app.sfx.good());
   setting('volume', 'volume', number, () => app.sfx.good());

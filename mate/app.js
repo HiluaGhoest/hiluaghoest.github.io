@@ -79,7 +79,7 @@ const still = matchMedia('(prefers-reduced-motion: reduce)');
 const buzz = pattern => store.vibrate && navigator.userActivation?.hasBeenActive && navigator.vibrate?.(pattern);
 const sfx = {
   // checkmate has its own moment in correct(), so here it sounds like any other move
-  move: m => { sound(store, m?.san.includes('+') ? 'check' : m?.captured ? 'capture' : 'move'); buzz(m?.san.includes('+') ? [15, 40, 15] : m?.captured ? 22 : 9); },
+  move: m => { sound(store, m?.san.includes('+') ? 'check' : m?.captured ? 'capture' : 'move'); buzz(m?.san.includes('+') ? [50, 60, 50] : m?.captured ? 60 : 35); },
   good: () => sound(store, 'good'),
   win: () => sound(store, 'win'),
   bad: () => sound(store, 'bad'),
@@ -776,7 +776,7 @@ function answerSpot(sq) {
   const t = puzzle.threat, ok = sq === t.to || (!!t.mate && sq === puzzle.king);
   run.result(ok);
   arrows = [[t.from, t.to]]; arrowKind = ok ? 'good' : 'bad';
-  if (ok) { sfx.good(); buzz(20); store.xp += 4; R.award(store, P.dayOf()); } else if (sq) sfx.bad();
+  if (ok) { sfx.good(); buzz(50); store.xp += 4; R.award(store, P.dayOf()); } else if (sq) sfx.bad();
   save();
   say(ok ? 'You saw it' : sq ? 'Not quite' : 'Here it is', X.threatWords(t), { mood: ok ? 'good' : 'bad' });
   if (ok) after('+4 XP');
