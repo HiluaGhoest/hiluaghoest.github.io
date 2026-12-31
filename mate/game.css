@@ -84,7 +84,7 @@ dialog::backdrop{background:rgba(36,33,73,.6)}
 .dialoghead{display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;gap:8px}
 dialog h3{font-size:21px;font-weight:900}
 dialog h4{font-weight:900;font-size:17px;margin:20px 0 6px;padding-top:14px;border-top:2px solid var(--line)}
-#settings h4#goalHead{margin-top:0;border:0;padding:0}
+#settings h4.first{margin-top:0;border:0;padding:0}
 #detail{text-align:center}
 .bigart{display:grid;place-items:center;margin-bottom:10px}
 .bigart .sw{width:110px;height:110px;border-radius:26px}

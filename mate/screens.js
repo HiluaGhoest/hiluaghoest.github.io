@@ -177,6 +177,7 @@ export function detail(art, title, text, extra = '', action, other) {
   if (action) { button.textContent = action[0]; button.onclick = () => { $('detail').close(); action[1](); }; }
   const second = $('detailOther');
   second.textContent = other ? other[0] : 'Close';
+  second.hidden = false;
   second.onclick = other ? () => setTimeout(other[1]) : null;
   if (!$('detail').open) $('detail').showModal();
 }
@@ -329,6 +330,9 @@ let youTab = 'trophies';
 export const openYou = tab => (youTab = tab);
 export function you() {
   chips();
+  profile();
+  // a test save is thrown away, so there is nothing there worth backing up
+  try { $('backup').hidden = !!localStorage.getItem('mate2-real'); } catch {}
   $('youSeg').innerHTML = [['trophies', 'Trophies'], ['insights', 'Insights']].map(([k, n]) => `<button data-tab="${k}" aria-pressed="${k === youTab}">${n}</button>`).join('');
   $('youSeg').onclick = e => {
     const tab = e.target.closest('[data-tab]')?.dataset.tab;
@@ -338,6 +342,44 @@ export function you() {
   $('awardsBody').hidden = youTab !== 'trophies';
   $('insightsBody').hidden = youTab !== 'insights';
   if (youTab === 'trophies') awards(); else insights();
+}
+// Who you are: name, plan and how the week is going.
+function profile() {
+  const s = app.store, inWeek = E.weekCount(s), weekly = E.weekGoal(s), plan = PLANS[s.goal];
+  $('profile').innerHTML = `<button type="button" class="pline" data-edit="name">${A.mascot('idle')}<span><strong>${s.name || 'Add your name'}</strong><small>Your name</small></span><em>Edit</em></button>
+    <button type="button" class="pline" data-edit="plan">${A.icon('flame')}<span><strong>${plan.name}: ${s.goal} a day</strong><small>${s.nextGoal ? `${PLANS[s.nextGoal].name} starts tomorrow` : 'Your daily plan'}</small></span><em>Change</em></button>
+    <div class="weekgoal"><span>This week: <b>${Math.min(inWeek, weekly)} of ${weekly}</b></span>${meter(inWeek / weekly)}</div>`;
+  $('profile').onclick = e => {
+    const edit = e.target.closest('[data-edit]')?.dataset.edit;
+    if (edit === 'name') askName(); else if (edit === 'plan') askPlan();
+  };
+}
+// Used both from the You tab and at the start. `then` runs when the player moves on.
+export function askPlan(then) {
+  const s = app.store, chosen = then ? s.goal : s.nextGoal || s.goal;
+  const note = then ? 'You can change it any time on the You tab.'
+    : s.nextGoal ? `${PLANS[s.nextGoal].name} starts tomorrow. Today stays at ${s.goal}.`
+      : 'Quests and the weekly goal follow it. A change after your first puzzle of the day starts tomorrow.';
+  detail(A.icon('flame'), 'How much do you want to train?', note,
+    `<div class="opts plans" role="radiogroup" aria-label="Daily plan">${Object.entries(PLANS).map(([n, p]) =>
+      `<button type="button" role="radio" class="opt" data-plan="${n}" aria-checked="${+n === chosen}"><b>${p.name}</b><small>${n} puzzles · about ${p.minutes} min</small></button>`).join('')}</div>`,
+    then ? ['Continue', then] : null);
+  $('detailOther').hidden = !!then;
+  $('detailBody').onclick = e => {
+    const b = e.target.closest('[data-plan]');
+    if (!b) return;
+    app.setGoal(+b.dataset.plan, !!then);
+    askPlan(then);
+  };
+}
+export function askName(then) {
+  const s = app.store;
+  detail(A.mascot('good'), 'What is your name?', 'It shows on your player card.',
+    '<input type="text" id="nameInput" maxlength="16" autocomplete="nickname" placeholder="Your name" aria-label="Your name">',
+    ['Save', () => { app.setName($('nameInput').value); then?.(); }], then ? ['Skip', then] : null);
+  $('detailBody').onclick = null;
+  $('nameInput').value = s.name;
+  $('nameInput').onkeydown = e => { if (e.key === 'Enter') $('detailAction').click(); };
 }
 // The position that earned a trophy.
 function moment(m) {
@@ -474,9 +516,6 @@ export function settingChoices(voices) {
     $(id).innerHTML = entries.map(([k, inner, label]) => `<button type="button" role="radio" class="opt" data-v="${String(k).replaceAll('"', '&quot;')}" aria-checked="${String(k) === String(value)}"
       ${label ? `aria-label="${label}"` : ''}>${inner}</button>`).join('');
   };
-  choices('dailyGoal', Object.entries(PLANS).map(([n, p]) => [n, `<b>${p.name}</b><small>${n} puzzles · about ${p.minutes} min</small>`, `${p.name}: ${n} puzzles a day`]), s.nextGoal || s.goal);
-  $('planNote').textContent = s.nextGoal ? `${PLANS[s.nextGoal].name} starts tomorrow. Today stays at ${s.goal}.`
-    : 'Quests and the weekly goal follow your plan. A change after your first puzzle of the day starts tomorrow.';
   choices('theme', [['system', 'Same as phone'], ['light', 'Light'], ['dark', 'Dark']].map(([k, n]) => [k, `<span class="themeico ${k}"></span>${n}`]), s.theme);
   const esc = t => t.replaceAll('<', '&lt;');
   choices('voice', [['', '<span>Phone default</span>'], ...voices.map(([k, n]) => [k, `<span>${esc(n)}</span>`])], voices.some(v => v[0] === s.voiceName) ? s.voiceName : '');

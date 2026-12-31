@@ -229,6 +229,7 @@ function stats() {
 const HUBS = ['home', 'practice', 'path', 'style', 'you'];
 const draw = name => {
   if (name === 'style') Style.show(); else V[name]();
+  if (name === 'you') settings.resetBackup();
   $('nav').querySelector('[data-go=style]').classList.toggle('has-new', Style.unseen(store).length > 0);
 };
 function show(name) {
@@ -839,7 +840,7 @@ function finishRun() {
   stats(); setButtons();
   if (r.kind === 'placement') {
     store.welcomed = true; save();
-    V.detail(A.mascot('good'), 'You are set', `Your starting rating is ${store.rating}. ${r.clean} of ${r.count} solved. It will keep adjusting as you play.`, '', ['Choose my daily plan', () => openSettings('goalHead')], ['Start training', next]);
+    V.detail(A.mascot('good'), 'You are set', `Your starting rating is ${store.rating}. ${r.clean} of ${r.count} solved. It will keep adjusting as you play.`, '', ['Continue', () => onboard(next)]);
   } else if (r.kind === 'lesson') {
     const first = store.lessons[r.topic] !== true;
     store.lessons[r.topic] = true;
@@ -876,7 +877,7 @@ function finishRun() {
 const topicArt = k => `<span class="art t-${k}">${A.topic(k)}</span>`;
 function welcome() {
   V.detail(A.mascot('good', 'bob'), 'Welcome to Knightwise', 'I will be your coach. Play a move and I will tell you why it works, or why it does not. How well do you know chess?',
-    `<div class="levels">${M.LEVELS.map(([k, label]) => `<button type="button" class="btn ghost" data-level="${k}">${label}</button>`).join('')}</div>`, null, ['Skip', () => {}]);
+    `<div class="levels">${M.LEVELS.map(([k, label]) => `<button type="button" class="btn ghost" data-level="${k}">${label}</button>`).join('')}</div>`, null, ['Skip', () => onboard()]);
   $('detailBody').onclick = e => {
     const level = M.LEVELS.find(l => l[0] === e.target.closest('[data-level]')?.dataset.level);
     if (!level) return;
@@ -997,9 +998,18 @@ function changed(key, value, then) {
   then?.();
 }
 const equip = (type, key) => changed(type, key);
-const openSettings = section => { autoHeld = true; settings.open(section); };
+// At the very start a plan counts from today, even with the placement puzzles already played.
+function setGoal(n, atStart) {
+  if (atStart && store.goalPaid !== P.dayOf()) { store.goal = n; store.nextGoal = 0; store.quests = null; changed('goal', n); }
+  else changed('goal', n);
+}
+const setName = text => changed('name', text.replace(/[<>&"]/g, '').trim().slice(0, 16));
+// The two questions that follow the welcome.
+const onboard = (then = () => {}) => V.askPlan(() => V.askName(then));
+const openSettings = () => { autoHeld = true; settings.open(); };
 for (const id of ['topics', 'settings', 'detail', 'reveal']) $(id).addEventListener('close', paintBars);
-$('detail').addEventListener('close', () => ($('detailBody').onclick = null));
+// the close event arrives late, so leave alone a dialog that has already reopened
+$('detail').addEventListener('close', () => { if (!$('detail').open) $('detailBody').onclick = null; });
 document.querySelectorAll('.openSettings').forEach(b => (b.onclick = () => openSettings()));
 
 $('playBtn').onclick = () => play('puzzles');
@@ -1011,9 +1021,8 @@ function openStyle(category) {
   if (screen === 'home') go('style'); else { history.replaceState({ name: 'style' }, ''); show('style'); }
   if (category) Style.show(category);
 }
-$('styleLink').onclick = () => openStyle('coach');
 $('cardBtn').onclick = () => openStyle('card');
-$('goalCard').onclick = () => openSettings('goalHead');
+$('goalCard').onclick = () => V.askPlan();
 
 /* ---------- boot ---------- */
 for (const el of document.querySelectorAll('[data-icon]')) el.insertAdjacentHTML('afterbegin', A.icon(el.dataset.icon));
@@ -1022,7 +1031,7 @@ for (const [type, c] of Object.entries(CATALOG)) if (type !== 'sound' && R.lockI
 for (const k of Object.keys(CATEGORIES)) if (R.lockInfo(store, 'sound', setup(store, k).pack)) store.sounds[k] = { ...setup(store, k), pack: 'classic' };
 // Trophy rewards already earned show up as new; what was there before does not.
 store.seenItems ||= R.earned(store).filter(id => !R.TROPHY_REWARDS.some(r => `${r.type}:${r.key}` === id));
-V.init({ store, save, play, go, startMode, newSet: theme => { delete store.sets[theme]; startMode.set(theme); }, ready: () => !!pack, chooseTopic, equip, openSettings, openStyle: type => openStyle(type === 'sound' ? 'sound' : { mascot: 'coach', aura: 'coach', pieces: 'board', texture: 'board', finish: 'board', glow: 'board', backdrop: 'places', title: 'card', frame: 'card', trail: 'effects', finisher: 'finisher', board: 'board' }[type]) });
+V.init({ store, save, play, go, startMode, setGoal, setName, newSet: theme => { delete store.sets[theme]; startMode.set(theme); }, ready: () => !!pack, chooseTopic, equip, openSettings, openStyle: type => openStyle(type === 'sound' ? 'sound' : { mascot: 'coach', aura: 'coach', pieces: 'board', texture: 'board', finish: 'board', glow: 'board', backdrop: 'places', title: 'card', frame: 'card', trail: 'effects', finisher: 'finisher', board: 'board' }[type]) });
 Style.init({ store, save, equip });
 board.init({ store });
 haptics.init(store);
@@ -1063,7 +1072,7 @@ async function boot() {
   else if (store.planNote) {
     store.planNote = false; save();
     V.detail(A.icon('flame'), 'Daily plans are here', 'Quests and rewards now follow the plan you pick. Your XP and the path both grew four times, so nothing you unlocked is lost.', '',
-      ['Choose my plan', () => openSettings('goalHead')], ['Later']);
+      ['Choose my plan', () => V.askPlan()], ['Later']);
   }
   engine.start().catch(console.error);
 }

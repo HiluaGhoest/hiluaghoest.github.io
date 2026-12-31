@@ -17,12 +17,22 @@ export function fill() {
   $('vibrateUi').checked = store.vibrateUi;
   $('vibrateMs').value = store.vibrateMs;
   $('vibrateMsText').textContent = `${store.vibrateMs} ms`;
-  $('playerName').value = store.name;
   $('sound').checked = store.sound;
   $('volume').value = store.volume;
   $('speak').checked = store.speak;
   $('speak').disabled = !speech.supported();
   $('rate').value = store.rate;
+  reveal();
+}
+// Options only show while the thing they adjust is on. The voice page is always there: the Read button uses it.
+function reveal() {
+  $('volumeRow').hidden = !app.store.sound;
+  $('vibrateMore').hidden = !app.store.vibrate;
+}
+function page(voice) {
+  $('mainPage').hidden = voice;
+  $('voicePage').hidden = !voice;
+  $('settings').scrollTop = 0;
 }
 function setting(id, key, value, then) { $(id).onchange = e => app.changed(key, value(e), then); }
 const checked = e => e.target.checked, number = e => +e.target.value;
@@ -31,12 +41,12 @@ function testVoice() {
   $('speechNote').hidden = false;
   app.read('Knight takes f3, check. This is how I sound.');
 }
-const PICKERS = { dailyGoal: 'goal', theme: 'theme', voice: 'voiceName' };
+const PICKERS = { theme: 'theme', voice: 'voiceName' };
+let taps = 0;                            // on the version number: seven open the testing box
 
 function showTestMode(message) {
   const on = testing();
   $('testEntry').hidden = on;
-  $('backup').hidden = on;
   $('testLeave').hidden = !on;
   $('testNote').textContent = message || (on ? 'Test mode is on: everything is unlocked. Your real progress is kept aside, and anything you do now is thrown away when you leave.' : '');
 }
@@ -81,18 +91,28 @@ function loadBackup() {
   location.reload();
 }
 
-export function open(section) {
-  fill();
+// The You tab holds the backup buttons; each visit starts them fresh.
+export function resetBackup() {
   pending = null;
   $('backupNote').textContent = '';
   $('backupLoad').textContent = 'Restore';
+}
+async function showVersion() {
+  const name = (await window.caches?.keys().catch(() => []))?.find(k => k.startsWith('knightwise-'));
+  if (name) $('versionBtn').textContent = `Knightwise ${name.split('-')[1]}`;
+}
+export function open() {
+  fill();
+  page(false);
+  taps = 0;
   $('testCode').value = '';
   showTestMode();
+  $('testing').hidden = !testing();
+  showVersion();
   $('offline').textContent = navigator.serviceWorker?.controller
     ? 'Saved on this device. You can use it without internet.'
     : 'Not saved yet. Open the app once over https while online.';
   $('settings').showModal();
-  if (typeof section === 'string') $(section).scrollIntoView();
   app.paintBars();
 }
 
@@ -106,16 +126,18 @@ export function init(context) {
     $('vibrateMsText').textContent = `${app.store.vibrateMs} ms`;
     if (app.store.vibrate) navigator.vibrate?.(app.store.vibrateMs);
   });
-  setting('playerName', 'name', e => (e.target.value = e.target.value.replace(/[<>&"]/g, '').trim().slice(0, 16)));
   setting('sound', 'sound', checked, () => app.sfx.good());
   setting('volume', 'volume', number, () => app.sfx.good());
   setting('speak', 'speak', checked, () => (app.store.speak ? app.read('I will read my explanations out loud.') : speech.stop()));
   setting('rate', 'rate', number);
   $('testVoice').onclick = testVoice;
+  $('voiceOpen').onclick = () => page(true);
+  $('voiceBack').onclick = () => page(false);
+  $('versionBtn').onclick = () => { if (++taps >= 7) { $('testing').hidden = false; $('testing').scrollIntoView(); } };
   $('settings').addEventListener('click', e => {
     const b = e.target.closest('.opt'), row = b?.parentElement.id;
     if (!b || !PICKERS[row]) return;
-    app.changed(PICKERS[row], row === 'dailyGoal' ? +b.dataset.v : b.dataset.v, row === 'voice' ? testVoice : null);
+    app.changed(PICKERS[row], b.dataset.v, row === 'voice' ? testVoice : null);
   });
   $('testApply').onclick = applyCode;
   $('backupSave').onclick = saveBackup;

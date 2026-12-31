@@ -113,7 +113,14 @@
 
 <section id="you" class="screen hub" hidden>
   <header class="bar"><h1>You</h1><div class="stats"></div></header>
-  <div class="scroll" id="youBody"><div id="youSeg" class="seg" role="group" aria-label="Show"></div><div id="awardsBody"></div><div id="insightsBody"></div></div>
+  <div class="scroll" id="youBody"><div id="profile" class="panel"></div><div id="youSeg" class="seg" role="group" aria-label="Show"></div><div id="awardsBody"></div><div id="insightsBody"></div>
+    <div id="backup" class="panel">
+      <h2>Your progress</h2>
+      <p class="small">Progress lives only in this browser. Save a copy now and then, or before changing phone.</p>
+      <div class="code"><button id="backupSave" class="btn ghost" type="button">Save backup</button><button id="backupLoad" class="btn ghost" type="button">Restore</button></div>
+      <input id="backupFile" type="file" accept=".json,application/json" hidden>
+      <p class="small" id="backupNote" role="status"></p>
+    </div></div>
 </section>
 
 <section id="style" class="screen hub" hidden>
@@ -136,43 +143,43 @@
 <dialog id="reveal" aria-label="New coach"></dialog>
 
 <dialog id="settings">
+  <div id="mainPage">
   <div class="dialoghead"><h3>Settings</h3><form method="dialog"><button class="icon" data-icon="close" aria-label="Close settings"></button></form></div>
-  <h4 id="goalHead">Practice</h4>
-  <p class="label" id="dailyGoalLabel">Daily plan</p><div id="dailyGoal" class="opts plans" role="radiogroup" aria-labelledby="dailyGoalLabel"></div>
-  <p class="small" id="planNote" role="status"></p>
-  <label class="row"><span>Your name</span><input type="text" id="playerName" maxlength="16" autocomplete="nickname" placeholder="Add a name"></label>
-  <label class="row"><span>Vibration</span><input type="checkbox" class="switch" id="vibrate"></label>
-  <label class="row"><span>Also on buttons and menus</span><input type="checkbox" class="switch" id="vibrateUi"></label>
-  <label class="row"><span>Vibration length <b id="vibrateMsText"></b></span><input type="range" id="vibrateMs" min="10" max="150" step="5"></label>
-  <p class="small">Your phone may block this while it is on silent or Do Not Disturb.</p>
+  <h4 class="first">Game</h4>
   <label class="row"><span>Go to the next puzzle automatically</span><input type="checkbox" class="switch" id="autoNext"></label>
-  <h4>Sound and voice</h4>
-  <label class="row"><span>Sound effects</span><input type="checkbox" class="switch" id="sound"></label>
-  <label class="row"><span>Effects volume</span><input type="range" id="volume" min="0.1" max="1" step="0.1"></label>
-  <label class="row"><span>Read explanations aloud</span><input type="checkbox" class="switch" id="speak"></label>
-  <p class="label" id="voiceLabel">Voice</p><div id="voice" class="opts voices" role="radiogroup" aria-labelledby="voiceLabel"></div>
-  <label class="row"><span>Voice speed</span><input type="range" id="rate" min="0.7" max="1.4" step="0.1"></label>
-  <button id="testVoice" class="btn ghost" type="button">Test voice</button>
-  <p class="small">For other voices, open your phone’s Settings, search for “text-to-speech” and choose or download an English voice there.</p>
-  <p class="small" id="speechNote" role="status" hidden></p>
-  <h4>Appearance</h4>
   <p class="label" id="themeLabel">Theme</p><div id="theme" class="opts three" role="radiogroup" aria-labelledby="themeLabel"></div>
-  <button id="styleLink" class="btn ghost" type="button">Coach, board, pieces and effects</button>
-  <div id="backup">
-    <h4>Your progress</h4>
-    <p class="small">Progress lives only in this browser. Save a copy now and then, or before changing phone.</p>
-    <div class="code"><button id="backupSave" class="btn ghost" type="button">Save backup</button><button id="backupLoad" class="btn ghost" type="button">Restore</button></div>
-    <input id="backupFile" type="file" accept=".json,application/json" hidden>
-    <p class="small" id="backupNote" role="status"></p>
+  <h4>Sound and vibration</h4>
+  <label class="row"><span>Sound effects</span><input type="checkbox" class="switch" id="sound"></label>
+  <label class="row" id="volumeRow"><span>Effects volume</span><input type="range" id="volume" min="0.1" max="1" step="0.1"></label>
+  <label class="row"><span>Vibration</span><input type="checkbox" class="switch" id="vibrate"></label>
+  <div id="vibrateMore">
+    <label class="row"><span>Also on buttons and menus</span><input type="checkbox" class="switch" id="vibrateUi"></label>
+    <label class="row"><span>Vibration length <b id="vibrateMsText"></b></span><input type="range" id="vibrateMs" min="10" max="150" step="5"></label>
+    <p class="small">Your phone may block this while it is on silent or Do Not Disturb.</p>
   </div>
-  <h4>Testing</h4>
-  <div id="testEntry" class="code"><input id="testCode" type="text" placeholder="Enter a code" aria-label="Test code" autocomplete="off" autocapitalize="off" spellcheck="false"><button id="testApply" class="btn ghost" type="button">Apply</button></div>
-  <p class="small" id="testNote" role="status"></p>
-  <button id="testLeave" class="btn ghost" type="button" hidden>Leave test mode</button>
-  <h4>Offline</h4>
+  <label class="row"><span>Read every explanation aloud</span><input type="checkbox" class="switch" id="speak"></label>
+  <button id="voiceOpen" class="btn ghost wide" type="button">Voice and speed</button>
+  <h4>About</h4>
   <p class="small" id="offline">Checking…</p>
   <p class="small">Puzzles from Lichess (CC0). Engine: Stockfish (GPLv3). <a href="CREDITS.txt">Credits and licences</a>. <a href="privacy.html">Privacy policy</a>.</p>
+  <button id="versionBtn" type="button" class="version">Knightwise</button>
+  <div id="testing" hidden>
+    <h4>Testing</h4>
+    <div id="testEntry" class="code"><input id="testCode" type="text" placeholder="Enter a code" aria-label="Test code" autocomplete="off" autocapitalize="off" spellcheck="false"><button id="testApply" class="btn ghost" type="button">Apply</button></div>
+    <p class="small" id="testNote" role="status"></p>
+    <button id="testLeave" class="btn ghost wide" type="button" hidden>Leave test mode</button>
+  </div>
   <form method="dialog"><button class="btn primary">Done</button></form>
+  </div>
+  <div id="voicePage" hidden>
+  <div class="dialoghead"><button id="voiceBack" class="btn ghost" type="button">Back</button><h3>Voice</h3><form method="dialog"><button class="icon" data-icon="close" aria-label="Close settings"></button></form></div>
+  <p class="small">Used by the Read button and by reading aloud.</p>
+  <p class="label" id="voiceLabel">Voice</p><div id="voice" class="opts voices" role="radiogroup" aria-labelledby="voiceLabel"></div>
+  <label class="row"><span>Voice speed</span><input type="range" id="rate" min="0.7" max="1.4" step="0.1"></label>
+  <button id="testVoice" class="btn ghost wide" type="button">Test voice</button>
+  <p class="small">For other voices, open your phone’s Settings, search for “text-to-speech” and choose or download an English voice there.</p>
+  <p class="small" id="speechNote" role="status" hidden></p>
+  </div>
 </dialog>
 
 <div id="broken" hidden></div>
