@@ -20,7 +20,11 @@ On a computer: `python3 -m http.server 8000`, then open http://localhost:8000. O
 | explain.js | Computes the facts: mate, fork, pin, skewer, discovered attack, material lost |
 | engine.js | Stockfish (lite, single thread) finds the reply to a wrong move |
 | speech.js | Reads explanations aloud with the phone's offline voices |
-| app.js | Board, moves, settings, navigation |
+| app.js | The puzzle: moves, explanations, rewards and navigation |
+| board.js | Drawing the board, piece slides and arrows |
+| settings.js | The settings dialog, reading voice and test mode |
+| base.css, screens.css, game.css | Tokens and building blocks; the tabs; the puzzle screen and dialogs |
+| effects.css, style.css, rewards.css | Coach, trail and board effects; home and Style; unlockable looks |
 | screens.js | Home, practice, skill path, trophies, insights |
 | art.js | Coach skins, icons, topic pictures and medals, drawn as SVG |
 | style.js | The Style screen and the player card |

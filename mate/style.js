@@ -48,7 +48,7 @@ function mini(choice, pieces, cls = '') {
     html += `<span class="sq ${(i + (i / 4 | 0)) % 2 ? 'dark' : ''}" data-i="${i}" style="--pos:${(i % 4) * 33.3}% ${(i / 4 | 0) * 33.3}%">${p ? pieceImg(choice.pieces, p[0], p[1], choice.finish) : ''}</span>`;
   }
   const glow = choice.glowColors.map((c, i) => `;--g${i + 1}:${c}`).join('');
-  return `<div class="mini boardfx ${cls}" data-board="${choice.board}" data-glow="${choice.glow}" data-move="${choice.glowMove}" style="${vars}${glow}"><div class="grid">${html}</div></div>`;
+  return `<div class="mini boardfx ${cls}" data-board="${choice.board}" data-glow="${choice.glow}" data-move="${choice.glowMove}" style="${vars}${glow}"><span class="aglow" aria-hidden="true"><i></i></span><span class="asheen" aria-hidden="true"><i></i></span><div class="grid">${html}</div></div>`;
 }
 const POSITION = { board: { 1: 'bk', 3: 'bn', 4: 'wp', 6: 'bb', 9: 'wq', 11: 'wr' }, finisher: { 2: 'bk', 5: 'wq', 10: 'wk' }, effects: { 8: 'wn', 3: 'bp' } };
 function preview(choice) {

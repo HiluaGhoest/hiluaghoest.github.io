@@ -1,0 +1,112 @@
+// The puzzle board: squares and pieces, the slide from square to square, and arrows.
+// It only draws what it is given; the rules of the puzzle stay in app.js.
+import * as X from './explain.js';
+import { pieceImg } from './looks.js';
+import { trail } from './effects.js';
+
+const $ = id => document.getElementById(id);
+const still = matchMedia('(prefers-reduced-motion: reduce)');
+const SLIDES = { slow: 440, normal: 220, fast: 110 };
+let app;                                   // { store }
+export const init = context => (app = context);
+export const piece = (color, type) => pieceImg(app.store.pieces, color, type, app.store.finish);
+export const badgeHtml = key => `<i class="badge b-${key}" title="${X.BADGES[key][1]}">${X.BADGES[key][0]}</i>`;
+const square = name => $('board').querySelector(`[data-sq="${name}"]`);
+
+// Squares are built once and then only the ones that changed are touched.
+let squares = [], inside = [];
+function build() {
+  $('board').replaceChildren();
+  squares = Array.from({ length: 64 }, (_, i) => {
+    const el = $('board').appendChild(document.createElement('button'));
+    // each square shows a different patch of the texture
+    el.style.setProperty('--pos', `${(i % 8 % 4) * 33.3}% ${((i / 8 | 0) % 4) * 33.3}%`);
+    return el;
+  });
+  inside = [];
+}
+export function draw({ game, flip, selected, lastMove, marks, hint, badge, gone }) {
+  if (squares[0]?.parentElement !== $('board')) build();
+  const position = game.board();
+  const legal = selected ? game.moves({ square: selected, verbose: true }) : [];
+  for (let dr = 0; dr < 8; dr++) for (let dc = 0; dc < 8; dc++) {
+    const r = flip ? 7 - dr : dr, c = flip ? 7 - dc : dc, i = dr * 8 + dc;
+    const sq = 'abcdefgh'[c] + (8 - r), p = position[r][c];
+    const cls = ['sq'];
+    if ((r + c) % 2) cls.push('dark');
+    if (lastMove && (sq === lastMove.from || sq === lastMove.to)) cls.push('last');
+    if (sq === selected) cls.push('sel');
+    if (p && p.type === 'k' && p.color === game.turn() && game.in_check()) cls.push('check');
+    if (marks.has(sq)) cls.push('marked');
+    if (sq === hint) cls.push('hinted');
+    const target = legal.find(m => m.to === sq);
+    if (target) cls.push(target.captured ? 'cap' : 'dot');
+    // writing only what changed matters: rewriting a textured square makes the phone redraw it
+    const el = squares[i], name = cls.join(' '), label = sq + (p ? ` ${p.color === 'w' ? 'white' : 'black'} ${X.NAME[p.type]}` : '');
+    if (el.className !== name) el.className = name;
+    if (el.dataset.sq !== sq) el.dataset.sq = sq;
+    if (el.getAttribute('aria-label') !== label) el.setAttribute('aria-label', label);
+    if (el.style.zIndex) el.style.zIndex = '';
+    const html = (p ? piece(p.color, p.type) : '')
+      + (badge && badge.sq === sq ? badgeHtml(badge.key) : '')
+      + (dc === 0 ? `<span class="coord r">${8 - r}</span>` : '')
+      + (dr === 7 ? `<span class="coord f">${'abcdefgh'[c]}</span>` : '');
+    if (inside[i] !== html) el.innerHTML = inside[i] = html;
+    el.querySelector('img')?.classList.toggle('struck', sq === gone);
+  }
+  slide(position);
+}
+
+// Slides every piece that changed square since the last draw: moves, castling, take-backs.
+let drawn = null, slides = [];
+export function reset() { drawn = null; slides = []; }
+function slide(position) {
+  const time = SLIDES[app.store.slide] || SLIDES.normal, now = {};
+  position.forEach((row, r) => row.forEach((p, c) => { if (p) now['abcdefgh'[c] + (8 - r)] = p.color + p.type; }));
+  if (drawn && !still.matches) {
+    const left = Object.keys(drawn).filter(s => drawn[s] !== now[s]);
+    for (const to of Object.keys(now).filter(s => drawn[s] !== now[s])) {
+      let i = left.findIndex(s => drawn[s] === now[to]);
+      if (i < 0) i = left.findIndex(s => drawn[s][0] === now[to][0] && (drawn[s][1] === 'p' || now[to][1] === 'p'));
+      if (i < 0) continue;
+      const [from] = left.splice(i, 1);
+      slides = slides.filter(x => x.to !== to);
+      slides.push({ from, to, start: performance.now() });
+      trailFrom(from, to);
+    }
+  }
+  drawn = now;
+  slides = slides.filter(x => performance.now() - x.start < time);
+  for (const x of slides) {
+    const a = square(x.from), b = square(x.to), img = b?.querySelector('img');
+    if (!img || !img.offsetWidth) continue;
+    b.style.zIndex = 2;
+    img.getAnimations().forEach(old => old.cancel());
+    img.animate([{ transform: `translate(${(a.offsetLeft - b.offsetLeft) / img.offsetWidth * 100}%, ${(a.offsetTop - b.offsetTop) / img.offsetHeight * 100}%)` }, { transform: 'none' }],
+      { duration: time, easing: 'ease-in-out' }).currentTime = performance.now() - x.start;
+  }
+}
+function trailFrom(from, to) {
+  const a = square(from), b = square(to);
+  if (!a?.offsetWidth) return;
+  const size = a.offsetWidth, mid = el => [el.offsetLeft + size / 2, el.offsetTop + size / 2];
+  const [x1, y1] = mid(a), [x2, y2] = mid(b), dx = Math.abs(x2 - x1), dy = Math.abs(y2 - y1);
+  const knight = Math.abs(dx - 2 * dy) < 2 || Math.abs(dy - 2 * dx) < 2;
+  trail($('boardwrap'), app.store.trail, [[x1, y1], ...(knight ? [dx > dy ? [x2, y1] : [x1, y2]] : []), [x2, y2]], size,
+    { speed: app.store.trailSpeed, img: b.querySelector('img')?.src });
+}
+
+export function arrows(flip, list) {
+  const pt = s => {
+    const c = 'abcdefgh'.indexOf(s[0]), r = 8 - +s[1];
+    return [(flip ? 7 - c : c) + .5, (flip ? 7 - r : r) + .5];
+  };
+  $('arrows').innerHTML = list.map(([[a, b], kind]) => {
+    const [x1, y1] = pt(a), [x2, y2] = pt(b), dx = Math.abs(x2 - x1), dy = Math.abs(y2 - y1);
+    // knight moves bend: the long leg first, then the short one
+    const corner = dx * dy === 2 ? (dx > dy ? [x2, y1] : [x1, y2]) : null;
+    const [fx, fy] = corner || [x1, y1], an = Math.atan2(y2 - fy, x2 - fx);
+    const at = (d, side) => `${x2 - d * Math.cos(an) - side * Math.sin(an)},${y2 - d * Math.sin(an) + side * Math.cos(an)}`;
+    return `<g class="${kind}"><polyline points="${x1},${y1} ${corner ? corner + ' ' : ''}${x2 - .3 * Math.cos(an)},${y2 - .3 * Math.sin(an)}"/><polygon points="${at(.02, 0)} ${at(.42, .24)} ${at(.42, -.24)}"/></g>`;
+  }).join('');
+}

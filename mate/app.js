@@ -5,10 +5,12 @@ import { Engine } from './engine.js';
 import * as speech from './speech.js';
 import * as A from './art.js';
 import * as V from './screens.js';
-import { pieceImg, BOARDS, TEXTURES, CATALOG, ARROWS } from './looks.js';
+import * as board from './board.js';
+import * as settings from './settings.js';
+import { BOARDS, TEXTURES, CATALOG, ARROWS } from './looks.js';
 import * as Style from './style.js';
 import { sound, setup, finisherSound, CATEGORIES } from './sound.js';
-import { finisher, stop as stopFinisher, trail } from './effects.js';
+import { finisher, stop as stopFinisher } from './effects.js';
 import { say as quipFor } from './persona.js';
 
 const Chess = window.Chess;
@@ -24,9 +26,6 @@ const seen = new Set(store.seen);
 store.kept ||= store.board === 'custom' ? ['board:custom'] : [];
 store.bestStreak = Math.max(store.bestStreak, store.streak);
 R.award(store, P.dayOf());
-// Test mode keeps the real save aside under BACKUP until the player leaves it.
-const BACKUP = 'mate2-real';
-const testing = () => { try { return !!localStorage.getItem(BACKUP); } catch { return false; } };
 let frozen = false;                      // set while the save is being swapped, just before reloading
 function save() {
   if (frozen) return;
@@ -68,6 +67,8 @@ document.addEventListener('visibilitychange', () => {
   else if (!document.hidden && since === null) since = performance.now();
 });
 
+const still = matchMedia('(prefers-reduced-motion: reduce)');
+
 /* ---------- sound ---------- */
 const sfx = {
   // checkmate has its own moment in correct(), so here it sounds like any other move
@@ -79,92 +80,14 @@ const sfx = {
 document.addEventListener('click', e => { if (e.target.closest('button:not(.sq)')) sound(store, 'ui'); });
 
 /* ---------- board ---------- */
-const PIECE = (c, t) => pieceImg(store.pieces, c, t, store.finish);
-const badgeHtml = key => `<i class="badge b-${key}" title="${X.BADGES[key][1]}">${X.BADGES[key][0]}</i>`;
-function render(pop) {
-  const flip = puzzle.solver === 'b', board = game.board();
-  const legal = selected ? game.moves({ square: selected, verbose: true }) : [];
-  let html = '';
-  for (let dr = 0; dr < 8; dr++) for (let dc = 0; dc < 8; dc++) {
-    const r = flip ? 7 - dr : dr, c = flip ? 7 - dc : dc;
-    const sq = 'abcdefgh'[c] + (8 - r), p = board[r][c];
-    const cls = ['sq'];
-    if ((r + c) % 2) cls.push('dark');
-    if (lastMove && (sq === lastMove.from || sq === lastMove.to)) cls.push('last');
-    if (sq === selected) cls.push('sel');
-    if (p && p.type === 'k' && p.color === game.turn() && game.in_check()) cls.push('check');
-    if (marks.has(sq)) cls.push('marked');
-    if (hintLevel >= 2 && state === 'solve' && sq === line[step].slice(0, 2)) cls.push('hinted');
-    const target = legal.find(m => m.to === sq);
-    if (target) cls.push(target.captured ? 'cap' : 'dot');
-    // each square shows a different patch of the texture
-    html += `<button class="${cls.join(' ')}" style="--pos:${(dc % 4) * 33.3}% ${(dr % 4) * 33.3}%" data-sq="${sq}" aria-label="${sq}${p ? ' ' + (p.color === 'w' ? 'white ' : 'black ') + X.NAME[p.type] : ''}">`
-      + (p ? PIECE(p.color, p.type) : '')
-      + (badge && badge.sq === sq ? badgeHtml(badge.key) : '')
-      + (dc === 0 ? `<span class="coord r">${8 - r}</span>` : '')
-      + (dr === 7 ? `<span class="coord f">${'abcdefgh'[c]}</span>` : '') + '</button>';
-  }
-  $('board').innerHTML = html;
-  if (gone) $('board').querySelector(`[data-sq="${gone}"] img`)?.classList.add('struck');
-  animate(board);
+let gone = null;                          // where a finished-off king stays hidden (respawn off)
+function render() {
+  const solver = puzzle.solver;
+  board.draw({ game, flip: solver === 'b', selected, lastMove, marks, badge, gone, hint: hintLevel >= 2 && state === 'solve' ? line[step].slice(0, 2) : null });
   drawArrows();
 }
-// Slides every piece that changed square since the last draw: moves, castling, take-backs.
-let drawn = null, slides = [];
-const still = matchMedia('(prefers-reduced-motion: reduce)');
-const SLIDES = { slow: 440, normal: 220, fast: 110 };
-const slideTime = () => SLIDES[store.slide] || SLIDES.normal;
-let gone = null;                          // where a finished-off king stays hidden (respawn off)
-function animate(board) {
-  const now = {};
-  board.forEach((row, r) => row.forEach((p, c) => { if (p) now['abcdefgh'[c] + (8 - r)] = p.color + p.type; }));
-  if (drawn && !still.matches) {
-    const left = Object.keys(drawn).filter(s => drawn[s] !== now[s]);
-    for (const to of Object.keys(now).filter(s => drawn[s] !== now[s])) {
-      let i = left.findIndex(s => drawn[s] === now[to]);
-      if (i < 0) i = left.findIndex(s => drawn[s][0] === now[to][0] && (drawn[s][1] === 'p' || now[to][1] === 'p'));
-      if (i < 0) continue;
-      const [from] = left.splice(i, 1);
-      slides = slides.filter(x => x.to !== to);
-      slides.push({ from, to, start: performance.now() });
-      trailFrom(from, to);
-    }
-  }
-  drawn = now;
-  slides = slides.filter(x => performance.now() - x.start < slideTime());
-  for (const x of slides) {
-    const a = $('board').querySelector(`[data-sq="${x.from}"]`), b = $('board').querySelector(`[data-sq="${x.to}"]`);
-    const img = b?.querySelector('img');
-    if (!img || !img.offsetWidth) continue;
-    b.style.zIndex = 2;
-    img.animate([{ transform: `translate(${(a.offsetLeft - b.offsetLeft) / img.offsetWidth * 100}%, ${(a.offsetTop - b.offsetTop) / img.offsetHeight * 100}%)` }, { transform: 'none' }],
-      { duration: slideTime(), easing: 'ease-in-out' }).currentTime = performance.now() - x.start;
-  }
-}
-function trailFrom(from, to) {
-  const a = $('board').querySelector(`[data-sq="${from}"]`), b = $('board').querySelector(`[data-sq="${to}"]`);
-  if (!a?.offsetWidth) return;
-  const size = a.offsetWidth, mid = el => [el.offsetLeft + size / 2, el.offsetTop + size / 2];
-  const [x1, y1] = mid(a), [x2, y2] = mid(b), dx = Math.abs(x2 - x1), dy = Math.abs(y2 - y1);
-  const knight = Math.abs(dx - 2 * dy) < 2 || Math.abs(dy - 2 * dx) < 2;
-  trail($('boardwrap'), store.trail, [[x1, y1], ...(knight ? [dx > dy ? [x2, y1] : [x1, y2]] : []), [x2, y2]], size,
-    { speed: store.trailSpeed, img: b.querySelector('img')?.src });
-}
 function drawArrows() {
-  const flip = puzzle.solver === 'b';
-  const pt = s => {
-    const c = 'abcdefgh'.indexOf(s[0]), r = 8 - +s[1];
-    return [(flip ? 7 - c : c) + .5, (flip ? 7 - r : r) + .5];
-  };
-  const svg = ([a, b], kind) => {
-    const [x1, y1] = pt(a), [x2, y2] = pt(b), dx = Math.abs(x2 - x1), dy = Math.abs(y2 - y1);
-    // knight moves bend: the long leg first, then the short one
-    const corner = dx * dy === 2 ? (dx > dy ? [x2, y1] : [x1, y2]) : null;
-    const [fx, fy] = corner || [x1, y1], an = Math.atan2(y2 - fy, x2 - fx);
-    const at = (d, side) => `${x2 - d * Math.cos(an) - side * Math.sin(an)},${y2 - d * Math.sin(an) + side * Math.cos(an)}`;
-    return `<g class="${kind}"><polyline points="${x1},${y1} ${corner ? corner + ' ' : ''}${x2 - .3 * Math.cos(an)},${y2 - .3 * Math.sin(an)}"/><polygon points="${at(.02, 0)} ${at(.42, .24)} ${at(.42, -.24)}"/></g>`;
-  };
-  $('arrows').innerHTML = arrows.map(a => svg(a, arrowKind)).join('') + userArrows.map(a => svg(a, 'user')).join('');
+  board.arrows(puzzle.solver === 'b', [...arrows.map(a => [a, arrowKind]), ...userArrows.map(a => [a, 'user'])]);
   $('clearBtn').disabled = !marks.size && !userArrows.length;
 }
 function clearDrawings() { marks.clear(); userArrows = []; }
@@ -186,7 +109,7 @@ function say(title, sentences, { mood = 'idle', voice = false, label = null, eve
   full = [].concat(sentences);
   // the bubble shows only the key point; the rest is one tap away
   const short = full[0].length < 30 && full[1] ? `${full[0]} ${full[1]}` : full[0];
-  $('title').innerHTML = (label ? badgeHtml(label) : '') + '<span></span>';
+  $('title').innerHTML = (label ? board.badgeHtml(label) : '') + '<span></span>';
   $('title').lastChild.textContent = title;
   $('say').textContent = short;
   $('after').hidden = true;
@@ -304,7 +227,7 @@ async function start(p) {
   puzzle = Object.assign(p, { id, rating, themes: themes.split(' '), solution, solver: game.turn() === 'w' ? 'b' : 'w' });
   line = solution.slice();
   step = 0; selected = null; lastMove = null; hintLevel = 0; arrows = []; badge = null; clearDrawings();
-  drawn = null; slides = []; autoHeld = false; gone = null;
+  board.reset(); autoHeld = false; gone = null;
   stopFinisher($('boardwrap'));
   $('toast').hidden = true; $('fx').replaceChildren();
   $('promo').hidden = true;
@@ -321,7 +244,7 @@ async function start(p) {
   lastMove = game.move(X.toMove(setup));
   sfx.move(lastMove);
   say(task, `${intro}They played ${lastMove.san}. You play ${side}.`, { event: 'keep' });
-  setState('solve'); render(lastMove.to);
+  setState('solve'); render();
 }
 function play(name) {
   if (!pack) return;
@@ -394,7 +317,7 @@ async function attempt(mv) {
   const played = game.move(mv);
   const uci = X.uciOf(played);
   selected = null; lastMove = played; arrows = []; badge = null; clearDrawings();
-  render(played.to); sfx.move(played);
+  render(); sfx.move(played);
 
   if (uci === line[step] || game.in_checkmate()) {
     const rest = game.in_checkmate() ? [uci] : line.slice(step);
@@ -466,7 +389,7 @@ async function correct(fenBefore, rest, mine) {
     arrows = []; badge = null; hintLevel = 0; clearDrawings();
     sfx.move(lastMove);
     after(`They answered ${lastMove.san}. Your move.`);
-    setState('solve'); render(lastMove.to);
+    setState('solve'); render();
   } else if (store.autoNext) {
     await wait(3000);
     if (mine === gen && !autoHeld && screen === 'game' && !document.querySelector('dialog[open]')) next();
@@ -502,7 +425,7 @@ async function showLine() {
     if (mine !== gen) break;
     lastMove = g.move(X.toMove(m));
     sfx.move(lastMove);
-    render(lastMove.to);
+    render();
   }
   if (mine === gen) await wait(1400);
   $('lineBtn').disabled = false;
@@ -533,7 +456,7 @@ function hint() {
 function choosePromotion(moves) {
   const box = $('promo');
   let pressed = false;
-  box.innerHTML = moves.map((m, i) => `<button data-i="${i}" aria-label="Promote to ${X.NAME[m.promotion]}">${PIECE(puzzle.solver, m.promotion)}</button>`).join('');
+  box.innerHTML = moves.map((m, i) => `<button data-i="${i}" aria-label="Promote to ${X.NAME[m.promotion]}">${board.piece(puzzle.solver, m.promotion)}</button>`).join('');
   box.hidden = false;
   box.onpointerdown = () => (pressed = true);
   box.onclick = e => {
@@ -619,7 +542,6 @@ $('reset').onclick = () => start(puzzle);
 $('main').onclick = () => (state === 'review' ? retry() : next());
 $('lineBtn').onclick = showLine;
 $('answerBtn').onclick = showAnswer;
-$('goalCard').onclick = () => openSettings();
 
 /* ---------- celebrating ---------- */
 let toastTimer = 0;
@@ -699,86 +621,20 @@ function paintBars() {
 }
 darkQuery.onchange = applyLook;
 
-/* ---------- settings ---------- */
-function fillSettings() {
-  V.settingChoices(speech.voices().map(v => [speech.keyOf(v), `${v.name} (${v.lang})`]));
-  $('autoNext').checked = store.autoNext;
-  $('sound').checked = store.sound;
-  $('volume').value = store.volume;
-  $('speak').checked = store.speak;
-  $('speak').disabled = !speech.supported();
-  $('rate').value = store.rate;
-}
-if (speech.supported()) speechSynthesis.addEventListener?.('voiceschanged', fillSettings);
+/* ---------- choices ---------- */
 function changed(key, value, then) {
   store[key] = value; save();
   // keep each row of choices scrolled where the player left it
   const rows = [...document.querySelectorAll('.opts')], at = rows.map(r => r.scrollLeft);
-  applyLook(); fillSettings(); stats();
+  applyLook(); settings.fill(); stats();
   rows.forEach((r, i) => (r.scrollLeft = at[i]));
   if (screen === 'game') { if (puzzle) render(); }
   else if (screen !== 'style') draw(screen);          // the Style screen repaints itself
   then?.();
 }
-function setting(id, key, value, then) { $(id).onchange = e => changed(key, value(e), then); }
-const checked = e => e.target.checked, number = e => +e.target.value;
-setting('autoNext', 'autoNext', checked);
-setting('sound', 'sound', checked, () => sfx.good());
-setting('volume', 'volume', number, () => sfx.good());
-setting('speak', 'speak', checked, () => (store.speak ? read('I will read my explanations out loud.') : speech.stop()));
-setting('rate', 'rate', number);
-function testVoice() {
-  $('speechNote').textContent = `Playing: ${$('voice').querySelector('[aria-checked=true]').textContent.trim()}`;
-  $('speechNote').hidden = false;
-  read('Knight takes f3, check. This is how I sound.');
-}
-$('testVoice').onclick = testVoice;
-const PICKERS = { dailyGoal: 'goal', theme: 'theme', voice: 'voiceName' };
-$('settings').addEventListener('click', e => {
-  const b = e.target.closest('.opt'), row = b?.parentElement.id;
-  if (!b || !PICKERS[row]) return;
-  changed(PICKERS[row], row === 'dailyGoal' ? +b.dataset.v : b.dataset.v, row === 'voice' ? testVoice : null);
-});
 const equip = (type, key) => changed(type, key);
+const openSettings = section => { autoHeld = true; settings.open(section); };
 for (const id of ['topics', 'settings', 'detail']) $(id).addEventListener('close', paintBars);
-function showTestMode(message) {
-  const on = testing();
-  $('testEntry').hidden = on;
-  $('testLeave').hidden = !on;
-  $('testNote').textContent = message || (on ? 'Test mode is on: everything is unlocked. Your real progress is kept aside, and anything you do now is thrown away when you leave.' : '');
-}
-function swapSave(write) {
-  try { write(); } catch { return showTestMode('This browser would not store the copy, so nothing changed.'); }
-  frozen = true;
-  location.reload();
-}
-function applyCode() {
-  const code = $('testCode').value.trim().toLowerCase();
-  if (code !== 'unlockall') return showTestMode(code ? 'That code does nothing.' : '');
-  save();
-  swapSave(() => {
-    localStorage.setItem(BACKUP, JSON.stringify(store));
-    localStorage.setItem('mate2', JSON.stringify(R.maxed(store, P.dayOf())));
-  });
-}
-$('testApply').onclick = applyCode;
-$('testCode').onkeydown = e => { if (e.key === 'Enter') applyCode(); };
-$('testLeave').onclick = () => swapSave(() => {
-  localStorage.setItem('mate2', localStorage.getItem(BACKUP));
-  localStorage.removeItem(BACKUP);
-});
-function openSettings(section) {
-  autoHeld = true;
-  fillSettings();
-  $('testCode').value = '';
-  showTestMode();
-  $('offline').textContent = navigator.serviceWorker?.controller
-    ? 'Saved on this device. You can use it without internet.'
-    : 'Not saved yet. Open the app once over https while online.';
-  $('settings').showModal();
-  if (typeof section === 'string') $(section).scrollIntoView();
-  paintBars();
-}
 document.querySelectorAll('.openSettings').forEach(b => (b.onclick = () => openSettings()));
 
 $('playBtn').onclick = () => play('puzzles');
@@ -803,6 +659,8 @@ for (const k of Object.keys(CATEGORIES)) if (R.lockInfo(store, 'sound', setup(st
 store.seenItems ||= R.earned(store).filter(id => !R.TROPHY_REWARDS.some(r => `${r.type}:${r.key}` === id));
 V.init({ store, save, play, go, ready: () => !!pack, chooseTopic, equip, openSettings, openStyle: type => openStyle(type === 'sound' ? 'sound' : { mascot: 'coach', aura: 'coach', pieces: 'board', texture: 'board', finish: 'board', glow: 'board', backdrop: 'places', title: 'card', frame: 'card', trail: 'effects', finisher: 'finisher', board: 'board' }[type]) });
 Style.init({ store, save, equip });
+board.init({ store });
+settings.init({ store, save, changed, read, sfx, paintBars, freeze: () => (frozen = true) });
 Style.bind();
 async function boot() {
   applyLook();

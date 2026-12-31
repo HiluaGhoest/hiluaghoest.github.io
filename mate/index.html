@@ -10,7 +10,12 @@
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="icon-192.png">
-<link rel="stylesheet" href="app.css">
+<link rel="stylesheet" href="base.css">
+<link rel="stylesheet" href="screens.css">
+<link rel="stylesheet" href="game.css">
+<link rel="stylesheet" href="effects.css">
+<link rel="stylesheet" href="style.css">
+<link rel="stylesheet" href="rewards.css">
 </head>
 <body>
 
@@ -55,6 +60,7 @@
   <main>
     <div class="turn"><strong id="turn"></strong><span id="timer"></span><span id="meta"></span></div>
     <div id="boardwrap">
+      <span class="aglow" aria-hidden="true"><i></i></span><span class="asheen" aria-hidden="true"><i></i></span>
       <div id="board"></div>
       <svg id="arrows" viewBox="0 0 8 8" aria-hidden="true"></svg>
       <div id="promo" hidden></div>
