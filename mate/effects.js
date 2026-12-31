@@ -21,7 +21,7 @@ export function finisher(host, kind, box, king, { still = false } = {}) {
       bits.push({ x: cx, y: cy, vx: Math.cos(a) * v, vy: Math.sin(a) * v, at, life: rnd(.5, 1) * life, color, r: rnd(.5, 1) * r, grav: grav * s });
     }
   };
-  const HIT = .28, END = still ? .9 : 1.9;
+  const HIT = .28, END = still ? .9 : kind === 'inferno' ? 2.3 : 1.9;
   let shards = [], bolts = [];
   if (!still && kind === 'shatter') {
     // the king is cut into wedges that fly apart and fall
@@ -38,6 +38,7 @@ export function finisher(host, kind, box, king, { still = false } = {}) {
     bolts = [bolt(cx + rnd(-s, s), -s / 2, cx, cy, 11, s * .5)];
     bolts.push(bolt(...bolts[0][5], cx + rnd(1.2, 2) * s, cy - s * rnd(.2, 1), 5, s * .25), bolt(...bolts[0][7], cx - rnd(1.2, 2) * s, cy, 5, s * .25));
     spark(40, '#fff6b0', 6, .5, 6, HIT); spark(20, '#9c86ff', 4, .8, 0, HIT);
+    spark(26, '#242149', 2.4, 1.2, 8, HIT + .1, s / 11);             // ashes
   }
   if (!still) host.classList.add('quake');
   king?.classList.add('struck');
@@ -68,7 +69,7 @@ export function finisher(host, kind, box, king, { still = false } = {}) {
       g.clearRect(0, 0, W, H);
       const back = Math.max(0, 1 - fade);                     // the king fades back in at the end
       if (still) {
-        glow(s * 1.3, { shatter: '#c7baff', inferno: '#ff8a1f', lightning: '#fff6b0' }[kind], .8 * fade); piece(1);
+        glow(s * 1.3, { shatter: '#c7baff', inferno: '#ff8a1f', lightning: '#fff6b0' }[kind], .8 * fade); piece(1 - t / .4 + back);
       } else if (kind === 'shatter') {
         if (after < 0) piece(1, Math.sin(t * 90) * s * .05 * (t / HIT));
         else {
@@ -85,12 +86,14 @@ export function finisher(host, kind, box, king, { still = false } = {}) {
       } else if (kind === 'inferno') {
         const burn = Math.min(1, t / .9);
         g.fillStyle = `rgba(20,8,30,${.35 * burn * fade})`; g.fillRect(0, 0, W, H);
-        piece(1 - burn * .7 + back);
-        if (t < END - .45) for (let i = 0; i < 7; i++) bits.push({ x: cx + rnd(-.4, .4) * s, y: y + s * rnd(.6, 1), vx: rnd(-.3, .3) * s, vy: -rnd(.9, 2.4) * s, at: t, life: rnd(.35, .8), r: rnd(.12, .3) * s, grav: -s, color: ['#ff3b1f', '#ff8a1f', '#ffc21f'][i % 3], fire: true });
+        // the king burns away from the feet up
+        if (burn < 1) { g.save(); g.beginPath(); g.rect(x, y, s, s * (1 - burn)); g.clip(); piece(1); g.restore(); }
+        else piece(back);
+        if (t < 1.05) for (let i = 0; i < 5; i++) bits.push({ x: cx + rnd(-.4, .4) * s, y: y + s * (burn < 1 ? 1 - burn * .7 + rnd(-.1, .2) : rnd(.8, 1.05)), vx: rnd(-.3, .3) * s, vy: -rnd(.9, 2.4) * s, at: t, life: rnd(.35, .8), r: rnd(.12, .3) * s, grav: -s, color: ['#ff3b1f', '#ff8a1f', '#ffc21f'][i % 3], fire: true });
         glow(s * 2.4, '#ff6a1f', .65 * burn * fade * (1 + Math.sin(t * 34) * .12));
       } else if (kind === 'lightning') {
         g.fillStyle = `rgba(22,20,50,${.5 * fade * Math.min(1, t / .2)})`; g.fillRect(0, 0, W, H);
-        piece(1);
+        piece(after < 0 ? 1 : Math.max(1 - after / .3, back));       // gone once the bolt lands
         if (after >= 0 && after < .5 && (after < .14 || after > .2 && after < .27 || after > .34 && after < .39)) {
           g.lineJoin = g.lineCap = 'round';
           for (const [i, b] of bolts.entries()) for (const [w, c] of [[s * .3, 'rgba(156,134,255,.45)'], [s * .12, '#fff6b0'], [s * .045, '#fff']]) {

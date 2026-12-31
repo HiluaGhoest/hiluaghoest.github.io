@@ -84,8 +84,16 @@ export const mascot = (mood = 'idle', cls = '', key = chosen, aura = worn) => {
 /* ---------- home-screen places ---------- */
 const w = o => `fill="#fff" fill-opacity="${o}"`;
 const towers = (x, width, top, o) => `<path d="M${x} 150V${top}h${width / 5}v8h${width / 5}v-8h${width / 5}v8h${width / 5}v-8h${width / 5}V150Z" ${w(o)}/>`;
+// a chessboard running away from the viewer
+const floor = () => {
+  const rows = [88, 96, 107, 123, 150], at = (i, y) => `${(180 + i * 40 * (y - 50) / 60).toFixed(1)} ${y}`;
+  let tiles = '';
+  for (let r = 0; r < 4; r++) for (let i = -8; i < 8; i++)
+    tiles += `<path d="M${at(i, rows[r])}L${at(i + 1, rows[r])} ${at(i + 1, rows[r + 1])} ${at(i, rows[r + 1])}Z" ${w((i + r) % 2 ? .34 : .07)}/>`;
+  return tiles;
+};
 const SCENE = {
-  classic: '',
+  classic: floor(),
   stables: `<path d="M196 150V86l60-34 60 34v64Z" ${w(.14)}/><path d="M236 150v-40q20-24 40 0v40Z" ${w(.16)}/><path d="M0 118h190M0 134h190" stroke="#fff" stroke-opacity=".22" stroke-width="5"/>`
     + [6, 52, 98, 144].map(x => `<rect x="${x}" y="106" width="8" height="44" rx="3" ${w(.24)}/>`).join('') ,
   courtyard: `<rect x="0" y="58" width="360" height="10" ${w(.18)}/>` + [0, 72, 144, 216, 288].map(x => `<path d="M${x} 150V68h72v82H${x + 60}v-48q-24-34-48 0v48Z" ${w(.13)}/>`).join('')

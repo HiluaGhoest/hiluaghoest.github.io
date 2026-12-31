@@ -507,7 +507,8 @@ i.mtrail.t-ember{box-shadow:0 0 8px 2px rgba(255,90,31,.7)}
 .soundshow{display:flex;flex-direction:column;align-items:center;gap:8px}.soundshow>.ic{width:48px;height:48px;color:var(--violet)}.soundshow strong{font-weight:900;font-size:18px}
 #stage .pcard{margin:auto 0}
 .place{position:relative;width:100%;height:150px;border-radius:18px;overflow:hidden;background:var(--violet);display:flex;align-items:center;justify-content:center;gap:12px;color:#fff}
-.place .talk,.place .who{position:relative}.place .who{width:92px}.place .talk{max-width:55%;font-size:13.5px}
+.place .talk,.place .who{position:relative}.place .who{width:92px}
+.place .who:has(.mascot:not([data-skin=cute])){background:radial-gradient(circle closest-side,#e9e8f8 96%,transparent)}.place .talk{max-width:55%;font-size:13.5px}
 .items{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
 .items.two{grid-template-columns:repeat(2,minmax(0,1fr))}
 .item{position:relative;display:flex;flex-direction:column;align-items:center;gap:4px;text-align:center;background:var(--card);border:2px solid var(--line);border-bottom-width:5px;border-radius:16px;padding:8px 6px;font-weight:800;font-size:12.5px;line-height:1.2}
@@ -528,7 +529,7 @@ i.mtrail.t-ember{box-shadow:0 0 8px 2px rgba(255,90,31,.7)}
 .sw-trail.t-off i{display:none}.sw-trail.t-comet{--c:#6a4cf0}.sw-trail.t-ember{--c:#ff5a1f}.sw-trail.t-sparkle{--c:#fff;background:#35346b}.sw-trail.t-royal{--c:#ffad1f}
 :is(.t-sparkle,.t-royal).sw-trail i{border-radius:2px;rotate:45deg}
 .sw-frame{background:var(--sq-l);display:grid;place-items:center}.sw-frame i{width:74%;height:60%;border-radius:8px;background:var(--card);border:4px solid var(--f,var(--line));box-shadow:0 3px 0 var(--f2,var(--line))}
-.sw-place{background:var(--violet)}.sw-place::after{content:"";position:absolute;inset:66% 0 0;background:conic-gradient(rgba(255,255,255,.28) 25%,transparent 0 50%,rgba(255,255,255,.28) 0 75%,transparent 0) 0 0/28px 28px}.sw-place .scenery{animation:none}.sw-place>.ic{position:absolute;inset:25%;width:50%;height:50%;color:#fff}
+.sw-place{background:var(--violet)}.sw-place .scenery{animation:none}.sw-place>.ic{position:absolute;inset:25%;width:50%;height:50%;color:#fff}
 .colors{display:flex;align-items:center;gap:8px;margin-top:8px}.colors>span{width:92px;flex:none;font-size:13px;font-weight:800}
 .colors>div{flex:1;display:flex;justify-content:space-between;gap:3px}
 .colors button{flex:1;max-width:30px;aspect-ratio:1;border-radius:50%;background:var(--c);border:2px solid var(--card)}
