@@ -34,7 +34,7 @@ function finished(source, [dark, light, mid, shade]) {
 }
 export const BOARDS = {
   custom: ['Custom'],
-  lavender: ['Lavender', '#e9e8f8', '#8f88c9'], green: ['Green', '#ebecd0', '#739552'],
+  lavender: ['Lavender', '#e9e8f8', '#8f88c9'], contrast: ['High contrast', '#ffffff', '#4d79b8'], green: ['Green', '#ebecd0', '#739552'],
   brown: ['Brown', '#f0d9b5', '#b58863'], blue: ['Blue', '#dee3e6', '#788fa8'],
   grey: ['Grey', '#dcdcdc', '#8b8b8b'], midnight: ['Midnight', '#9aa7c7', '#3d4a73'], coral: ['Coral', '#fde3d8', '#d9806a'],
   mint: ['Mint', '#e3f5ea', '#5fae8a'], gilded: ['Gilded', '#fbeec1', '#b98a1e'], blaze: ['Flaming', '#ffd9a0', '#93342a'],

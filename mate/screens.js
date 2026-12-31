@@ -2,11 +2,13 @@
 import * as P from './progress.js';
 import * as R from './rewards.js';
 import * as M from './modes.js';
+import * as E from './extras.js';
+import * as board from './board.js';
 import * as A from './art.js';
 import { KINDS, swatch } from './looks.js';
 import { playerCard, placeFor } from './style.js';
 import { say } from './persona.js';
-import { setup, CATEGORIES } from './sound.js';
+import { setup, sting, CATEGORIES } from './sound.js';
 
 const $ = id => document.getElementById(id);
 let app;                                  // { store, save, play, go, ready, chooseTopic, equip, openSettings }
@@ -49,12 +51,18 @@ export function home(message) {
   // the coach's greeting stays the same until something about it changes
   const event = left <= 0 ? 'homeDone' : back ? 'homeBack' : 'home', id = `${s.mascot}:${event}`;
   const remembered = s.chatter && M.greetingMemory(s);
-  if (greeting.id !== id) greeting = { id, text: remembered || say(s.mascot, event) };
+  if (greeting.id !== id) {
+    greeting = { id, text: remembered || say(s.mascot, event) };
+    if (navigator.userActivation?.hasBeenActive) sting(s, s.mascot);
+  }
   $('greet').textContent = fact;
   if (!message && app.ready()) $('greet').insertAdjacentHTML('afterbegin', `<b>${greeting.text}</b>`);
   $('heroMascot').innerHTML = A.mascot(left <= 0 ? 'good' : 'idle', 'bob');
   const place = placeFor(s, s.backdrop);
   if ($('scene').dataset.place !== place) { $('scene').dataset.place = place; $('scene').innerHTML = A.scenery(place); }
+  const hero = $('scene').closest('.hero');
+  hero.querySelector('.trinkets')?.remove();
+  hero.insertAdjacentHTML('beforeend', trinkets(Object.keys(s.awards).length));
   $('cardBtn').innerHTML = playerCard(s);
   $('playTopic').textContent = modeName();
   $('playArt').innerHTML = A.topic(s.mode);
@@ -69,6 +77,12 @@ export function home(message) {
   $('week').innerHTML = P.days(s, 7).map((d, i) =>
     `<li class="${d.played ? 'on' : ''}${d.frozen ? ' frozen' : ''}${i === 6 ? ' today' : ''}"><span>${fmt(d.day, { weekday: 'narrow' })}</span><i>${d.played ? A.icon('flame') : d.frozen ? '❄' : ''}</i></li>`).join('');
 
+  const inWeek = E.weekCount(s), weekly = E.weekGoal(s);
+  $('weekGoal').innerHTML = `<span>This week: <b>${Math.min(inWeek, weekly)} of ${weekly}</b>${inWeek >= weekly ? ' · done' : ''}</span>${meter(inWeek / weekly)}`;
+  const spot = E.event(s);
+  $('weekCard').innerHTML = `<span class="art t-${spot.theme}">${A.topic(spot.theme)}</span><span><strong>${P.THEMES[spot.theme]} week</strong><small>${
+    spot.n >= E.EVENT_GOAL ? 'Badge earned' : `${spot.n} of ${E.EVENT_GOAL} clean solves for a badge`}</small>${meter(spot.n / E.EVENT_GOAL)}</span>`;
+  $('weekCard').onclick = () => app.chooseTopic(spot.theme);
   const quests = R.quests(s, P.dayOf()), done = quests.filter(q => q.done).length;
   $('quests').innerHTML = `<div class="cardhead"><h2>Daily quests</h2><span>${done} of ${quests.length}</span></div>` + quests.map(q =>
     `<div class="quest${q.done ? ' done' : ''}">${A.chest(q.done)}<div><p>${q.text}</p>${meter(q.n / q.goal)}</div>
@@ -112,9 +126,45 @@ export function topicTiles() {
 }
 export function practice() {
   chips();
+  $('spotCard').innerHTML = `<span class="art a-gold">${A.icon('star')}</span><span><strong>What are they threatening?</strong><small>Spot the danger before it lands</small></span>`;
+  $('spotCard').onclick = () => app.startMode.spot();
+  const sets = Object.values(app.store.sets);
+  $('setCard').innerHTML = `<span class="art a-gold">${A.icon('retry')}</span><span><strong>Training sets</strong><small>${
+    sets.length ? `${sets.length} saved. Same puzzles, faster each time` : `${E.SET_SIZE} puzzles you repeat until they are easy`}</small></span>`;
+  $('setCard').onclick = pickSet;
+  $('spotCard').disabled = $('setCard').disabled = !app.ready();
   $('practiceList').innerHTML = topicTiles();
   $('lessonList').innerHTML = Object.entries(M.LESSONS).map(([k, [name]]) =>
     `<button class="opt${app.store.lessons[k] === true ? ' done' : ''}" data-lesson="${k}">${app.store.lessons[k] === true ? A.icon('check') : ''}${P.THEMES[k]}</button>`).join('');
+}
+
+function pickSet() {
+  const s = app.store;
+  const rows = Object.entries(P.THEMES).map(([k, name]) => {
+    const set = s.sets[k];
+    const info = !set ? '' : set.at ? `${set.at} of ${set.ids.length} done` : set.best ? `Best ${set.best.clean} of ${set.ids.length}` : 'Not finished yet';
+    return `<li><span class="art t-${k}">${A.topic(k)}</span><span><strong>${name}</strong><small>${info}</small></span>
+      <button type="button" class="opt" data-set="${k}">${!set ? 'Start' : set.at ? 'Go on' : 'Run'}</button>${set ? `<button type="button" class="opt" data-new="${k}" aria-label="New ${name} set">New</button>` : ''}</li>`;
+  }).join('');
+  detail(A.icon('retry'), 'Training sets', `${E.SET_SIZE} puzzles of one topic. Run them again and again and beat your own score.`, `<ul class="chestlist sets">${rows}</ul>`);
+  $('detailBody').onclick = e => {
+    const b = e.target.closest('[data-set],[data-new]');
+    if (!b) return;
+    $('detail').close();
+    if (b.dataset.set) app.startMode.set(b.dataset.set); else app.newSet(b.dataset.new);
+  };
+}
+// Things that appear around the coach as trophies pile up.
+function trinkets(n) {
+  const things = [
+    [1, 4, '<path d="M4 2v26M4 3h16l-4 6 4 6H4" fill="#ffad1f" stroke="#8a5a2b" stroke-width="2.5"/>'],
+    [3, 89, '<path d="M10 14h8v14h-8z" fill="#f4efe0"/><path d="M14 2c4 5 3 9 0 10-3-1-4-5 0-10z" fill="#ff8a1f"/>'],
+    [6, 13, '<path d="M4 6l10-3 10 3v9c0 6-4 10-10 13C8 25 4 21 4 15z" fill="#59b8ff"/><path d="M14 8v14M9 13h10" stroke="#fff" stroke-width="3"/>'],
+    [9, 80, '<path d="M7 6h14c0 8-3 11-5 12v6h5v4H7v-4h5v-6C10 17 7 14 7 6z" fill="#ffd45e"/>'],
+    [12, 22, '<path d="M3 14h22v14H3z" fill="#8a5a2b"/><path d="M3 14c0-10 22-10 22 0z" fill="#a86f36"/><rect x="12" y="13" width="4" height="7" fill="#ffd45e"/>'],
+    [16, 71, '<path d="M3 10l6 5 5-11 5 11 6-5-3 17H6z" fill="#ffd45e"/><circle cx="14" cy="21" r="2.5" fill="#e0486a"/>'],
+  ];
+  return `<div class="trinkets" aria-hidden="true">${things.filter(t => n >= t[0]).map(([, x, art]) => `<svg style="left:${x}%" viewBox="0 0 28 30">${art}</svg>`).join('')}</div>`;
 }
 
 /* ---------- detail pop-up ---------- */
@@ -131,6 +181,7 @@ export function detail(art, title, text, extra = '', action, other) {
 // A new coach gets a moment of its own: a shadow first, then the face.
 export function reveal(key, line, use, later) {
   const box = $('reveal');
+  sting(app.store, key);
   box.innerHTML = `<p>A new coach joins you</p><div class="who">${A.mascot('good', '', key, 'none')}</div><h3>${COACH_NAMES[key]}</h3><p class="says">${line}</p>
     <button type="button" class="btn primary" data-use>Use this coach</button><button type="button" class="btn ghost" data-later>Later</button>`;
   box.onclick = e => {
@@ -155,7 +206,9 @@ function stops() {
   const open = n => { list.push({ type: 'stage', xp: edges[n], n }); chest = null; };
   open(0);
   list.push({ type: 'start', xp: 0 });
+  const choices = [...E.CHOICE_STOPS];
   for (const item of R.PATH) {
+    while (choices.length && item.xp > choices[0]) { list.push({ type: 'choice', xp: choices.shift() }); chest = null; }
     while (stage + 1 < edges.length && item.xp >= edges[stage + 1]) open(++stage);
     if (item.type === 'mascot' || item.key === 'custom') { list.push({ type: item.type === 'mascot' ? 'coach' : 'milestone', xp: item.xp, item }); chest = null; continue; }
     if (!chest || chest.items.length >= CHEST) list.push(chest = { type: 'chest', items: [], xp: item.xp });
@@ -181,6 +234,15 @@ export function path() {
     const road = y ? `<svg class="road ${s.xp >= y.xp ? 'walked' : ''}" style="height:${drop + 45}px" viewBox="0 0 100 ${drop + 45}" preserveAspectRatio="none" aria-hidden="true"><path d="M${x} 45H${nx}V${drop + 45}"/></svg>` : '';
     let art, name, sub, cls, isNext = false, pin = '';
     if (p.type === 'start') { art = A.icon('check'); name = 'The basics'; sub = 'Unlocked'; cls = 'open'; }
+    else if (p.type === 'choice') {
+      const taken = s.chosen[p.xp], ready = s.xp >= p.xp && !taken && E.options(s, p.xp).length;
+      const [type, key] = (taken || '').split(':');
+      art = taken ? swatch(type, key, s) : A.icon('star');
+      name = taken ? 'Your pick' : 'Pick 1 of 3';
+      sub = taken ? 'Chosen' : ready ? 'Choose now!' : s.xp >= p.xp ? 'All yours already' : `${p.xp} XP`;
+      isNext = !!ready;
+      cls = `n-choice ${ready ? 'next' : taken || s.xp >= p.xp ? 'open' : 'locked'}`;
+    }
     else if (p.type === 'chest') {
       const got = p.items.filter(q => !locked(q)).length;
       isNext = p.items.includes(next);
@@ -209,6 +271,7 @@ export function path() {
     const p = list[b.dataset.i];
     if (p.type === 'start') return detail(A.mascot('good'), 'The basics', 'Every puzzle topic, plus the boards, textures and pieces you started with.', '', ['Practice now', () => app.play('puzzles')]);
     if (p.type === 'chest') return openChest(p.items);
+    if (p.type === 'choice') return openChoice(p.xp);
     const item = p.item, shut = locked(item), foe = item.type === 'mascot' && M.rivalOf(item.key), art = swatch(item.type, item.key, s);
     if (foe && shut) {
       const ready = s.xp >= foe.xp;
@@ -224,6 +287,22 @@ export function path() {
   s.pathSeen = s.xp;
   if (changed) app.save();
   requestAnimationFrame(() => $('pathBody').querySelector('.node.next')?.scrollIntoView({ block: 'center' }));
+}
+function openChoice(stop) {
+  const s = app.store;
+  if (s.chosen[stop]) return detail(A.icon('star'), 'Your pick', 'You already chose here. The other looks unlock further along the path.');
+  const three = E.options(s, stop), ready = s.xp >= stop;
+  if (!three.length) return detail(A.icon('star'), 'Pick 1 of 3', 'You have everything this stop could offer.');
+  const rows = three.map((item, i) => `<li>${swatch(item.type, item.key, s)}<span><strong>${item.name}</strong><small>${KINDS[item.type]}</small></span>
+    ${ready ? `<button type="button" class="opt" data-take="${i}">Take</button>` : A.icon('lock')}</li>`).join('');
+  detail(A.icon('star'), 'Pick 1 of 3', ready ? 'Take one now. The others still unlock further along.' : `At ${stop} XP you take one of these early.`, `<ul class="chestlist">${rows}</ul>`);
+  $('detailBody').onclick = e => {
+    const b = e.target.closest('[data-take]');
+    if (!b || !E.choose(s, stop, three[b.dataset.take])) return;
+    const item = three[b.dataset.take];
+    app.save(); $('detail').close(); path();
+    detail(swatch(item.type, item.key, s), item.name, 'It is yours.', '', ['Use it', () => { use(item); path(); }]);
+  };
 }
 function openChest(items) {
   const s = app.store;
@@ -242,27 +321,53 @@ function openChest(items) {
 
 /* ---------- trophy room ---------- */
 const GROUPS = [['Solving', ['first', 'ten', 'hundred', 'fivehundred']], ['Streaks', ['days3', 'days7', 'days14', 'days30', 'row5', 'row15', 'row25']],
-  ['Skill', ['brilliant', 'great', 'fast', 'learned', 'mate25', 'mate100']], ['Journey', ['level5', 'quests30', 'collector']]];
-export function awards() {
-  const s = app.store;
+  ['Skill', ['brilliant', 'great', 'knightfork', 'backrank', 'fast', 'learned', 'redeemed', 'mate25', 'mate100']], ['Journey', ['level5', 'quests30', 'collector']],
+  ['Hidden', ['underpromote', 'slow', 'giant']]];
+let youTab = 'trophies';
+export const openYou = tab => (youTab = tab);
+export function you() {
   chips();
+  $('youSeg').innerHTML = [['trophies', 'Trophies'], ['insights', 'Insights']].map(([k, n]) => `<button data-tab="${k}" aria-pressed="${k === youTab}">${n}</button>`).join('');
+  $('youSeg').onclick = e => {
+    const tab = e.target.closest('[data-tab]')?.dataset.tab;
+    if (!tab || tab === youTab) return;
+    youTab = tab; you(); $('youBody').scrollTop = 0;
+  };
+  $('awardsBody').hidden = youTab !== 'trophies';
+  $('insightsBody').hidden = youTab !== 'insights';
+  if (youTab === 'trophies') awards(); else insights();
+}
+// The position that earned a trophy.
+function moment(m) {
+  if (!m) return '';
+  const [placement, turn] = m.fen.split(' '), cells = [];
+  placement.split('/').forEach(row => [...row].forEach(c => (/\d/.test(c) ? cells.push(...Array(+c).fill('')) : cells.push(board.piece(c === c.toUpperCase() ? 'w' : 'b', c.toLowerCase())))));
+  if (turn === 'b') cells.reverse();
+  return `<div class="moment" role="img" aria-label="The position that earned it">${cells.map((c, i) => `<i class="${(i + Math.floor(i / 8)) % 2 ? 'd' : ''}">${c}</i>`).join('')}</div>
+    <p class="small">The move was ${m.san}.</p>`;
+}
+function awards() {
+  const s = app.store;
   const earned = R.ACHIEVEMENTS.filter(a => s.awards[a.id]);
   const info = a => ({ got: s.awards[a.id], n: s.awards[a.id] ? a.goal : Math.min(a.goal, a.value(s)) });
   $('awardsBody').innerHTML = `<div class="shelf"><div><strong>${earned.length} of ${R.ACHIEVEMENTS.length}</strong><small>trophies collected</small>${meter(earned.length / R.ACHIEVEMENTS.length)}</div>${A.mascot(earned.length ? 'good' : 'idle')}</div>`
     + GROUPS.map(([group, ids]) => `<h2 class="group">${group}</h2><div class="medals">` + ids.map(id => {
       const a = R.ACHIEVEMENTS.find(x => x.id === id), { got, n } = info(a), fresh = got && !s.awardsSeen.includes(id);
+      if (a.hidden && !got) return `<button class="trophy secret" data-id="${id}"><span class="pic">?</span><strong>Hidden</strong><small>Keep playing</small></button>`;
       return `<button class="trophy r${A.RARITY[id]}${got ? ' got' : ''}${fresh ? ' fresh' : ''}" data-id="${id}">
         ${fresh ? '<span class="new">New</span>' : ''}<span class="pic">${A.medal(id)}</span><strong>${a.name}</strong>
         ${got ? `<small>${A.RARITY_NAME[A.RARITY[id]]}</small>` : `${meter(n / a.goal)}<small>${n} / ${a.goal}</small>`}</button>`;
-    }).join('') + '</div>').join('');
+    }).join('') + '</div>').join('')
+    + (s.badges.length ? `<h2 class="group">Week badges</h2><div class="weekbadges">${s.badges.map(b => `<span class="art t-${b.theme}" title="${P.THEMES[b.theme]}, week of ${fmt(b.week, { month: 'short', day: 'numeric' })}">${A.topic(b.theme)}</span>`).join('')}</div>` : '');
   $('awardsBody').onclick = e => {
     const b = e.target.closest('.trophy');
     if (!b) return;
     const a = R.ACHIEVEMENTS.find(x => x.id === b.dataset.id), { got, n } = info(a);
+    if (a.hidden && !got) return detail(A.icon('lock'), 'Hidden trophy', 'It shows itself when you earn it.');
     const gifts = R.TROPHY_REWARDS.filter(r => r.trophy === a.id);
     const list = gifts.length ? `<div class="gifts">${gifts.map(g => `<span>${swatch(g.type, g.key, s)}<small>${g.name}</small></span>`).join('')}</div>` : '';
     detail(`<span class="trophy r${A.RARITY[a.id]}${got ? ' got' : ''}">${A.medal(a.id)}</span>`, a.name, a.text,
-      list + `<p class="rarity r${A.RARITY[a.id]}">${A.RARITY_NAME[A.RARITY[a.id]]}</p>` + (got ? `<p class="small">Earned ${fmt(got, { day: 'numeric', month: 'long', year: 'numeric' })}</p>` : `${meter(n / a.goal)}<p class="small">${n} of ${a.goal}</p>`),
+      moment(got && s.moments[a.id]) + list + `<p class="rarity r${A.RARITY[a.id]}">${A.RARITY_NAME[A.RARITY[a.id]]}</p>` + (got ? `<p class="small">Earned ${fmt(got, { day: 'numeric', month: 'long', year: 'numeric' })}</p>` : `${meter(n / a.goal)}<p class="small">${n} of ${a.goal}</p>`),
       gifts.length && got ? ['Try them in Style', () => app.openStyle(gifts[0].type)] : null);
   };
   s.awardsSeen = Object.keys(s.awards);
@@ -298,10 +403,16 @@ function ratingChart(list) {
     ${points.map(p => { const [x, y] = at(p); return `<i style="left:${x}%;top:${y / 40 * 100}%" title="${fmt(p[2], { month: 'short', day: 'numeric' })}: ${p[1]}"></i>`; }).join('')}
   </div><p class="ends"><span>${fmt(points[0][2], { month: 'short', day: 'numeric' })}: <b>${points[0][1]}</b></span><span>${fmt(points.at(-1)[2], { month: 'short', day: 'numeric' })}: <b>${points.at(-1)[1]}</b></span></p>`;
 }
-export function insights() {
+function recapPanel(s) {
+  const now = P.dayOf().slice(0, 7), last = P.addDays(`${now}-01`, -1).slice(0, 7);
+  const rows = [now, last].map(m => E.recap(s, m)).filter(r => r.puzzles).map(r => `<div class="month"><h3>${fmt(`${r.month}-01`, { month: 'long' })}${r.month === now ? ' so far' : ''}</h3><dl class="recap">${
+    [['Puzzles', r.puzzles], ['Days played', r.days], ['Best topic', r.best ? `${P.THEMES[r.best.theme]} (${r.best.right} of ${r.best.tried})` : '–'], ['Hardest solve', r.hardest || '–']]
+      .map(([k, v]) => `<div><dt>${k}</dt><dd>${v}</dd></div>`).join('')}</dl></div>`).join('');
+  return rows ? `<section class="panel"><h2>Monthly recap</h2>${rows}</section>` : '';
+}
+function insights() {
   const s = app.store;
   P.rollDay(s);
-  chips();
   const size = range === 'week' ? 7 : 30, both = P.days(s, size * 2), list = both.slice(size), now = total(list), before = total(both.slice(0, size));
   if (!list.some(d => d.day === picked)) picked = list.at(-1).day;
   const d = list.find(x => x.day === picked), active = list.filter(x => x.played).length;
@@ -319,6 +430,7 @@ export function insights() {
     <section class="panel split"><div class="donut" style="--p:${now ? clean / now * 100 : 0}"><b>${now ? Math.round(clean / now * 100) + '%' : '–'}</b></div>
       <div><h2>First try</h2><p>${now ? `${clean} of ${now} solved without a mistake.` : 'Solve a puzzle to fill the ring.'}</p></div></section>
     <section class="panel"><h2>Rating</h2>${ratingChart(list)}</section>
+    ${recapPanel(s)}
     <div class="facts">
       <div><b>${s.rating}</b><span>puzzle rating (estimate)</span></div>
       <label><input id="realRating" type="number" inputmode="numeric" min="0" max="3500" placeholder="—"><span>your real rating (tap to set)</span></label>
@@ -347,9 +459,9 @@ export function insights() {
         `<p class="small">${t.common ? 'Most common mistake: ' + t.common : 'No mistakes yet'}</p>`, ['Practice this', () => app.chooseTopic(topic)]);
     }
     if (r) { range = r; picked = null; } else picked = day;
-    const at = $('insightsBody').scrollTop;
+    const at = $('youBody').scrollTop;
     insights();
-    $('insightsBody').scrollTop = at;
+    $('youBody').scrollTop = at;
   };
 }
 
@@ -361,6 +473,7 @@ export function settingChoices(voices) {
       ${label ? `aria-label="${label}"` : ''}>${inner}</button>`).join('');
   };
   choices('dailyGoal', [...new Set([1, 3, 5, 10, 15, 20, 30, 50])].map(n => [n, `<b>${n}</b>`, plural(n, 'puzzle')]), s.goal);
+  choices('weekGoal_', E.WEEK_GOALS.map(n => [n, `<b>${n}</b>`, plural(n, 'puzzle')]), E.weekGoal(s));
   choices('theme', [['system', 'Same as phone'], ['light', 'Light'], ['dark', 'Dark']].map(([k, n]) => [k, `<span class="themeico ${k}"></span>${n}`]), s.theme);
   const esc = t => t.replaceAll('<', '&lt;');
   choices('voice', [['', '<span>Phone default</span>'], ...voices.map(([k, n]) => [k, `<span>${esc(n)}</span>`])], voices.some(v => v[0] === s.voiceName) ? s.voiceName : '');

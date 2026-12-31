@@ -33,7 +33,7 @@ export function playerCard(s, choice = s) {
   const lv = P.level(s.xp), won = Object.keys(s.awards).length;
   const shown = (s.showcase.length ? s.showcase.filter(id => s.awards[id]) : Object.keys(s.awards).slice(-3)).slice(0, 3);
   return `<span class="pcard fr-${choice.frame}"><span class="face">${A.mascot('idle', '', choice.mascot, choice.aura)}</span>
-    <span class="who"><strong>${TITLES[choice.title] || TITLES.newcomer}</strong><small>Level ${lv.level} · ${won} of ${R.ACHIEVEMENTS.length} trophies</small>
+    <span class="who"><strong>${s.name ? `${s.name} · ` : ''}${TITLES[choice.title] || TITLES.newcomer}</strong><small>Level ${lv.level} · ${won} of ${R.ACHIEVEMENTS.length} trophies</small>
     <span class="meter"><i style="width:${lv.into / lv.need * 100}%"></i></span></span>
     <span class="cups">${[0, 1, 2].map(i => `<i>${shown[i] ? A.medal(shown[i]) : ''}</i>`).join('')}</span></span>`;
 }

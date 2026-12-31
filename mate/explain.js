@@ -425,6 +425,72 @@ export function explainWrong({ fen, uci, reply, best, mateIn, solution, themes }
   return out('miss', sentences, pv.slice(0, 3), undefined, mateIn ? 'missedMate' : 'slow');
 }
 
+/* ---------- threats ---------- */
+// The same position with the other side to move: what would they do if you passed?
+// null when passing means nothing (someone is in check, or the game is over).
+export function passFen(fen) {
+  const g = new Chess(fen);
+  if (g.in_check() || g.game_over()) return null;
+  const f = fen.split(' ');
+  f[1] = other(f[1]); f[3] = '-';
+  const passed = f.join(' '), h = new Chess();
+  return h.load(passed) && !h.in_check() ? passed : null;
+}
+// result: the engine's answer for a passed position. Only a mate, or winning real material, counts.
+export function threat(fen, result) {
+  if (!result?.pv?.length) return null;
+  const g = new Chess(fen), m = g.move(toMove(result.pv[0]));
+  if (!m) return null;
+  const base = { uci: result.pv[0], san: m.san, from: m.from, to: m.to, mate: 0, won: [] };
+  if (result.mate > 0) return result.mate <= 2 ? { ...base, mate: result.mate } : null;
+  const s = swing(fen, result.pv.slice(0, 5), m.color);
+  return s.diff >= 2 && m.captured ? { ...base, won: s.won, diff: s.diff } : null;
+}
+// spoil: false while the puzzle goes on, so the next move is not given away.
+export function threatWords(t, spoil = true) {
+  const gain = t.won.length ? aPieces(t.won) : 'material';
+  if (t.mate === 1) return spoil ? `It threatens ${t.san}, which is checkmate.` : 'It threatens checkmate.';
+  if (t.mate) return spoil ? `It threatens a forced mate, starting with ${t.san}.` : 'It threatens a forced mate.';
+  return spoil ? `It threatens ${t.san}, winning ${gain}.` : `It threatens to win ${gain}.`;
+}
+const VAGUE = /^(That is the right idea|It is a quiet move|It creates a serious threat|This puzzle turns on)/;
+export function withThreat(info, t, spoil) {
+  if (!t) return info;
+  info.sentences = [threatWords(t, spoil), ...info.sentences.filter(x => !VAGUE.test(x))];
+  return info;
+}
+// ignored: what they already threatened before your move. wanted: what the right move would have threatened.
+// made: what your move threatens. Nothing here names the right move.
+export function sharpen(verdict, { ignored, wanted, made }) {
+  if (verdict.kind !== 'miss' && verdict.kind !== 'blunder') return verdict;
+  const list = verdict.sentences;
+  if (ignored && verdict.line[0] === ignored.uci) {
+    list.splice(1, 0, 'They were already threatening that, and this does not stop it.');
+  } else if (verdict.kind === 'miss' && wanted && !made) {
+    const at = list.findIndex(x => /does not set it up|There is a stronger move/.test(x));
+    const what = wanted.mate ? 'checkmate' : `to win ${wanted.won.length ? aPieces(wanted.won) : 'material'}`;
+    const line = `The right move threatens ${what}. Yours leaves them free to do what they like.`;
+    if (at >= 0) list.splice(at, 1, line); else list.splice(Math.max(1, list.length - 1), 0, line);
+  }
+  return verdict;
+}
+
+/* ---------- step by step ---------- */
+// One sentence per half-move. me: the player's colour.
+export function walk(fen, ucis, me) {
+  const g = new Chess(fen), steps = [];
+  for (const uci of ucis) {
+    const before = g.fen(), mine = g.turn() === me, m = g.move(toMove(uci));
+    if (!m) break;
+    let text;
+    if (g.in_checkmate()) text = `${m.san} is checkmate.`;
+    else if (mine) text = `You play ${m.san}. ${explainCorrect(before, [uci]).sentences[0] || ''}`.trim();
+    else text = replyWords(before, uci);
+    steps.push({ uci, from: m.from, to: m.to, fen: g.fen(), text });
+  }
+  return steps;
+}
+
 /* ---------- hints ---------- */
 export const IDEAS = {
   fork: ['fork', 'Look for one piece that can attack two things at once.'],

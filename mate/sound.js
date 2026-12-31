@@ -23,7 +23,11 @@ function env(node, gain, when, dur, source = node) {
   node.connect(g).connect(out);
   source.start(t); source.stop(t + dur + .02);
 }
+let lift = 1;                                   // right answers climb in pitch as a clean run grows
+let pitch = 1;
+export const combo = streak => (lift = 2 ** (Math.min(streak || 0, 12) / 24));
 function tone(vol, f, dur, type = 'triangle', gain = .15, when = 0, slide = 0) {
+  f *= pitch; slide *= pitch;
   const o = ctx.createOscillator();
   o.type = type;
   o.frequency.setValueAtTime(f, ctx.currentTime + when);
@@ -52,7 +56,7 @@ const BANK = {
     mate: v => seq([392, 523, 784], (f, i) => tone(v, f, .35, 'triangle', .17, i * .09)),
     good: v => seq([660, 880], (f, i) => tone(v, f, .18, 'sine', .18, i * .09)),
     win: v => seq([523, 659, 784, 1046], (f, i) => tone(v, f, .3, 'triangle', .16, i * .1)),
-    bad: v => tone(v, 160, .22, 'sawtooth', .07),
+    bad: v => seq([294, 247], (f, i) => tone(v, f, .28, 'sine', .14, i * .11)),
     ui: v => tone(v, 520, .04, 'sine', .09),
     trophy: v => seq([784, 988, 1175, 1568], (f, i) => tone(v, f, .28, 'sine', .14, i * .08)),
     unlock: v => seq([523, 784, 1046], (f, i) => tone(v, f, .4, 'triangle', .13, i * .12)),
@@ -74,7 +78,7 @@ const BANK = {
     mate: v => seq([880, 660, 440, 220], (f, i) => blip(v, f, .11, i * .1)),
     good: v => { blip(v, 988, .07); blip(v, 1319, .14, .07); },
     win: v => seq([523, 659, 784, 1046, 784, 1046], (f, i) => blip(v, f, .09, i * .08)),
-    bad: v => { blip(v, 200, .12, 0, .08, 120); blip(v, 140, .18, .12, .08, 70); },
+    bad: v => seq([262, 220], (f, i) => tone(v, f, .2, 'triangle', .13, i * .1)),
     ui: v => blip(v, 990, .025, 0, .035),
     trophy: v => seq([659, 784, 1319, 1047, 1175, 1568], (f, i) => blip(v, f, .09, i * .075)),
     unlock: v => seq([262, 330, 392, 523, 659, 784], (f, i) => blip(v, f, .07, i * .055)),
@@ -86,7 +90,7 @@ const BANK = {
     mate: v => { clang(v, 160, .24, .9); tone(v, 45, .8, 'sine', .45); },
     good: v => clang(v, 620, .12, .35),
     win: v => { seq([220, 277, 330], (f, i) => clang(v, f, .14, .5, i * .14)); tone(v, 55, .7, 'sine', .35, .28); },
-    bad: v => { tone(v, 90, .35, 'sawtooth', .14, 0, 45); noise(v, 200, .2, .2, 0, 'lowpass'); },
+    bad: v => { tone(v, 147, .35, 'sine', .2); tone(v, 110, .4, 'sine', .18, .12); },
     ui: v => clang(v, 1100, .04, .05),
     trophy: v => seq([330, 415, 494, 659], (f, i) => clang(v, f, .12, .6, i * .11)),
     unlock: v => { noise(v, 300, .5, .18, 0, 'bandpass', 2, 3000); clang(v, 440, .18, .8, .45); },
@@ -146,7 +150,20 @@ function play(store, cat, run, pack) {
   last[cat] = now;
   try { open(); run(BANK[pack || c.pack] || BANK.classic, store.volume * 1.4 * c.vol); } catch {}
 }
-export const sound = (store, event) => play(store, CAT[event], (bank, v) => bank[event](v));
+export const sound = (store, event) => play(store, CAT[event], (bank, v) => {
+  pitch = event === 'good' || event === 'win' ? lift : 1;
+  try { bank[event](v); } finally { pitch = 1; }
+});
+// A few notes that belong to one coach, on greeting and on arrival.
+const STINGS = {
+  classic: [[523, 784], 'triangle'], cute: [[880, 1175, 1568], 'sine'], warlord: [[147, 220, 294], 'square'], revenant: [[330, 311, 220], 'sine'],
+  engine: [[988, 988, 1319], 'square'], onyx: [[196, 262, 392], 'triangle'], gilded: [[659, 831, 988], 'sine'], crystal: [[1319, 1760, 2093], 'sine'],
+  phoenix: [[392, 587, 880], 'sawtooth'], cosmic: [[440, 660, 1320], 'sine'],
+};
+export const sting = (store, coach) => play(store, 'ui', (b, v) => {
+  const [notes, type] = STINGS[coach] || STINGS.classic, loud = type === 'sine' || type === 'triangle' ? .12 : .04;
+  notes.forEach((f, i) => tone(v, f, .22, type, loud, i * .09));
+}, 'classic');
 // For previews: hear a pack on a category without choosing it.
 export const sample = (store, cat, pack) => play(store, cat, (bank, v) => bank[{ check: 'mate', answer: 'win' }[cat] || cat](v), pack);
 export const finisherSound = (store, kind, preview) => play(store, 'check', (b, v) => FINISH[kind]?.(v), preview ? 'classic' : null);

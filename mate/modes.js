@@ -214,6 +214,14 @@ const VOICE = {
     again: d => `A ghost from ${d}. Lay it to rest.`, streak: n => `${n} days, unbroken. Even I am moved.`, crown: t => `${t} fears you now.` },
   engine: { away: n => `Absence logged: ${n} days.`, weak: (t, n) => `Pattern detected: ${t.toLowerCase()}, ${n} errors this week.`,
     again: d => `Position previously failed on ${d}. Recompute.`, streak: n => `Consecutive days: ${n}. Efficiency rising.`, crown: t => `${t} proficiency upgraded.` },
+  onyx: { away: n => `${n} days. I almost noticed.`, weak: (t, n) => `${t}, ${n} times this week. A hobby now?`,
+    again: d => `Remember ${d}? I do, sadly.`, streak: n => `${n} days running. Are you unwell?`, crown: t => `${t}: you’re passable at it now.` },
+  gilded: { away: n => `${n} days without polish. I’m tarnishing.`, weak: (t, n) => `${t} has cost you ${n} times this week. Unaffordable.`,
+    again: d => `The piece we mispriced on ${d}.`, streak: n => `${n} days. A golden run.`, crown: t => `Your ${t.toLowerCase()} is gleaming.` },
+  crystal: { away: n => `${n} days have settled like dust.`, weak: (t, n) => `${t} has clouded your view ${n} times this week.`,
+    again: d => `This one cracked on ${d}. Look through it again.`, streak: n => `${n} days, clear and unbroken.`, crown: t => `${t} is coming into focus.` },
+  cosmic: { away: n => `${n} sunrises since your last visit.`, weak: (t, n) => `${t} pulled you in ${n} times this week. Break orbit.`,
+    again: d => `A comet from ${d} returns.`, streak: n => `${n} days in orbit. Lovely.`, crown: t => `${t} shines brighter for you.` },
 };
 const voice = s => VOICE[s.mascot] || VOICE.classic;
 const weekday = day => new Date(day + 'T12:00:00').toLocaleDateString('en', { weekday: 'long' });
@@ -229,3 +237,28 @@ export function greetingMemory(s, today = P.dayOf()) {
 }
 export const againMemory = (s, on) => (on && on !== P.dayOf() ? voice(s).again(weekday(on)) : null);
 export const crownMemory = (s, theme) => voice(s).crown(P.THEMES[theme]);
+
+/* ---------- training set: the same puzzles again and again ---------- */
+export function setRun(pack, set) {
+  const byId = new Map((pack[set.theme] || []).map(p => [p[0], p])), ids = set.ids.filter(id => byId.has(id));
+  set.ids = ids; set.at = Math.min(set.at, ids.length - 1);
+  return base('set', {
+    oneShot: true, hints: false, theme: set.theme,
+    next() { return byId.get(ids[set.at] ?? ids[0]); },
+    result(ok) { this.count++; if (ok) this.clean++; },
+    over() { return !!this.lap; },
+    hud() { return `Set ${Math.min(set.at + 1, ids.length)} of ${ids.length}`; },
+  });
+}
+
+/* ---------- what are they threatening? ---------- */
+export const SPOT_ROUNDS = 5;
+export function spot(store, pack, rnd = Math.random) {
+  return base('spot', {
+    hints: false,
+    next() { const p = near(everything(pack), store.rating, this.used, rnd); this.used.add(p[0]); return p; },
+    result(ok) { this.count++; if (ok) this.clean++; },
+    over() { return this.count >= SPOT_ROUNDS; },
+    hud() { return `Threat ${Math.min(this.count + 1, SPOT_ROUNDS)} of ${SPOT_ROUNDS}`; },
+  });
+}

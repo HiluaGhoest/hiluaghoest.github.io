@@ -34,11 +34,12 @@
       <button id="cardBtn" aria-label="Your player card"></button>
       <button id="goalCard" class="panel goalcard" aria-label="Daily goal, tap to change">
         <span class="cardhead"><strong>Daily goal</strong><span id="hGoalText"></span></span>
-        <span id="hGoal"></span><ul id="week"></ul>
+        <span id="hGoal"></span><ul id="week"></ul><div id="weekGoal" class="weekgoal"></div>
       </button>
     </div>
     <div>
       <div id="quests" class="panel"></div>
+      <button id="weekCard" class="card"></button>
       <button id="dailyCard" class="card"></button>
       <button id="nemesisCard" class="card" hidden></button>
       <button id="mistakeCard" class="card"></button>
@@ -50,7 +51,7 @@
 
 <section id="practice" class="screen hub" hidden>
   <header class="bar"><h1>Practice</h1><div class="stats"></div></header>
-  <div class="scroll"><p class="lead">Pick what to train. Crowns show how well you know it.</p><div id="practiceList" class="tiles"></div><h2 class="group">Lessons</h2><div id="lessonList" class="lessons"></div></div>
+  <div class="scroll"><p class="lead">Pick what to train. Crowns show how well you know it.</p><button id="spotCard" class="card"></button><button id="setCard" class="card"></button><h2 class="group">Topics</h2><div id="practiceList" class="tiles"></div><h2 class="group">Lessons</h2><div id="lessonList" class="lessons"></div></div>
 </section>
 
 <section id="game" class="screen" hidden>
@@ -84,6 +85,7 @@
           <button id="lineBtn" hidden>Show me</button>
           <button id="answerBtn" hidden>Show answer</button>
           <button id="punishBtn" hidden>Punish it</button>
+          <button id="stepBtn" hidden>Step by step</button>
         </div>
       </div>
     </div>
@@ -104,19 +106,14 @@
   </footer>
 </section>
 
-<section id="insights" class="screen hub" hidden>
-  <header class="bar"><h1>Insights</h1><div class="stats"></div></header>
-  <div class="scroll" id="insightsBody"></div>
-</section>
-
 <section id="path" class="screen hub" hidden>
   <header class="bar"><h1>Skill path</h1><div class="stats"></div></header>
   <div class="scroll" id="pathBody"></div>
 </section>
 
-<section id="awards" class="screen hub" hidden>
-  <header class="bar"><h1>Trophies</h1><div class="stats"></div></header>
-  <div class="scroll" id="awardsBody"></div>
+<section id="you" class="screen hub" hidden>
+  <header class="bar"><h1>You</h1><div class="stats"></div></header>
+  <div class="scroll" id="youBody"><div id="youSeg" class="seg" role="group" aria-label="Show"></div><div id="awardsBody"></div><div id="insightsBody"></div></div>
 </section>
 
 <section id="style" class="screen hub" hidden>
@@ -130,8 +127,7 @@
   <button data-go="practice" data-icon="practice">Practice</button>
   <button data-go="path" data-icon="path">Path</button>
   <button data-go="style" data-icon="style">Style</button>
-  <button data-go="awards" data-icon="trophy">Trophies</button>
-  <button data-go="insights" data-icon="chart">Insights</button>
+  <button data-go="you" data-icon="trophy">You</button>
 </nav>
 
 <dialog id="topics"><div class="dialoghead"><h3>Choose what to practice</h3><button class="icon shut" data-icon="close" aria-label="Close"></button></div><div id="topicList" class="tiles"></div></dialog>
@@ -143,6 +139,9 @@
   <div class="dialoghead"><h3>Settings</h3><form method="dialog"><button class="icon" data-icon="close" aria-label="Close settings"></button></form></div>
   <h4 id="goalHead">Practice</h4>
   <p class="label" id="dailyGoalLabel">Daily goal, puzzles</p><div id="dailyGoal" class="opts goals" role="radiogroup" aria-labelledby="dailyGoalLabel"></div>
+  <p class="label" id="weekGoalLabel">Weekly goal, puzzles</p><div id="weekGoal_" class="opts goals" role="radiogroup" aria-labelledby="weekGoalLabel"></div>
+  <label class="row"><span>Your name</span><input type="text" id="playerName" maxlength="16" autocomplete="nickname" placeholder="Add a name"></label>
+  <label class="row"><span>Vibration on moves</span><input type="checkbox" class="switch" id="vibrate"></label>
   <label class="row"><span>Go to the next puzzle automatically</span><input type="checkbox" class="switch" id="autoNext"></label>
   <h4>Sound and voice</h4>
   <label class="row"><span>Sound effects</span><input type="checkbox" class="switch" id="sound"></label>

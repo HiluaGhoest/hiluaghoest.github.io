@@ -225,9 +225,16 @@ const EMBLEM = {
   days14: flame + txt('14', 57, 11),
   row25: '<circle cx="32" cy="32" r="17" fill="none" stroke="#fff" stroke-width="4"/>' + txt('25', 38, 16),
   quests30: '<path d="M18 14h28v36H18z" fill="#fff"/><path d="M23 24l3 3 5-6M23 36l3 3 5-6" fill="none" stroke="#ffc53d" stroke-width="3.500" stroke-linecap="round"/><path d="M35 25h7M35 37h7" stroke="#4a31bd" stroke-width="3" stroke-linecap="round"/>',
+  knightfork: knight + '<path d="M22 52l10-8 10 8" fill="none" stroke="#ffc53d" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>',
+  backrank: '<path d="M14 46h36v5H14z" fill="#ffc53d"/><path d="M20 24h6v5h4v-5h4v5h4v-5h6v11l-3 3v8H23v-8l-3-3z" fill="#fff"/>',
+  redeemed: '<path d="M45 26a15 15 0 10 1 11" fill="none" stroke="#fff" stroke-width="5" stroke-linecap="round"/><path d="M50 16v14H36z" fill="#ffc53d"/>',
+  underpromote: knight + '<path d="M22 12l4 5 6-8 6 8 4-5-2 10H24z" fill="#ffc53d"/>',
+  slow: '<path d="M20 13h24v4c0 8-8 10-8 15s8 7 8 15v4H20v-4c0-8 8-10 8-15s-8-7-8-15z" fill="#fff"/><path d="M26 47c2-6 10-6 12 0z" fill="#ffc53d"/>',
+  giant: '<path d="M32 10l18 40H14z" fill="#fff"/><path d="M25 26l14 14" stroke="#ffc53d" stroke-width="5" stroke-linecap="round"/>',
   collector: '<path d="M14 30h36v19H14z" fill="#fff"/><path d="M14 30c0-18 36-18 36 0z" fill="#ffc53d"/><rect x="28" y="27" width="8" height="10" rx="2" fill="#4a31bd"/>',
 };
 export const RARITY = {
+  knightfork: 1, backrank: 1, redeemed: 2, underpromote: 3, slow: 2, giant: 3,
   first: 1, ten: 1, days3: 1, row5: 1, hundred: 2, days7: 2, fast: 2, learned: 2, level5: 2, brilliant: 2,
   fivehundred: 3, days30: 3, row15: 3, great: 3, collector: 3, mate25: 2, days14: 2, quests30: 2, mate100: 3, row25: 3,
 };

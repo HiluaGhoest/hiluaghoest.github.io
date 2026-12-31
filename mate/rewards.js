@@ -84,7 +84,7 @@ export const PATH = [
 export const lockedAt = (s, type, key) => {
   if (type === 'mascot' && rivalOf(key)) return s.beaten?.[key] || s.kept?.includes(`${type}:${key}`) ? 0 : rivalOf(key).xp;
   const item = PATH.find(p => p.type === type && p.key === key);
-  if (!item || s.xp >= item.xp || s.kept?.includes(`${type}:${key}`)) return 0;
+  if (!item || s.xp >= item.xp || s.kept?.includes(`${type}:${key}`) || s.picked?.includes(`${type}:${key}`)) return 0;
   return item.xp;
 };
 // Rival coaches are not handed out by XP, so they are never "next" or "just unlocked".
@@ -94,12 +94,12 @@ export const crossed = (from, to) => given.filter(p => p.xp > from && p.xp <= to
 
 /* ---------- daily quests ---------- */
 const QUESTS = {
-  solve: { text: 'Solve 5 puzzles', goal: 5, xp: 25, hit: () => true },
-  clean: { text: 'Solve 3 puzzles without a mistake', goal: 3, xp: 25, hit: e => e.clean },
-  fast: { text: 'Earn 2 speed bonuses', goal: 2, xp: 20, hit: e => e.bonus > 1 },
-  mate: { text: 'Solve 3 checkmate puzzles', goal: 3, xp: 20, hit: e => e.themes.includes('mate') },
-  nohint: { text: 'Solve 4 puzzles without hints', goal: 4, xp: 20, hit: e => !e.hinted },
-  fix: { text: 'Get 1 of your old mistakes right', goal: 1, xp: 20, hit: e => e.review && e.clean },
+  solve: { text: 'Solve 5 puzzles', goal: 5, xp: 15, hit: () => true },
+  clean: { text: 'Solve 3 puzzles without a mistake', goal: 3, xp: 15, hit: e => e.clean },
+  fast: { text: 'Earn 2 speed bonuses', goal: 2, xp: 15, hit: e => e.bonus > 1 },
+  mate: { text: 'Solve 3 checkmate puzzles', goal: 3, xp: 15, hit: e => e.themes.includes('mate') },
+  nohint: { text: 'Solve 4 puzzles without hints', goal: 4, xp: 15, hit: e => !e.hinted },
+  fix: { text: 'Get 1 of your old mistakes right', goal: 1, xp: 15, hit: e => e.review && e.clean },
 };
 const hash = text => [...text].reduce((h, c) => Math.imul(h ^ c.charCodeAt(0), 16777619) >>> 0, 2166136261);
 // Three quests, the same all day.
@@ -148,8 +148,14 @@ export const ACHIEVEMENTS = [
   ['mate25', 'Executioner', 'Deliver checkmate in 25 puzzles', 25, count('mate')],
   ['mate100', 'Regicide', 'Deliver checkmate in 100 puzzles', 100, count('mate')],
   ['quests30', 'Quest keeper', 'Finish 30 daily quests', 30, count('quests')],
+  ['knightfork', 'Two at once', 'Solve a puzzle with a knight fork', 1, count('knightfork')],
+  ['backrank', 'Back rank', 'Solve a back rank mate', 1, count('backrank')],
+  ['redeemed', 'Second wind', 'Solve a puzzle you once missed, quickly and cleanly', 1, count('redeemed')],
+  ['underpromote', 'Humble choice', 'Promote to a knight instead of a queen', 1, count('underpromote')],
+  ['slow', 'Worth the wait', 'Solve cleanly after two minutes of thought', 1, count('slow')],
+  ['giant', 'Giant slayer', 'Solve a puzzle rated 300 above you', 1, count('giant')],
   ['collector', 'Collector', 'Unlock the whole path', PATH.at(-1).xp, s => s.xp],
-].map(([id, name, text, goal, value]) => ({ id, name, text, goal, value }));
+].map(([id, name, text, goal, value]) => ({ id, name, text, goal, value, hidden: ['underpromote', 'slow', 'giant'].includes(id) }));
 export function award(s, today) {
   s.awards ||= {};
   const fresh = ACHIEVEMENTS.filter(a => !s.awards[a.id] && a.value(s) >= a.goal);

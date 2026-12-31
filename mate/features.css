@@ -34,3 +34,28 @@
 #detail .art { margin: 0 auto; }
 #detailBody .levels .btn { width: 100%; }
 #gauntletCard .art .ic, #gauntletCard .art .ic * { color: #fff; fill: #fff; }
+/* the coach reacts, then the words follow */
+.bubble.react #say, .bubble.react #title { animation: arrive .3s .18s ease both; }
+@keyframes arrive { from { opacity: 0; transform: translateY(4px); } }
+@media (prefers-reduced-motion: reduce) { .bubble.react #say, .bubble.react #title { animation: none; } }
+/* You tab, training sets, moments, trophies, castle objects */
+#youSeg { margin-bottom: 12px; }
+#awardsBody[hidden], #insightsBody[hidden] { display: none; }
+.weekgoal { display: grid; gap: 4px; margin-top: 10px; font-size: .85rem; }
+.chestlist.sets li > .art { width: 40px; height: 40px; }
+.chestlist.sets li > :first-child { opacity: 1; }
+.chestlist.sets .opt { padding: 6px 10px; min-width: 0; flex: none; }
+.moment { display: grid; grid-template-columns: repeat(8, 1fr); width: min(100%, 240px); margin: 8px auto 0; border-radius: 8px; overflow: hidden; }
+.moment i { aspect-ratio: 1; background: #e9e8f8; display: grid; place-items: center; font-style: normal; min-width: 0; }
+.moment i.d { background: #8f88c9; }
+.moment i > * { width: 100%; height: 100%; }
+.trophy.secret .pic { font-size: 2.2rem; font-weight: 900; color: #8f88c9; }
+.weekbadges { display: flex; flex-wrap: wrap; gap: 8px; padding-bottom: 8px; }
+.weekbadges .art svg { width: 46px; height: 46px; }
+.month h3 { margin: 10px 0 0; font-size: 1rem; }
+.hero > .trinkets { position: absolute; inset: auto 0 6px; height: 24px; pointer-events: none; }
+.trinkets svg { position: absolute; bottom: 0; width: 22px; height: 24px; }
+input#playerName { max-width: 55%; font: inherit; font-weight: 800; padding: 8px 10px; border-radius: 12px; border: 2px solid rgba(127, 127, 200, .35); background: transparent; color: inherit; }
+.node.n-choice .face > svg { width: 62%; height: 62%; color: #ffad1f; }
+/* right and wrong never differ by colour alone: the arrow against you is dashed, and badges carry a symbol */
+#arrows g.bad polyline { stroke-dasharray: .3 .24; }
