@@ -108,9 +108,10 @@ function clearDrawings() { marks.clear(); userArrows = []; }
 
 /* ---------- coach ---------- */
 let full = [];
+const SPECIAL = ['start', 'returning', 'great', 'trophy', 'unlock', 'goal', 'mate'];
 // A short remark in the coach's own voice. It sits above the explanation and never replaces it.
 function quip(event, chance = 1) {
-  const text = store.chatter && event && Math.random() < chance ? quipFor(store.mascot, event) : '';
+  const text = store.chatter && SPECIAL.includes(event) && Math.random() < chance ? quipFor(store.mascot, event) : '';
   $('quip').textContent = text;
   $('quip').hidden = !text;
 }
@@ -126,24 +127,7 @@ function cheer(kind, streak) {
 }
 // A long think gets company.
 let thinking = 0;
-// One quiet pill: what the move earned, with the rest a tap away.
-let news = [];
-function showRewards(chips) {
-  news = chips;
-  const [first, ...rest] = chips, pill = $('rewards');
-  pill.hidden = !first;
-  if (!first) return;
-  pill.disabled = !rest.length;
-  pill.innerHTML = '<b></b><span></span>';
-  pill.firstChild.textContent = first.kind === 'xp' ? first.text.replace(' goal boost', '') : first.text;
-  pill.lastChild.textContent = rest.length ? `${rest.length} more` : '';
-  pill.classList.toggle('big', rest.some(c => c.kind === 'big'));
-}
-$('rewards').onclick = () => {
-  autoHeld = true;
-  V.detail(A.icon('xp'), 'From this puzzle', '', `<ul class="news">${news.map(() => '<li></li>').join('')}</ul>`);
-  $('detailBody').querySelectorAll('.news li').forEach((li, i) => (li.textContent = news[i].text));
-};
+let memo = '';                             // shown at the foot of the Why? panel
 function act(kind) {
   cheer('');
   clearTimeout(thinking);
@@ -157,7 +141,7 @@ function say(title, sentences, { mood = 'idle', voice = false, label = null, eve
   $('title').innerHTML = (label ? board.badgeHtml(label) : '') + '<span></span>';
   $('title').lastChild.textContent = title;
   $('after').hidden = true;
-  showRewards([]);
+  memo = '';
   $('mascot').firstElementChild.dataset.mood = mood;
   act(mood === 'good' ? 'win' : mood === 'bad' ? 'lose' : '');
   if (event !== 'keep') quip(event, chance);
@@ -178,7 +162,7 @@ function setText(sentences) {
   $('say').textContent = short;
   return short;
 }
-function showWhy(short) { $('whyBtn').hidden = short === full.join(' ') && short.length < 110; }
+function showWhy(short) { $('whyBtn').hidden = !memo && short === full.join(' ') && short.length < 110; }
 function note(text) { $('note').textContent = text; $('note').hidden = !text; }
 function after(text) { $('after').textContent = text; $('after').hidden = false; }
 const read = text => speech.speak(text, { voice: store.voiceName, rate: store.rate, onProblem: speechProblem });
@@ -191,7 +175,8 @@ $('readBtn').onclick = () => read([$('title').lastChild.textContent + '.', ...fu
 $('whyBtn').onclick = () => {
   autoHeld = true;
   $('sheetTitle').textContent = $('title').lastChild.textContent;
-  $('sheetList').replaceChildren(...full.map(t => Object.assign(document.createElement('li'), { textContent: t })));
+  $('sheetList').replaceChildren(...full.map(t => Object.assign(document.createElement('li'), { textContent: t })),
+    ...(memo ? [Object.assign(document.createElement('li'), { textContent: memo, className: 'memo' })] : []));
   $('sheet').hidden = false;
 };
 $('sheetClose').onclick = () => ($('sheet').hidden = true);
@@ -235,6 +220,7 @@ function stepOn() {
 }
 
 function setButtons() {
+  document.querySelector('#game footer').dataset.state = state;
   const spent = run?.oneShot && puzzle?.failed, punishing = puzzle?.punishing;
   $('hint').disabled = state !== 'solve' || punishing || run?.hints === false;
   $('reset').disabled = state === 'loading' || !!run?.oneShot || run?.kind === 'spot';
@@ -395,7 +381,7 @@ function markFailed(kind) {
 }
 // Returns a line about what the solve was worth.
 function reward() {
-  if (puzzle.solvedOnce) return { chips: [], party() {} };
+  if (puzzle.solvedOnce) return { party() {} };
   puzzle.solvedOnce = true;
   const startXp = store.xp;
   P.countSolve(store);
@@ -413,18 +399,18 @@ function reward() {
     // solved with a hint: no rating, the clean run is not extended, and it is asked again
     if (puzzle.review) P.postpone(store, puzzle.id);
     else P.addMistake(store, puzzle.raw);
-    chip('Back tomorrow');
+    chip('Comes back tomorrow.', 'note');
   } else if (clean && counted()) {
     store.streak++;
     if (bonus > 1) chip(`Speed ×${bonus}`);
     if (ranked()) chip(`Rating +${P.rate(store, puzzle.rating, true)}`);
     P.record(store, puzzle.themes, null);
     news = M.outcome(store, puzzle.themes, true);
-  } else if (puzzle.failed) { if (run?.kind !== 'lesson') chip('Back tomorrow'); }
+  } else if (puzzle.failed) { if (run?.kind !== 'lesson') chip('Comes back tomorrow.', 'note'); }
   else if (puzzle.review && store.mistakes[puzzle.id]?.due <= P.dayOf()) {
     const result = P.passMistake(store, puzzle.id);
     if (result === 'learned') store.count.learned = (store.count.learned || 0) + 1;
-    chip(result === 'learned' ? 'Learned for good' : `Again on ${result.slice(5).replace('-', '/')} (month/day)`);
+    chip(result === 'learned' ? 'Learned: it leaves your mistake list.' : `Next check on ${result.slice(5).replace('-', '/')} (month/day).`, 'note');
   }
   if (run?.kind === 'daily') store.daily[run.day] ||= { clean, seconds: Math.round(thought()) };
   if (run && !(run.oneShot && puzzle.failed)) run.result(clean);
@@ -433,25 +419,25 @@ function reward() {
   if (run?.kind === 'gauntlet') store.best = Math.max(store.best, run.score);
   if (run?.kind === 'rival' && run.won()) store.beaten[run.foe.key] = true;
   let memory = '';
-  for (const [theme, level] of news?.crowns || []) { chip(`${M.CROWNS[level]} crown: ${P.THEMES[theme]}`, 'big'); memory = M.crownMemory(store, theme); }
-  if (news?.beaten) chip(`Nemesis beaten: ${P.THEMES[news.beaten]} +${news.xp} XP`, 'big');
+  for (const [theme, level] of news?.crowns || []) { chip(`${M.CROWNS[level]} crown: ${P.THEMES[theme]}`, 'news'); memory = M.crownMemory(store, theme); }
+  if (news?.beaten) chip(`Nemesis beaten: ${P.THEMES[news.beaten]} +${news.xp} XP`, 'news');
   if (paid.reached) chip(`Daily goal reached, ${GOAL_XP} XP bonus included`, 'big');
   store.bestStreak = Math.max(store.bestStreak, store.streak);
   if (bonus === 1.5) store.count.fast = (store.count.fast || 0) + 1;
   for (const q of R.advance(store, P.dayOf(), { clean, bonus, themes: puzzle.themes, hinted: puzzle.hinted, review: puzzle.review, row: clean ? store.streak : 0 }))
-    chip(`Quest done +${q.xp} XP`);
+    chip(`Quest done +${q.xp} XP`, 'news');
   if (run?.kind !== 'lesson') {
     const spotlight = E.event(store).theme;
-    if (clean && E.eventSolve(store, puzzle.themes)) chip(`${P.THEMES[spotlight]} week badge +${E.EVENT_XP} XP`, 'big');
+    if (clean && E.eventSolve(store, puzzle.themes)) chip(`${P.THEMES[spotlight]} week badge +${E.EVENT_XP} XP`, 'news');
   }
-  if (E.payWeek(store)) chip(`Weekly goal +${E.WEEK_XP} XP`, 'big');
+  if (E.payWeek(store)) chip(`Weekly goal +${E.WEEK_XP} XP`, 'news');
   if (counted()) E.noteMonth(store, puzzle, clean);
   E.feats(store, { themes: puzzle.themes, fen: puzzle.startFen, line: puzzle.solution, clean: clean && (!run || counted()), review: puzzle.review, seconds: thought(), rating: puzzle.rating });
   const unlocked = R.crossed(startXp, store.xp).filter(u => !store.picked.includes(`${u.type}:${u.key}`)), won = R.award(store, P.dayOf());
   if (won.length) E.remember(store, won, puzzle.startFen, new Chess(puzzle.startFen).move(X.toMove(puzzle.solution[0])).san);
-  if (E.CHOICE_STOPS.some(stop => startXp < stop && store.xp >= stop)) chip('A reward to pick on the Path', 'big');
+  if (E.CHOICE_STOPS.some(stop => startXp < stop && store.xp >= stop)) chip('A reward to pick on the Path', 'news');
   for (const u of unlocked) chip(`Unlocked: ${u.name}`, 'big');
-  for (const foe of M.RIVALS) if (!store.beaten[foe.key] && startXp < foe.xp && store.xp >= foe.xp) chip(`${foe.name[0].toUpperCase() + foe.name.slice(1)} challenges you`, 'big');
+  for (const foe of M.RIVALS) if (!store.beaten[foe.key] && startXp < foe.xp && store.xp >= foe.xp) chip(`${foe.name[0].toUpperCase() + foe.name.slice(1)} challenges you`, 'news');
   for (const a of won) chip(`Trophy: ${a.name}`, 'big');
   const today = P.entry(store);
   if (clean) today.clean++;
@@ -459,7 +445,8 @@ function reward() {
   save(); stats();
   const gained = store.xp - startXp, goal = paid.reached;
   if (goal && !run) puzzle.recap = true;
-  return { chips, memory, won, unlocked, goal, party: () => celebrate(gained, unlocked, won) };
+  const note = chips.find(c => c.kind === 'note')?.text || '', also = chips.filter(c => c.kind === 'news').map(c => c.text);
+  return { note, memory, won, unlocked, goal, party: () => celebrate(gained, unlocked, won, also) };
 }
 
 /* ---------- moving ---------- */
@@ -546,8 +533,9 @@ async function attempt(mv) {
   $('answerBtn').hidden = !penalty || !!run?.oneShot;
   puzzle.undo.sentences = verdict.sentences;
   // only when there is one clear punishment to find
-  $('punishBtn').hidden = !(penalty && verdict.line.length && (verdict.mistake === 'material' || verdict.mistake === 'mated'));
+  puzzle.undo.punishable = !!(penalty && verdict.line.length && (verdict.mistake === 'material' || verdict.mistake === 'mated'));
   offerSteps(game.fen(), verdict.line);
+  if (verdict.line.length) $('stepBtn').hidden = true;      // offered once the reply has been watched
   setState('review'); render();
 }
 
@@ -575,7 +563,7 @@ async function correct(fenBefore, rest, mine) {
   } else sfx.good();
   say(solved ? `${info.san}: solved` : `${info.san}: ${X.BADGES[label][1].toLowerCase()}`, info.sentences,
     { mood: 'good', voice: true, label, event, chance: solved || event === 'great' ? 1 : .4 });
-  if (worth) showRewards(worth.chips);
+  if (worth?.note) { memo = worth.note; $('whyBtn').hidden = false; }
   if (worth?.memory && store.chatter) { $('quip').textContent = worth.memory; $('quip').hidden = false; }
   if (solved) {
     const kind = worth.goal ? 'goal' : mated ? 'mate' : !puzzle.failed && store.streak && store.streak % 5 === 0 ? 'streak' : label === 'great' || label === 'brilliant' ? 'great' : '';
@@ -655,6 +643,10 @@ async function showLine() {
   if (mine === gen) await wait(1400);
   $('lineBtn').disabled = false;
   if (mine !== gen) return;
+  if (u.punishable || puzzle.walk) {
+    $('lineBtn').hidden = true;
+    $(u.punishable ? 'punishBtn' : 'stepBtn').hidden = false;
+  }
   game = shown; lastMove = null; arrows = u.arrows; render();
 }
 function showAnswer() {
@@ -861,7 +853,7 @@ function answerSpot(sq) {
   if (ok) { sfx.good(); store.xp += 4; store.count.spot = (store.count.spot || 0) + 1; R.award(store, P.dayOf()); } else if (sq) sfx.bad();
   save();
   say(ok ? 'You saw it' : sq ? 'Not quite' : 'Here it is', X.threatWords(t), { mood: ok ? 'good' : 'bad' });
-  if (ok) showRewards([{ text: '+4 XP', kind: 'xp' }]);
+  if (ok) celebrate(4, [], []);
   setState('done'); render(); stats();
 }
 
@@ -948,7 +940,7 @@ function offerLesson(topic, otherwise) {
 /* ---------- celebrating ---------- */
 let toastTimer = 0;
 // Resolves once nothing here still needs the player to stay on this puzzle.
-function celebrate(xp, unlocked, won) {
+function celebrate(xp, unlocked, won, news = []) {
   const colors = ['#6a4cf0', '#ffad1f', '#1f9d57', '#8f88c9', '#ff6a5a'];
   $('fx').innerHTML = !xp ? '' : `<b class="xpfly">+${xp} XP</b>` + (still.matches ? '' : Array.from({ length: 28 }, (_, i) =>
     `<i style="--x:${Math.cos(i * 2.4) * (30 + i * 4)}px;--y:${-70 - (i % 7) * 22}px;--r:${i * 67}deg;background:${colors[i % 5]}"></i>`).join(''));
@@ -960,9 +952,10 @@ function celebrate(xp, unlocked, won) {
   });
   const gifts = R.TROPHY_REWARDS.filter(r => won.some(a => a.id === r.trophy));
   const prize = won[0] ? [A.medal(won[0].id), `Trophy earned: ${won[0].name}`, gifts.length ? `New in Style: ${gifts.map(g => g.name).join(', ')}` : won[0].text, gifts.length ? 'style' : 'you']
-    : unlocked[0] ? [A.icon('xp'), 'Unlocked on your path', unlocked[0].name, 'path'] : null;
+    : unlocked[0] ? [A.icon('xp'), 'Unlocked on your path', unlocked[0].name, 'path']
+      : news[0] ? [A.icon('star'), news[0], news.length > 1 ? `Also: ${news.slice(1).join(', ')}` : '', /Path|challenges/.test(news.join()) ? 'path' : 'home'] : null;
   if (!prize) return shown;
-  sound(store, 'trophy'); buzz('reward');
+  if (won[0] || unlocked[0]) { sound(store, 'trophy'); buzz('reward'); }
   if (gifts.length || unlocked.length) setTimeout(() => sound(store, 'unlock'), 550);
   const [art, head, name, to] = prize;
   $('toast').innerHTML = `${art}<span><strong>${head}</strong><small>${name}</small></span>`;

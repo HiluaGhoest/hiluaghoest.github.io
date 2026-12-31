@@ -63,7 +63,13 @@
     <button class="icon openSettings" data-icon="gear" aria-label="Settings"></button>
   </header>
   <main>
-    <div class="turn"><strong id="turn"></strong><span id="timer"></span><span id="meta"></span></div>
+    <div class="turn"><strong id="turn"></strong><span id="timer"></span><span id="meta"></span>
+      <span class="tools">
+        <button id="drawBtn" data-icon="pencil" aria-pressed="false" aria-label="Draw">Draw</button>
+        <button id="clearBtn" data-icon="close" aria-label="Clear drawings" disabled>Clear</button>
+        <button id="readBtn" data-icon="speaker" aria-label="Read aloud">Read</button>
+      </span>
+    </div>
     <div id="boardwrap">
       <span class="aglow" aria-hidden="true"><i></i></span><span class="asheen" aria-hidden="true"><i></i></span>
       <div id="board"></div>
@@ -80,20 +86,7 @@
         <p id="say"></p>
         <p id="after" hidden></p>
         <p id="note" class="small" role="status" hidden></p>
-        <div class="links">
-          <button id="whyBtn" hidden>Why?</button>
-          <button id="lineBtn" hidden>Show me</button>
-          <button id="answerBtn" hidden>Show answer</button>
-          <button id="punishBtn" hidden>Punish it</button>
-          <button id="stepBtn" hidden>Step by step</button>
-        </div>
       </div>
-    </div>
-    <button type="button" id="rewards" hidden></button>
-    <div class="tools">
-      <button id="drawBtn" data-icon="pencil" aria-pressed="false">Draw</button>
-      <button id="clearBtn" data-icon="close" disabled>Clear</button>
-      <button id="readBtn" data-icon="speaker">Read</button>
     </div>
     <div id="sheet" hidden role="dialog" aria-label="Full explanation">
       <div class="sheethead"><strong id="sheetTitle"></strong><button id="sheetClose" class="icon" data-icon="close" aria-label="Close"></button></div>
@@ -103,6 +96,11 @@
   <footer>
     <button id="hint" class="btn ghost" data-icon="bulb">Hint</button>
     <button id="reset" class="btn ghost" data-icon="restart">Restart</button>
+    <button id="whyBtn" class="btn ghost" type="button" hidden>Why?</button>
+    <button id="answerBtn" class="btn ghost" type="button" hidden>Answer</button>
+    <button id="lineBtn" class="btn ghost" type="button" hidden>Show me</button>
+    <button id="punishBtn" class="btn ghost" type="button" hidden>Punish it</button>
+    <button id="stepBtn" class="btn ghost" type="button" hidden>Step by step</button>
     <button id="main" class="btn primary" disabled>Skip puzzle</button>
   </footer>
 </section>
