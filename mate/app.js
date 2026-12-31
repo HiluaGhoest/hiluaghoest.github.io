@@ -254,13 +254,22 @@ const draw = name => {
   if (name === 'you') settings.resetBackup();
   $('nav').querySelector('[data-go=style]').classList.toggle('has-new', Style.unseen(store).length > 0);
 };
+let toastTimer = 0;
+// The banner always leaves the way it came in.
+function hideToast() {
+  const t = $('toast');
+  if (t.hidden || t.classList.contains('out')) return;
+  clearTimeout(toastTimer);
+  t.classList.add('out');
+  toastTimer = setTimeout(() => { t.hidden = true; t.classList.remove('out'); }, 260);
+}
 function show(name) {
   screen = name;
   for (const id of [...HUBS, 'game']) $(id).hidden = id !== name;
   $('nav').hidden = name === 'game';
   for (const b of $('nav').children) b.toggleAttribute('aria-current', b.dataset.go === name);
   if (name !== 'game') {
-    gen++; speech.stop(); $('sheet').hidden = true; $('promo').hidden = true; $('toast').hidden = true;
+    gen++; speech.stop(); $('sheet').hidden = true; $('promo').hidden = true; hideToast();
     if (puzzle) setState(state === 'done' ? 'done' : 'busy');
     stopFinisher($('boardwrap'));
     if (name !== 'home') V.newGreeting();
@@ -842,7 +851,7 @@ async function startSpot(p) {
   puzzle = Object.assign(p, { raw: found.raw, id, rating, themes: themes.split(' '), solver: side, punishing: false, punished: false, failed: false, solution: [], threat: found.t, king });
   line = []; step = 0; selected = null; lastMove = null; hintLevel = 0; arrows = []; badge = null; gone = null; clearDrawings();
   board.reset(); stopFinisher($('boardwrap'));
-  $('toast').hidden = true; $('fx').replaceChildren(); $('promo').hidden = true;
+  hideToast(); $('fx').replaceChildren(); $('promo').hidden = true;
   $('turn').textContent = tr('You are {side}', { side: tr(side === 'w' ? 'White' : 'Black') });
   $('meta').textContent = tr('Rated {n}', { n: rating });
   say(tr('What are they threatening?'), tr(side === 'w' ? 'If you did nothing, what would Black do? Tap the square they are aiming at.' : 'If you did nothing, what would White do? Tap the square they are aiming at.'), { event: 'start', chance: .4 });
@@ -941,7 +950,6 @@ function offerLesson(topic, otherwise) {
 }
 
 /* ---------- celebrating ---------- */
-let toastTimer = 0;
 // Resolves once nothing here still needs the player to stay on this puzzle.
 function celebrate(xp, unlocked, won, news = [], toPath = false) {
   const colors = ['#6a4cf0', '#ffad1f', '#1f9d57', '#8f88c9', '#ff6a5a'];
@@ -962,17 +970,19 @@ function celebrate(xp, unlocked, won, news = [], toPath = false) {
   if (gifts.length || unlocked.length) setTimeout(() => sound(store, 'unlock'), 550);
   const [art, head, name, to] = prize;
   $('toast').innerHTML = `${art}<span><strong>${head}</strong><small>${name}</small></span>`;
-  $('toast').hidden = false;
+  clearTimeout(toastTimer);
+  $('toast').classList.remove('out');
+  $('toast').hidden = true; void $('toast').offsetWidth; $('toast').hidden = false;   // slide in again if one was up
   // The tap that solved the puzzle ends on top of this, so only react to a press that started here.
   let pressed = false;
   $('toast').onpointerdown = () => (pressed = true);
   $('toast').onclick = e => {
     if (!pressed && e.detail !== 0) return;
     if (to === 'you') V.openYou('trophies');
+    hideToast();
     history.replaceState({ name: to }, ''); show(to);
   };
-  clearTimeout(toastTimer);
-  toastTimer = setTimeout(() => ($('toast').hidden = true), 4500);
+  toastTimer = setTimeout(hideToast, 4500);
   return shown;
 }
 
