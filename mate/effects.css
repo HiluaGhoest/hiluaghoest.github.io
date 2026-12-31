@@ -110,8 +110,10 @@ i.mtrail.t-arc{box-shadow:0 0 8px 3px #9c86ff}
 @media (prefers-reduced-motion: reduce) { .aura, .aura *, .mascot[data-react] .m-body, .rx * { animation: none !important; } .rx-bit { display: none; } }
 
 /* reward news, under the coach */
-#rewards { display: flex; flex-wrap: wrap; justify-content: center; gap: 6px; margin: 6px 8px 0; }
+#rewards { align-self: center; display: flex; align-items: center; gap: 8px; margin: 6px auto 0; padding: 2px 12px; font: inherit; font-size: .78rem; font-weight: 900; color: inherit; border-radius: 99px; border: 2px solid var(--line); background: var(--card); animation: arrive .3s ease both; }
 #rewards[hidden] { display: none; }
-#rewards span { font-size: .78rem; font-weight: 900; padding: 3px 10px; border-radius: 99px; border: 2px solid var(--line); background: var(--card); animation: arrive .3s ease both; }
-#rewards span.xp { background: var(--gold); border-color: var(--gold-d); color: #3a2500; }
-#rewards span.big { border-color: var(--gold); }
+#rewards:disabled { opacity: 1; }
+#rewards span { color: var(--soft); text-decoration: underline; }
+#rewards span:empty { display: none; }
+#rewards.big { border-color: var(--gold); }
+#detail .news { list-style: none; margin: 0 0 8px; padding: 0; display: grid; gap: 6px; font-weight: 800; }

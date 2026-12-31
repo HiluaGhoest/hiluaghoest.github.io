@@ -126,10 +126,24 @@ function cheer(kind, streak) {
 }
 // A long think gets company.
 let thinking = 0;
+// One quiet pill: what the move earned, with the rest a tap away.
+let news = [];
 function showRewards(chips) {
-  $('rewards').replaceChildren(...chips.map(c => Object.assign(document.createElement('span'), { textContent: c.text, className: c.kind })));
-  $('rewards').hidden = !chips.length;
+  news = chips;
+  const [first, ...rest] = chips, pill = $('rewards');
+  pill.hidden = !first;
+  if (!first) return;
+  pill.disabled = !rest.length;
+  pill.innerHTML = '<b></b><span></span>';
+  pill.firstChild.textContent = first.kind === 'xp' ? first.text.replace(' goal boost', '') : first.text;
+  pill.lastChild.textContent = rest.length ? `${rest.length} more` : '';
+  pill.classList.toggle('big', rest.some(c => c.kind === 'big'));
 }
+$('rewards').onclick = () => {
+  autoHeld = true;
+  V.detail(A.icon('xp'), 'From this puzzle', '', `<ul class="news">${news.map(() => '<li></li>').join('')}</ul>`);
+  $('detailBody').querySelectorAll('.news li').forEach((li, i) => (li.textContent = news[i].text));
+};
 function act(kind) {
   cheer('');
   clearTimeout(thinking);
