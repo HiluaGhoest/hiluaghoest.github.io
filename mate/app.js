@@ -79,7 +79,7 @@ const sfx = {
 document.addEventListener('click', e => { if (e.target.closest('button:not(.sq)')) sound(store, 'ui'); });
 
 /* ---------- board ---------- */
-const PIECE = (c, t) => pieceImg(store.pieces, c, t);
+const PIECE = (c, t) => pieceImg(store.pieces, c, t, store.finish);
 const badgeHtml = key => `<i class="badge b-${key}" title="${X.BADGES[key][1]}">${X.BADGES[key][0]}</i>`;
 function render(pop) {
   const flip = puzzle.solver === 'b', board = game.board();
@@ -685,7 +685,8 @@ function applyLook() {
   root.style.setProperty('--arrow-user', (ARROWS[store.arrowUser] || ARROWS.orange)[1]);
   root.style.setProperty('--arrow-good', (ARROWS[store.arrowGood] || ARROWS.green)[1]);
   root.style.setProperty('--arrow-bad', (ARROWS[store.arrowBad] || ARROWS.red)[1]);
-  $('boardwrap').dataset.board = store.board;
+  Object.assign($('boardwrap').dataset, { board: store.board, glow: store.glow, move: store.glowMove });
+  store.glowColors.forEach((c, i) => root.style.setProperty(`--g${i + 1}`, c));
   const skin = A.setSkin(store.mascot), aura = A.setAura(store.aura), coach = $('mascot').firstElementChild;
   if (coach?.dataset.skin !== skin || coach.dataset.aura !== aura) $('mascot').innerHTML = A.mascot(coach?.dataset.mood);
   paintBars();
@@ -800,7 +801,7 @@ for (const [type, c] of Object.entries(CATALOG)) if (type !== 'sound' && R.lockI
 for (const k of Object.keys(CATEGORIES)) if (R.lockInfo(store, 'sound', setup(store, k).pack)) store.sounds[k] = { ...setup(store, k), pack: 'classic' };
 // Trophy rewards already earned show up as new; what was there before does not.
 store.seenItems ||= R.earned(store).filter(id => !R.TROPHY_REWARDS.some(r => `${r.type}:${r.key}` === id));
-V.init({ store, save, play, go, ready: () => !!pack, chooseTopic, equip, openSettings, openStyle: type => openStyle(type === 'sound' ? 'sound' : { aura: 'coach', title: 'card', frame: 'card', trail: 'effects', finisher: 'finisher', board: 'board' }[type]) });
+V.init({ store, save, play, go, ready: () => !!pack, chooseTopic, equip, openSettings, openStyle: type => openStyle(type === 'sound' ? 'sound' : { mascot: 'coach', aura: 'coach', pieces: 'board', texture: 'board', finish: 'board', glow: 'board', backdrop: 'places', title: 'card', frame: 'card', trail: 'effects', finisher: 'finisher', board: 'board' }[type]) });
 Style.init({ store, save, equip });
 Style.bind();
 async function boot() {

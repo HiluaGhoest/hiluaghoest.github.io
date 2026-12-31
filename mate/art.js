@@ -50,7 +50,31 @@ const SKIN = {
   onyx: flat(P('M58 14C92 24 94 60 82 90H70C84 62 80 38 60 24Z', '#ffad1f') + P(SKULL, '#242149') + BASE('#242149'),
     P('M32 39H52Q48 47 40 46Q34 45 32 39Z', '#fff') + '<circle cx="40" cy="42" r="2.6" fill="#242149"/>', [42, 42], '#fff'),
 };
-export const SKINS = { classic: 'Classic', cute: 'Cute', warlord: 'Warlord', revenant: 'Revenant', engine: 'Engine', onyx: 'Onyx' };
+// Shiny coaches. "~" in an id is replaced for every drawing, so two on one screen never share a gradient.
+const grad = (id, colors, x2 = 1) => `<linearGradient id="${id}~" x1="0" y1="0" x2="${x2}" y2="1">${colors.map((c, i) => `<stop offset="${i / (colors.length - 1)}" stop-color="${c}"/>`).join('')}</linearGradient>`;
+const GLINT = (x, y, k, fill = '#fff') => `<g transform="translate(${x} ${y}) scale(${k})"><path class="m-glint" d="M0-10Q1.5-1.5 10 0 1.5 1.5 0 10-1.5 1.5-10 0-1.5-1.5 0-10Z" fill="${fill}"/></g>`;
+const SWEEP = `<clipPath id="cut~"><path d="${SKULL}"/></clipPath><g clip-path="url(#cut~)"><g transform="rotate(20 60 60)"><rect class="m-sweep" x="-30" y="-20" width="16" height="160" fill="#fff" opacity=".55"/></g></g>`;
+const shiny = (defs, art, glints, eye, color) => flat(`<defs>${defs}</defs>` + art, eye, [42, 40], color) + `<g class="m-glints">${glints}</g>`;
+const EYE = fill => P('M32 39H52Q48 47 40 46Q34 45 32 39Z', fill);
+Object.assign(SKIN, {
+  gilded: shiny(grad('g', ['#fff6b0', '#ffc53d', '#b97700', '#ffe27a', '#c98700']),
+    P('M58 14C92 20 96 60 82 90H68C84 62 80 38 58 26Z', '#7a4a00') + `<path d="${SKULL}" fill="url(#g~)" stroke="#7a4a00" stroke-width="2.5"/>` + SWEEP + BASE('url(#g~)'),
+    GLINT(80, 40, 1) + GLINT(20, 66, .6) + GLINT(108, 84, .7, '#ffc53d') + GLINT(18, 24, .9, '#ffc53d'), EYE('#3a2500'), '#3a2500'),
+  crystal: shiny(grad('c', ['#ffffff', '#a8ecff', '#5bb8f0', '#c9d4ff']),
+    P('M60 20L90 6 80 30 98 40 82 50 94 70 80 74Z', '#7fd4ff') + `<path d="${SKULL}" fill="url(#c~)" stroke="#1f5f9e" stroke-width="2.5" stroke-linejoin="round"/>`
+    + '<path d="M46 8L60 22 52 40ZM60 22L84 68 58 46ZM58 46L78 90 52 62ZM16 50L40 28 36 52Z" fill="#fff" opacity=".45"/>' + SWEEP + BASE('url(#c~)'),
+    GLINT(74, 36, .9) + GLINT(110, 24, .8, '#59b7ff') + GLINT(16, 32, .7, '#59b7ff'), EYE('#123a6b'), '#123a6b'),
+  cosmic: shiny(grad('n', ['#141033', '#35206e', '#8a3fb0', '#1b1650']),
+    '<ellipse cx="60" cy="56" rx="56" ry="18" fill="none" stroke="#ffc53d" stroke-width="3" transform="rotate(-22 60 56)" opacity=".7"/>'
+    + P('M58 14C92 24 94 60 82 90H70C84 62 80 38 60 24Z', '#59d9ff') + P(SKULL, 'url(#n~)')
+    + [[52, 28, 2], [68, 40, 1.4], [62, 66, 1.8], [74, 58, 1], [46, 78, 1.3], [66, 82, 1], [24, 56, 1], [72, 76, 1.6]].map(([x, y, r]) => `<circle class="m-glint" cx="${x}" cy="${y}" r="${r}" fill="#fff"/>`).join('') + SWEEP + BASE('url(#n~)'),
+    GLINT(58, 58, .7) + GLINT(110, 26, .9, '#ffc53d') + GLINT(16, 92, .6, '#59d9ff'), EYE('#7ff4ff'), '#7ff4ff'),
+  phoenix: shiny(grad('f', ['#ffe36b', '#ff8a1f', '#d8323f'], 0),
+    '<g class="m-flame">' + P('M54 14Q80-2 78 20Q104 8 90 36Q114 40 88 56Q108 72 84 74Q96 92 74 90Z', 'url(#f~)') + P('M62 26Q76 20 72 34Q92 34 78 50Q94 60 78 68L70 80Z', '#ffe36b') + '</g>'
+    + P(SKULL, '#5a1830') + P('M46 8L56 18 58 34 30 66 26 70 13 61 16 50 40 28Z', '#b02a45') + SWEEP + BASE('url(#f~)'),
+    GLINT(108, 22, .8, '#ffc53d') + GLINT(16, 28, .6, '#ff8a1f') + GLINT(110, 92, .6, '#ff8a1f'), EYE('#ffe36b'), '#ffe36b'),
+});
+export const SKINS = { classic: 'Classic', cute: 'Cute', warlord: 'Warlord', revenant: 'Revenant', engine: 'Engine', onyx: 'Onyx', gilded: 'Gilded', crystal: 'Crystal', cosmic: 'Cosmic', phoenix: 'Phoenix' };
 export const AURAS = { none: 'No aura', crown: 'Crown', embers: 'Embers', storm: 'Storm' };
 const STAR = (x, y, r, fill) => `<path transform="translate(${x} ${y}) scale(${r / 10})" d="M0-10L2.6-3 10-3 4 1.8 6.5 9 0 4.6-6.5 9-4 1.8-10-3-2.6-3Z" fill="${fill}"/>`;
 const FLAME = (x, y, k, fill) => `<path transform="translate(${x} ${y}) scale(${k})" d="M0-16C2-8 9-5 9 3A9 9 0 01-9 3C-9-2-6-4-4-6-4-2-2-1-1 0-3-7-2-11 0-16Z" fill="${fill}"/>`;
@@ -65,6 +89,10 @@ const FX = {
   revenant: [FLAME(102, 34, 1, '#9c86ff') + FLAME(18, 50, .8, '#6a4cf0') + FLAME(108, 78, .6, '#c7baff'), WORD('R.I.P.', 96, 24, '#8f88c9')],
   engine: [WORD('+1.0', 99, 22, '#1f9d57') + '<path d="M10 40h14M6 50h14" stroke="#1f9d57" stroke-width="4" stroke-linecap="round"/>', WORD('ERR', 99, 22, '#ff5a45') + '<path d="M8 38h16M14 48h16M6 58h12" stroke="#ff5a45" stroke-width="4"/>'],
   onyx: [STAR(102, 24, 8, '#ffad1f'), WORD('…', 100, 26, '#8f88c9')],
+  gilded: [STAR(102, 22, 11, '#ffc53d') + STAR(16, 40, 8, '#ffc53d') + STAR(108, 60, 6, '#ffc53d'), WORD('tsk', 102, 26, '#b97700')],
+  crystal: [STAR(102, 22, 10, '#59b7ff') + STAR(16, 36, 7, '#a8ecff'), '<path d="M96 14l8 14-6 6 10 14" fill="none" stroke="#1f5f9e" stroke-width="3"/>'],
+  cosmic: [STAR(104, 22, 9, '#ffc53d') + STAR(16, 30, 6, '#59d9ff') + STAR(106, 76, 5, '#c7baff'), WORD('. . .', 100, 24, '#8a3fb0')],
+  phoenix: [FLAME(104, 32, 1.1, '#ff8a1f') + FLAME(16, 40, .8, '#ffc53d') + FLAME(108, 74, .6, '#d8323f'), WORD('fsss', 100, 22, '#9a8f99')],
 };
 const AURA = {
   none: ['', ''],
@@ -73,11 +101,13 @@ const AURA = {
   storm: ['<g class="aura aura-storm">' + BOLT(14, 40, 1.3, '#ffd23f') + BOLT(108, 34, 1, '#9c86ff') + BOLT(108, 90, 1.2, '#ffd23f') + BOLT(12, 92, .8, '#9c86ff') + '</g>', ''],
 };
 let chosen = 'classic', worn = 'none';
+let drawn = 0;
 export const setSkin = key => (chosen = SKIN[key] ? key : 'classic');
 export const setAura = key => (worn = AURA[key] ? key : 'none');
 export const mascot = (mood = 'idle', cls = '', key = chosen, aura = worn) => {
   const skin = SKIN[key] ? key : 'classic', [behind, above] = AURA[aura] || AURA.none;
-  return `<svg class="mascot ${cls}" data-skin="${skin}" data-aura="${aura}" data-mood="${mood}" viewBox="0 0 120 128" aria-hidden="true">${behind}${SKIN[skin]}${above}
+  const art = SKIN[skin].includes('~') ? SKIN[skin].replaceAll('~', `-${++drawn}`) : SKIN[skin];
+  return `<svg class="mascot ${cls}" data-skin="${skin}" data-aura="${aura}" data-mood="${mood}" viewBox="0 0 120 128" aria-hidden="true">${behind}${art}${above}
   <g class="fx fx-win">${FX[skin][0]}</g><g class="fx fx-lose">${FX[skin][1]}</g></svg>`;
 };
 

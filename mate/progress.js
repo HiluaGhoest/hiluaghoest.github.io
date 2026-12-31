@@ -5,7 +5,7 @@ export const DEFAULTS = {
   autoNext: false, sound: true, volume: 0.7, speak: false, voiceName: '', rate: 1,
   theme: 'system', board: 'lavender', light: '#e9e8f8', dark: '#8f88c9', texture: 'none', pieces: 'cburnett', mascot: 'classic',
   aura: 'none', finisher: 'shatter', trail: 'off', slide: 'normal', trailSpeed: 'normal', respawn: true, arrowUser: 'orange', arrowGood: 'green', arrowBad: 'red',
-  sounds: {}, title: 'newcomer', frame: 'plain', showcase: [], backdrop: 'auto', chatter: true, seenItems: null,
+  sounds: {}, title: 'newcomer', frame: 'plain', finish: 'none', glow: 'none', glowColors: ['#6a4cf0', '#59d9ff', '#ff6fd8'], glowMove: 'flow', showcase: [], backdrop: 'auto', chatter: true, seenItems: null,
   log: {}, awardsSeen: null, pathSeen: null, seen: [], mistakes: {}, stats: {}, awards: {}, count: {}, quests: null, bestStreak: 0, kept: null,
 };
 export const dayOf = (date = new Date()) => date.toLocaleDateString('en-CA');

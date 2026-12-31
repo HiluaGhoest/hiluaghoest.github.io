@@ -8,6 +8,30 @@ import { PACKS } from './sound.js';
 export const PIECE_SETS = { cburnett: 'Classic', staunty: 'Staunty', merida: 'Merida', chessnut: 'Chessnut', maestro: 'Maestro',
   california: 'California', fantasy: 'Fantasy', celtic: 'Celtic', spatial: 'Spatial', rhosgfx: 'RhosGFX', papercut: 'Papercut', pixel: 'Pixel',
   totoy: 'Totoy', 'kiwen-suwi': 'Kiwen-Suwi', cardinal: 'Cardinal', gioco: 'Gioco', horsey: 'Horsey', shapes: 'Shapes' };
+// A finish is a shiny repaint laid over whichever piece set is in use: [outline, highlight, midtone, shade] for each side.
+const METAL = {
+  gold: { w: ['#4a2c00', '#ffe58a', '#e3a41c', 'rgba(120,70,0,.25)'], b: ['#10151f', '#dfe8f5', '#77859c', 'rgba(10,20,40,.25)'] },
+  crystal: { w: ['#0d3b66', '#ffffff', '#a8ecff', 'rgba(30,110,200,.2)'], b: ['#04122b', '#8fc8ff', '#2f6fd0', 'rgba(0,10,60,.25)'] },
+  neon: { w: ['#00e5ff', '#ffffff', '#e6fdff', 'rgba(0,200,255,.15)'], b: ['#ff4fd8', '#3a1650', '#1c0b2e', 'rgba(255,60,200,.15)'] },
+  ember: { w: ['#7a1d1d', '#fff3d6', '#ffd9a0', 'rgba(200,60,20,.2)'], b: ['#ff7a2f', '#3a2a3a', '#14101c', 'rgba(255,90,20,.15)'] },
+};
+export const FINISHES = { none: 'No finish', gold: 'Gold and Silver', crystal: 'Crystal', neon: 'Neon', ember: 'Obsidian and Ember' };
+export const GLOWS = { none: 'No glow', custom: 'Your own glow' };
+function finished(source, [dark, light, mid, shade]) {
+  let piece = source.slice(source.indexOf('<svg'));
+  let open = piece.slice(0, piece.indexOf('>') + 1);
+  const rest = piece.slice(open.length), size = k => open.match(new RegExp(`\\s${k}="([\\d.]+)`))?.[1];
+  const box = open.includes('viewBox=') ? '' : ` viewBox="0 0 ${size('width')} ${size('height')}"`;
+  open = open.replace(/\s(width|height)="[^"]*"/g, '').replace('<svg', `<svg width="100" height="100"${box}`);
+  const part = (c, i) => parseInt(c.slice(1 + i * 2, 3 + i * 2), 16) / 255;
+  const map = ['R', 'G', 'B'].map((n, i) => `<feFunc${n} type="table" tableValues="${part(dark, i)} ${part(mid, i)} ${part(light, i)}"/>`).join('');
+  return `<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="100" height="100" viewBox="0 0 100 100"><defs>
+    <g id="pc">${open}${rest}</g>
+    <filter id="fm" color-interpolation-filters="sRGB"><feColorMatrix type="saturate" values="0"/><feComponentTransfer>${map}</feComponentTransfer></filter>
+    <mask id="mk" style="mask-type:alpha" maskUnits="userSpaceOnUse" x="0" y="0" width="100" height="100"><use href="#pc"/></mask>
+    <linearGradient id="sh" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="white" stop-opacity=".55"/><stop offset=".25" stop-color="white" stop-opacity="0"/><stop offset=".5" stop-color="${shade}"/><stop offset=".72" stop-color="white" stop-opacity=".4"/><stop offset="1" stop-color="white" stop-opacity="0"/></linearGradient>
+    </defs><g filter="url(#fm)"><use href="#pc"/></g><rect width="100" height="100" fill="url(#sh)" mask="url(#mk)"/></svg>`;
+}
 export const BOARDS = {
   custom: ['Custom'],
   lavender: ['Lavender', '#e9e8f8', '#8f88c9'], green: ['Green', '#ebecd0', '#739552'],
@@ -63,13 +87,14 @@ export const ARROWS = { orange: ['Orange', '#f08a14'], green: ['Green', '#1f9d57
   violet: ['Violet', '#6a4cf0'], pink: ['Pink', '#e0368f'], yellow: ['Yellow', '#e8b400'], teal: ['Teal', '#0f9d9a'] };
 export const TITLES = { newcomer: 'Newcomer', challenger: 'Challenger', strategist: 'Strategist', relentless: 'Relentless',
   unstoppable: 'Unstoppable', grandmaster: 'Grandmaster', eternal: 'Eternal Flame' };
-export const FRAMES = { plain: 'Plain', bronze: 'Bronze', silver: 'Silver', gold: 'Gold', royal: 'Royal' };
+export const FRAMES = { plain: 'Plain', bronze: 'Bronze', silver: 'Silver', gold: 'Gold', royal: 'Royal', foil: 'Gold foil', holo: 'Holographic', galaxy: 'Galaxy', velvet: 'Royal velvet' };
 export const BACKDROPS = { auto: 'Follow my stage', ...PLACES };
 // Every kind of cosmetic, its choices, and what "nothing special" is.
 export const CATALOG = {
   mascot: { kind: 'Coach', items: SKINS, base: 'classic' }, aura: { kind: 'Coach effect', items: AURAS, base: 'none' },
   board: { kind: 'Board', items: Object.fromEntries(Object.entries(BOARDS).map(([k, b]) => [k, b[0]])), base: 'lavender' },
   texture: { kind: 'Board texture', base: 'none' }, pieces: { kind: 'Piece set', items: PIECE_SETS, base: 'cburnett' },
+  finish: { kind: 'Piece finish', items: FINISHES, base: 'none' }, glow: { kind: 'Board glow', items: GLOWS, base: 'none' },
   finisher: { kind: 'Checkmate finisher', items: FINISHERS, base: 'shatter' }, trail: { kind: 'Move trail', items: TRAILS, base: 'off' },
   sound: { kind: 'Sound pack', items: PACKS, base: 'classic' }, title: { kind: 'Player title', items: TITLES, base: 'newcomer' },
   frame: { kind: 'Card frame', items: FRAMES, base: 'plain' }, backdrop: { kind: 'Home backdrop', items: BACKDROPS, base: 'auto' },
@@ -79,9 +104,10 @@ const FINISHER_ICON = { none: 'close', shatter: 'shards', inferno: 'flame', ligh
   petrify: 'stone', pixel: 'pixels', deleted: 'glitch', graveyard: 'grave', dethroned: 'crown', stampede: 'path', blackhole: 'hole' };
 const urls = {};
 // A drawing is turned into an image address the first time it is needed.
-export function pieceImg(set, color, type) {
+export function pieceImg(set, color, type, finish) {
   const name = PIECES[set] ? set : 'cburnett', piece = color + type.toUpperCase();
-  const src = (urls[name + piece] ||= URL.createObjectURL(new Blob([PIECES[name][piece]], { type: 'image/svg+xml' })));
+  const metal = METAL[finish]?.[color];
+  const src = (urls[name + piece + (metal ? finish : '')] ||= URL.createObjectURL(new Blob([metal ? finished(PIECES[name][piece], metal) : PIECES[name][piece]], { type: 'image/svg+xml' })));
   return `<img src="${src}" data-p="${piece}" alt="" draggable="false">`;
 }
 // A small picture of one unlockable look.
@@ -94,6 +120,8 @@ export function swatch(type, key, store) {
   if (type === 'title') return `<span class="sw sw-title">${icon('crown')}</span>`;
   if (type === 'frame') return `<span class="sw sw-frame fr-${key}"><i></i></span>`;
   if (type === 'backdrop') return `<span class="sw sw-place">${scenery(key === 'auto' ? 'classic' : key, key === 'throne' ? '232 0 128 150' : undefined)}${key === 'auto' ? icon('path') : ''}</span>`;
+  if (type === 'finish') return `<span class="sw sw-pieces">${pieceImg(store.pieces, 'w', 'n', key)}</span>`;
+  if (type === 'glow') return `<span class="sw sw-glow ${key}" style="--g1:${store.glowColors[0]};--g2:${store.glowColors[1]};--g3:${store.glowColors[2]}"><i></i></span>`;
   if (type === 'pieces') return `<span class="sw sw-pieces">${pieceImg(key, 'w', 'n')}</span>`;
   const [, light, dark] = type === 'board' ? BOARDS[key] : BOARDS[store.board] || BOARDS.lavender;
   const tex = type === 'texture' ? `;--t:${TEXTURES[key][1].replaceAll('"', '&quot;')}` : '';

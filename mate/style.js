@@ -14,15 +14,17 @@ export const init = context => (app = context);
 
 const CATS = [['coach', 'Coach'], ['board', 'Board'], ['finisher', 'Finishers'], ['effects', 'Trails'], ['sound', 'Sound'],
   ['card', 'Player card'], ['places', 'Places'], ['rewards', 'Rewards']];
-const HOME = { mascot: 'coach', aura: 'coach', board: 'board', texture: 'board', pieces: 'board', finisher: 'finisher', trail: 'effects', sound: 'sound', title: 'card', frame: 'card', backdrop: 'places' };
+const HOME = { mascot: 'coach', aura: 'coach', board: 'board', texture: 'board', pieces: 'board', finish: 'board', glow: 'board', finisher: 'finisher', trail: 'effects', sound: 'sound', title: 'card', frame: 'card', backdrop: 'places' };
 const names = type => (type === 'texture' ? Object.fromEntries(Object.entries(TEXTURES).map(([k, t]) => [k, t[0]])) : CATALOG[type].items);
 let cat = 'coach', pick = null /* { type, key } being looked at */, soundCat = 'move', fresh = new Set();
 
 const equippedKey = type => (type === 'sound' ? setup(app.store, soundCat).pack : app.store[type]);
 // What the previews show: the player's real choices with the thing being tried on laid over them.
-const look = () => ({ ...app.store, ...(pick && pick.type !== 'sound' ? { [pick.type]: pick.key } : {}), ...(editing() ? picker.colors() : {}) });
+const look = () => ({ ...app.store, ...(pick && pick.type !== 'sound' ? { [pick.type]: pick.key } : {}), ...(editing() ? picker.colors() : {}), ...(glowing() ? { glowColors: picker.glow() } : {}) });
 // The picker is open while the Custom board is the one being looked at (or worn).
 const editing = () => cat === 'board' && (pick?.type === 'board' ? pick.key : app.store.board) === 'custom' && !R.lockInfo(app.store, 'board', 'custom');
+const glowing = () => cat === 'board' && (pick ? pick.type === 'glow' && pick.key === 'custom' : app.store.glow === 'custom' && !editing()) && !R.lockInfo(app.store, 'glow', 'custom');
+const glowUnsaved = () => glowing() && picker.glow().join() !== app.store.glowColors.join();
 const unsaved = () => editing() && (picker.colors().light !== app.store.light || picker.colors().dark !== app.store.dark);
 export const unseen = s => R.earned(s).filter(id => !s.seenItems.includes(id));
 
@@ -43,9 +45,10 @@ function mini(choice, pieces, cls = '') {
   let html = '';
   for (let i = 0; i < 12; i++) {
     const p = pieces[i];
-    html += `<span class="sq ${(i + (i / 4 | 0)) % 2 ? 'dark' : ''}" data-i="${i}" style="--pos:${(i % 4) * 33.3}% ${(i / 4 | 0) * 33.3}%">${p ? pieceImg(choice.pieces, p[0], p[1]) : ''}</span>`;
+    html += `<span class="sq ${(i + (i / 4 | 0)) % 2 ? 'dark' : ''}" data-i="${i}" style="--pos:${(i % 4) * 33.3}% ${(i / 4 | 0) * 33.3}%">${p ? pieceImg(choice.pieces, p[0], p[1], choice.finish) : ''}</span>`;
   }
-  return `<div class="mini boardfx ${cls}" data-board="${choice.board}" style="${vars}"><div class="grid">${html}</div></div>`;
+  const glow = choice.glowColors.map((c, i) => `;--g${i + 1}:${c}`).join('');
+  return `<div class="mini boardfx ${cls}" data-board="${choice.board}" data-glow="${choice.glow}" data-move="${choice.glowMove}" style="${vars}${glow}"><div class="grid">${html}</div></div>`;
 }
 const POSITION = { board: { 1: 'bk', 3: 'bn', 4: 'wp', 6: 'bb', 9: 'wq', 11: 'wr' }, finisher: { 2: 'bk', 5: 'wq', 10: 'wk' }, effects: { 8: 'wn', 3: 'bp' } };
 function preview(choice) {
@@ -78,7 +81,9 @@ function stage() {
   const type = pick?.type, lock = pick && R.lockInfo(s, type, pick.key);
   const on = pick && equippedKey(type) === pick.key;
   const base = type && CATALOG[type].base;
-  let bar = unsaved() ? '<div class="about"><strong>Custom</strong><small>Not saved yet</small></div><button class="btn primary" data-equip>Save colors</button>'
+  const changed = type => type === 'board' && unsaved() || type === 'glow' && glowUnsaved();
+  let bar = glowUnsaved() && !pick ? '<div class="about"><strong>Your glow</strong><small>Not saved yet</small></div><button class="btn primary" data-equip>Save colors</button>'
+    : unsaved() ? '<div class="about"><strong>Custom</strong><small>Not saved yet</small></div><button class="btn primary" data-equip>Save colors</button>'
     : '<p class="hint">Tap anything below to try it on.</p>';
   if (pick) {
     const label = names(type)[pick.key];
@@ -86,7 +91,7 @@ function stage() {
       : `<small>${CATALOG[type].kind}${on ? ', equipped' : ''}</small>`;
     const button = lock ? `<button class="btn ghost" disabled>${A.icon('lock')}Locked</button>`
       : !on ? '<button class="btn primary" data-equip>Equip</button>'
-      : type === 'board' && unsaved() ? '<button class="btn primary" data-equip>Save colors</button>'
+      : changed(type) ? '<button class="btn primary" data-equip>Save colors</button>'
       : pick.key !== base && type !== 'sound' ? '<button class="btn ghost" data-unequip>Unequip</button>'
       : `<button class="btn ghost" disabled>${A.icon('check')}Equipped</button>`;
     bar = `<div class="about"><strong>${label}</strong>${info}</div>${button}`;
@@ -116,8 +121,8 @@ const toggle = (id, label, on) => `<label class="row"><span>${label}</span><inpu
 function body() {
   const s = app.store;
   if (cat === 'coach') return tiles('mascot') + tiles('aura') + toggle('chatter', 'Coach comments during puzzles', s.chatter);
-  if (cat === 'board') return (editing() ? picker.html() : '') + tiles('board', 'Board colors')
-    + tiles('texture') + tiles('pieces', 'Pieces');
+  if (cat === 'board') return (editing() ? picker.html() : '') + (glowing() ? picker.glowHtml(s.glowMove) : '') + tiles('board', 'Board colors')
+    + tiles('texture') + tiles('pieces', 'Pieces') + tiles('finish', 'Shiny finish, for any set') + tiles('glow', 'Glow around the board', 'two');
   if (cat === 'finisher') return toggle('respawn', 'King respawns after the finisher', s.respawn) + tiles('finisher', 'Plays when you deliver checkmate');
   if (cat === 'effects') return speeds('slide', 'Piece slide') + speeds('trailSpeed', 'Trail fade') + tiles('trail') + '<h2 class="group">Arrow colors</h2>' + arrowRow('arrowUser', 'Your drawings') + arrowRow('arrowGood', 'Good ideas') + arrowRow('arrowBad', 'Threats');
   if (cat === 'sound') {
@@ -201,7 +206,7 @@ export function bind() {
     if (d.goto) { cat = HOME[d.goto]; if (d.goto === 'sound') soundCat = 'move'; pick = { type: d.goto, key: d.key }; fresh = new Set(unseen(s)); markSeen(); paint({ keep: false }); return requestAnimationFrame(demo); }
     if (d.type) {
       pick = { type: d.type, key: d.key };
-      paint({ keep: !(d.type === 'board' && d.key === 'custom' && editing()) });   // the picker is at the top
+      paint({ keep: !(d.key === 'custom' && (d.type === 'board' && editing() || d.type === 'glow' && glowing())) });   // the picker is at the top
       return requestAnimationFrame(demo);
     }
     if (d.react) {
@@ -213,13 +218,15 @@ export function bind() {
       return;
     }
     if ('demo' in d) return demo();
-    if ('equip' in d && !pick) pick = { type: 'board', key: 'custom' };
+    if (d.move) { app.equip('glowMove', d.move); return paint(); }
+    if ('equip' in d && !pick) pick = { type: glowing() ? 'glow' : 'board', key: 'custom' };
     if ('equip' in d || 'unequip' in d) {
       const type = pick.type, key = 'unequip' in d ? CATALOG[type].base : pick.key;
       pick = { type, key };
       if (type === 'sound') app.equip('sounds', { ...s.sounds, [soundCat]: { ...setup(s, soundCat), pack: key, mute: false } });
       else app.equip(type, key);
       if (type === 'board' && key === 'custom') { const c = picker.colors(); app.equip('light', c.light); app.equip('dark', c.dark); }
+      if (type === 'glow' && key === 'custom') app.equip('glowColors', picker.glow());
       paint();
       $('stage').querySelector('.show').classList.add('equipped');
       return;
@@ -242,8 +249,9 @@ export function bind() {
   });
   // dragging a slider: update the preview without rebuilding the slider under the finger
   screen.addEventListener('input', e => {
-    if (!picker.input(e.target, screen)) return;
-    pick = { type: 'board', key: 'custom' };
+    const edited = picker.input(e.target, screen);
+    if (!edited) return;
+    pick = { type: edited, key: 'custom' };
     $('stage').innerHTML = stage();
   });
   screen.addEventListener('change', e => {
