@@ -103,11 +103,31 @@ export const KINDS = Object.fromEntries(Object.entries(CATALOG).map(([k, c]) => 
 const FINISHER_ICON = { none: 'close', shatter: 'shards', inferno: 'flame', lightning: 'bolt', frozen: 'snow', blade: 'slash', meteor: 'meteor',
   petrify: 'stone', pixel: 'pixels', deleted: 'glitch', graveyard: 'grave', dethroned: 'crown', stampede: 'path', blackhole: 'hole' };
 const urls = {};
+// A finish is built from live filters, which a phone would rework on every frame of a moving piece.
+// So each finished piece is drawn once into an ordinary picture, which then takes the filtered one's place.
+function bake(key, filtered) {
+  const art = new Image();
+  art.src = filtered;
+  art.decode().then(() => {
+    const canvas = Object.assign(document.createElement('canvas'), { width: 256, height: 256 });
+    canvas.getContext('2d').drawImage(art, 0, 0, 256, 256);
+    canvas.toBlob(picture => {
+      if (!picture) return;
+      urls[key] = URL.createObjectURL(picture);
+      for (const img of document.querySelectorAll(`img[src="${filtered}"]`)) img.src = urls[key];
+    });
+  }).catch(() => {});                       // the filtered drawing stays in use
+}
 // A drawing is turned into an image address the first time it is needed.
 export function pieceImg(set, color, type, finish) {
   const name = PIECES[set] ? set : 'cburnett', piece = color + type.toUpperCase();
   const metal = METAL[finish]?.[color];
-  const src = (urls[name + piece + (metal ? finish : '')] ||= URL.createObjectURL(new Blob([metal ? finished(PIECES[name][piece], metal) : PIECES[name][piece]], { type: 'image/svg+xml' })));
+  const key = name + piece + (metal ? finish : '');
+  if (!urls[key]) {
+    urls[key] = URL.createObjectURL(new Blob([metal ? finished(PIECES[name][piece], metal) : PIECES[name][piece]], { type: 'image/svg+xml' }));
+    if (metal) bake(key, urls[key]);
+  }
+  const src = urls[key];
   return `<img src="${src}" data-p="${piece}" alt="" draggable="false">`;
 }
 // A small picture of one unlockable look.

@@ -607,6 +607,8 @@ function applyLook() {
   root.style.setProperty('--arrow-user', (ARROWS[store.arrowUser] || ARROWS.orange)[1]);
   root.style.setProperty('--arrow-good', (ARROWS[store.arrowGood] || ARROWS.green)[1]);
   root.style.setProperty('--arrow-bad', (ARROWS[store.arrowBad] || ARROWS.red)[1]);
+  // have finished pieces ready before the board needs them
+  if (store.finish !== 'none') for (const c of 'wb') for (const t of 'pnbrqk') board.piece(c, t);
   Object.assign($('boardwrap').dataset, { board: store.board, glow: store.glow, move: store.glowMove });
   store.glowColors.forEach((c, i) => root.style.setProperty(`--g${i + 1}`, c));
   const skin = A.setSkin(store.mascot), aura = A.setAura(store.aura), coach = $('mascot').firstElementChild;
