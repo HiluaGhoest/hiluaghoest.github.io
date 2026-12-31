@@ -76,7 +76,8 @@ const still = matchMedia('(prefers-reduced-motion: reduce)');
 
 /* ---------- sound ---------- */
 // a short tap you can feel, on phones that have it
-const buzz = pattern => store.vibrate && navigator.userActivation?.hasBeenActive && navigator.vibrate?.(pattern);
+const buzz = pattern => store.vibrate && navigator.userActivation?.hasBeenActive
+  && navigator.vibrate?.([pattern].flat().map(ms => Math.round(ms * store.vibrateMs / 35)));   // pulses are written for the default length
 const sfx = {
   // checkmate has its own moment in correct(), so here it sounds like any other move
   move: m => { sound(store, m?.san.includes('+') ? 'check' : m?.captured ? 'capture' : 'move'); buzz(m?.san.includes('+') ? [50, 60, 50] : m?.captured ? 60 : 35); },
