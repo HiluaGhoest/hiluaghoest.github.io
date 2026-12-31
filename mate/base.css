@@ -100,7 +100,6 @@ header h1{flex:1;min-width:0;white-space:nowrap}
 #week i{width:32px;height:32px;border-radius:50%;background:var(--line);display:grid;place-items:center}
 #week .on i{background:color-mix(in srgb,var(--gold) 28%,var(--card))}
 #week .today span{color:var(--ink)}#week .today i{outline:3px solid var(--violet);outline-offset:1px}
-#quests{margin-top:12px}
 .quest{display:flex;align-items:center;gap:10px;margin-top:10px}
 .quest>div{flex:1;min-width:0}.quest p{font-size:14px;font-weight:800}
 .quest .meter{height:9px}

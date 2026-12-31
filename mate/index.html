@@ -22,31 +22,25 @@
 
 <section id="home" class="screen hub">
   <header class="bar"><h1>Knightwise</h1><div class="stats"></div><button class="icon openSettings" data-icon="gear" aria-label="Settings"></button></header>
-  <div class="scroll"><button id="updateBtn" hidden><strong>New version ready</strong><span>Tap to restart</span></button><div class="columns">
-    <div>
-      <div class="hero">
-        <div id="scene" aria-hidden="true"></div>
-        <div class="talk"><p id="greet" role="status">Setting up the pieces…</p></div>
-        <div id="heroMascot"></div>
-        <button id="playBtn" class="bigplay" disabled><span id="playArt"></span><span><strong>Play</strong><small id="playTopic">Shuffle</small></span></button>
-        <button id="topicChange" class="change">Change topic</button>
+  <div class="scroll"><button id="updateBtn" hidden><strong>New version ready</strong><span>Tap to restart</span></button><button id="goalCard" class="goalbar" aria-label="Daily goal"></button>
+    <div class="hero arena">
+      <div id="scene" aria-hidden="true"></div>
+      <div class="side left">
+        <button id="quests" class="ev"></button>
+        <button id="weekCard" class="ev"></button>
+        <button id="nemesisCard" class="ev" hidden></button>
       </div>
-      <button id="cardBtn" aria-label="Your player card"></button>
-      <button id="goalCard" class="panel goalcard" aria-label="Daily goal, tap to change">
-        <span class="cardhead"><strong>Daily goal</strong><span id="hGoalText"></span></span>
-        <span id="hGoal"></span><ul id="week"></ul><div id="weekGoal" class="weekgoal"></div>
-      </button>
+      <div id="heroMascot"></div>
+      <div class="side right">
+        <button id="dailyCard" class="ev"></button>
+        <button id="mistakeCard" class="ev"></button>
+        <button id="gauntletCard" class="ev"></button>
+      </div>
+      <div class="talk"><p id="greet" role="status">Setting up the pieces…</p></div>
+      <button id="playBtn" class="bigplay" disabled><span id="playArt"></span><span><strong>Play</strong><small id="playTopic">Shuffle</small></span></button>
+      <button id="topicChange" class="change">Change topic</button>
     </div>
-    <div>
-      <div id="quests" class="panel"></div>
-      <button id="weekCard" class="card"></button>
-      <button id="dailyCard" class="card"></button>
-      <button id="nemesisCard" class="card" hidden></button>
-      <button id="mistakeCard" class="card"></button>
-      <button id="gauntletCard" class="card"></button>
-      <button id="nextCard" class="card"></button>
-    </div>
-  </div></div>
+  </div>
 </section>
 
 <section id="practice" class="screen hub" hidden>
@@ -107,6 +101,7 @@
 
 <section id="path" class="screen hub" hidden>
   <header class="bar"><h1>Skill path</h1><div class="stats"></div></header>
+  <div id="nextCard" class="card"></div>
   <div class="scroll" id="pathBody"></div>
 </section>
 

@@ -65,53 +65,91 @@ export function home(message) {
   const hero = $('scene').closest('.hero');
   hero.querySelector('.trinkets')?.remove();
   hero.insertAdjacentHTML('beforeend', trinkets(Object.keys(s.awards).length));
-  $('cardBtn').innerHTML = playerCard(s);
   $('playTopic').textContent = modeName();
   $('playArt').innerHTML = A.topic(s.mode);
   $('playBtn').disabled = !app.ready();
   $('playBtn').classList.toggle('loading', !app.ready());
 
-  $('hGoalText').textContent = `${s.today} of ${s.goal}${s.freezes ? ` · ❄ ${s.freezes} streak ${s.freezes === 1 ? 'freeze' : 'freezes'}` : ''}`;
-  $('hGoal').innerHTML = s.goal <= 10
-    ? Array.from({ length: s.goal }, (_, i) => `<i class="${i < s.today ? 'on' : ''}"></i>`).join('')
-    : meter(s.today / s.goal);
-  $('hGoal').className = s.goal <= 10 ? 'pips' : '';
-  $('week').innerHTML = P.days(s, 7).map((d, i) =>
-    `<li class="${d.played ? 'on' : ''}${d.frozen ? ' frozen' : ''}${i === 6 ? ' today' : ''}"><span>${fmt(d.day, { weekday: 'narrow' })}</span><i>${d.played ? A.icon('flame') : d.frozen ? '❄' : ''}</i></li>`).join('');
+  const goalDone = s.today >= s.goal;
+  $('goalCard').innerHTML = `<span><strong>${s.today} of ${s.goal}</strong> today</span>${meter(s.today / s.goal)}<b class="${goalDone ? 'done' : ''}">${goalDone ? A.icon('check') : `+${GOAL_XP} XP`}</b>`;
+  $('goalCard').onclick = goalSheet;
 
-  const inWeek = E.weekCount(s), weekly = E.weekGoal(s);
-  $('weekGoal').innerHTML = `<span>${s.today < s.goal ? `Finish today’s goal for <b>+${GOAL_XP} XP</b>` : 'Goal bonus earned. Extra puzzles still pay.'}</span><span>This week: <b>${Math.min(inWeek, weekly)} of ${weekly}</b>${inWeek >= weekly ? ' · done' : ''}</span>${meter(inWeek / weekly)}`;
+  // the events around the coach: each opens a sheet, so nothing needs scrolling to
+  const tile = (id, art, cls, name, badge = '', label = '') => {
+    $(id).innerHTML = `<span class="art ${cls}">${art}</span><strong>${name}</strong>${badge ? `<em class="${badge === '✓' ? 'ok' : ''}" aria-hidden="true">${badge}</em>` : ''}`;
+    $(id).setAttribute('aria-label', label ? `${name}, ${label}` : name);
+    $(id).disabled = !app.ready();
+  };
+  const quests = R.quests(s, P.dayOf()), left2 = quests.filter(q => !q.done).length;
+  tile('quests', A.chest(!left2), '', 'Quests', left2 ? `${left2}` : '✓', `${left2} left`);
+  $('quests').onclick = questSheet;
   const spot = E.event(s);
-  $('weekCard').innerHTML = `<span class="art t-${spot.theme}">${A.topic(spot.theme)}</span><span><strong>${P.THEMES[spot.theme]} week</strong><small>${
-    spot.paid ? 'Badge earned' : `${spot.n} of ${E.eventGoal(s)} clean solves for a badge`}</small>${meter(spot.paid ? 1 : spot.n / E.eventGoal(s))}</span>`;
-  $('weekCard').onclick = () => app.chooseTopic(spot.theme);
-  const quests = R.quests(s, P.dayOf()), done = quests.filter(q => q.done).length;
-  $('quests').innerHTML = `<div class="cardhead"><h2>Daily quests</h2><span>${done} of ${quests.length}</span></div>` + quests.map(q =>
-    `<div class="quest${q.done ? ' done' : ''}">${A.chest(q.done)}<div><p>${q.text}</p>${meter(q.n / q.goal)}</div>
-     <b>${q.done ? A.icon('check') : `+${q.xp} XP`}</b></div>`).join('');
-
-  $('mistakeCard').innerHTML = `<span class="art a-gold">${A.icon('retry')}</span><span><strong>Retry your mistakes</strong><small>${
-    saved ? `${back} due today, ${saved} saved` : 'Puzzles you miss are saved here'}</small></span>${back ? `<em>${back}</em>` : ''}`;
-  const today = P.dayOf(), solved = s.daily[today];
-  const dots = P.days(s, 7).map(d => `<i class="${s.daily[d.day] ? 'on' : ''}"></i>`).join('');
-  $('dailyCard').innerHTML = `<span class="art a-gold">${A.icon(solved ? 'check' : 'crown')}</span><span><strong>Daily puzzle</strong><small>${solved ? 'Done. Tap to copy your result' : 'One puzzle, the same for everyone'}</small><span class="dots" aria-hidden="true">${dots}</span></span>`;
-  $('gauntletCard').innerHTML = `<span class="art a-gold">${A.icon('flame')}</span><span><strong>Gauntlet</strong><small>Three lives, harder each time. Best: ${s.best}</small></span>`;
+  tile('weekCard', A.topic(spot.theme), `t-${spot.theme}`, `${P.THEMES[spot.theme]} week`, spot.paid ? '✓' : '');
+  $('weekCard').onclick = () => weekSheet(spot);
   const foe = M.nemesis(s);
   $('nemesisCard').hidden = !foe;
-  if (foe) $('nemesisCard').innerHTML = `<span class="art">${A.topic(foe.theme)}</span><span><strong>Nemesis: ${P.THEMES[foe.theme]}</strong><small>Solve it cleanly to wear it down</small>${meter(foe.hp / foe.max, 'hp')}</span>`;
-  $('dailyCard').disabled = $('gauntletCard').disabled = !app.ready();
-  $('dailyCard').onclick = () => {
-    if (!solved) return app.startMode.daily();
-    const text = M.shareText(today, solved);
-    detail(A.icon('crown'), 'Today’s result', 'A new puzzle arrives tomorrow.', `<pre class="share">${text}</pre>`, ['Copy result', () => navigator.clipboard?.writeText(text).catch(() => {})]);
-  };
-  $('gauntletCard').onclick = () => app.startMode.gauntlet();
-  $('nemesisCard').onclick = () => app.chooseTopic(foe.theme);
-  const next = R.nextUnlock(s), prev = [...R.PATH].reverse().find(p => p.xp <= s.xp)?.xp || 0;
-  $('nextCard').innerHTML = next
-    ? `<span class="art">${swatch(next.type, next.key, s)}</span><span><strong>Next reward: ${next.name}</strong><small>${next.xp - s.xp} XP to go</small>${meter((s.xp - prev) / (next.xp - prev))}</span>`
-    : `<span class="art a-gold">${A.icon('crown')}</span><span><strong>Every look unlocked</strong><small>You finished the skill path</small></span>`;
+  if (foe) {
+    tile('nemesisCard', A.topic(foe.theme), `t-${foe.theme}`, 'Nemesis', '', P.THEMES[foe.theme]);
+    $('nemesisCard').onclick = () => nemesisSheet(foe);
+  }
+  const solved = s.daily[P.dayOf()];
+  tile('dailyCard', A.icon('crown'), 'a-gold', 'Daily', solved ? '✓' : '!', solved ? 'done' : 'not done yet');
+  $('dailyCard').onclick = dailySheet;
+  tile('mistakeCard', A.icon('retry'), 'a-gold', 'Mistakes', back ? `${back}` : '', `${back} due`);
+  $('mistakeCard').onclick = mistakeSheet;
+  tile('gauntletCard', A.icon('flame'), 'a-gold', 'Gauntlet');
+  $('gauntletCard').onclick = gauntletSheet;
   app.save();
+}
+
+/* ---------- home sheets ---------- */
+// a detail pop-up that sits at the bottom of the screen
+function sheet(...args) {
+  detail(...args);
+  $('detail').classList.add('sheet');
+}
+const weekFlames = s => `<ul id="week">${P.days(s, 7).map((d, i) =>
+  `<li class="${d.played ? 'on' : ''}${d.frozen ? ' frozen' : ''}${i === 6 ? ' today' : ''}"><span>${fmt(d.day, { weekday: 'narrow' })}</span><i>${d.played ? A.icon('flame') : d.frozen ? '❄' : ''}</i></li>`).join('')}</ul>`;
+
+function goalSheet() {
+  const s = app.store, inWeek = E.weekCount(s), weekly = E.weekGoal(s);
+  sheet(A.icon('flame'), 'Daily goal', s.today < s.goal ? `${s.today} of ${s.goal} puzzles. Finish for <b>+${GOAL_XP} XP</b>.` : `${s.today} puzzles today. Goal bonus earned, and extra puzzles still pay.`,
+    `${meter(s.today / s.goal)}${weekFlames(s)}<div class="weekgoal"><span>This week: <b>${Math.min(inWeek, weekly)} of ${weekly}</b>${inWeek >= weekly ? ' · done' : ''}</span>${meter(inWeek / weekly)}</div>
+     ${s.freezes ? `<p class="small">❄ ${s.freezes} streak ${s.freezes === 1 ? 'freeze' : 'freezes'} saved</p>` : ''}<button type="button" class="change" data-plan>Change plan</button>`,
+    app.ready() ? ['Play', () => app.play('puzzles')] : null);
+  $('detailBody').onclick = e => { if (e.target.closest('[data-plan]')) { $('detail').close(); setTimeout(() => askPlan()); } };
+}
+function questSheet() {
+  const quests = R.quests(app.store, P.dayOf());
+  sheet(A.chest(quests.every(q => q.done)), 'Daily quests', `${quests.filter(q => q.done).length} of ${quests.length} done. New ones tomorrow.`,
+    quests.map(q => `<div class="quest${q.done ? ' done' : ''}">${A.chest(q.done)}<div><p>${q.text}</p>${meter(q.n / q.goal)}</div>
+      <b>${q.done ? A.icon('check') : `+${q.xp} XP`}</b></div>`).join(''),
+    ['Play', () => app.play('puzzles')]);
+}
+function weekSheet(spot) {
+  const s = app.store, name = P.THEMES[spot.theme];
+  sheet(`<span class="art t-${spot.theme}">${A.topic(spot.theme)}</span>`, `${name} week`,
+    spot.paid ? 'Badge earned. Keep playing the topic if you like.' : `${spot.n} of ${E.eventGoal(s)} clean solves for a badge.`,
+    meter(spot.paid ? 1 : spot.n / E.eventGoal(s)), [`Play ${name.toLowerCase()} puzzles`, () => app.chooseTopic(spot.theme)]);
+}
+function nemesisSheet(foe) {
+  sheet(`<span class="art t-${foe.theme}">${A.topic(foe.theme)}</span>`, `Nemesis: ${P.THEMES[foe.theme]}`, 'Solve it cleanly to wear it down.',
+    meter(foe.hp / foe.max, 'hp'), ['Fight it', () => app.chooseTopic(foe.theme)]);
+}
+function dailySheet() {
+  const s = app.store, today = P.dayOf(), solved = s.daily[today];
+  const dots = `<p class="dayrow" aria-label="Last seven days">${P.days(s, 7).map(d => `<i class="${s.daily[d.day] ? 'on' : ''}"></i>`).join('')}</p>`;
+  if (!solved) return sheet(A.icon('crown'), 'Daily puzzle', 'One puzzle, the same for everyone.', dots, ['Play it', () => app.startMode.daily()]);
+  const text = M.shareText(today, solved);
+  sheet(A.icon('crown'), 'Today’s result', 'A new puzzle arrives tomorrow.', `<pre class="share">${text}</pre>${dots}`, ['Copy result', () => navigator.clipboard?.writeText(text).catch(() => {})]);
+}
+function mistakeSheet() {
+  const s = app.store, back = P.due(s).length, saved = Object.keys(s.mistakes).length;
+  sheet(A.icon('retry'), 'Retry your mistakes', saved ? `${back} due today, ${saved} saved.` : 'Puzzles you miss are saved here.', '',
+    saved ? ['Retry', () => app.play('mistakes')] : null);
+}
+function gauntletSheet() {
+  sheet(A.icon('flame'), 'Gauntlet', `Three lives, harder each time. Your best: ${app.store.best}.`, '', ['Start', () => app.startMode.gauntlet()]);
 }
 
 /* ---------- practice ---------- */
@@ -171,6 +209,7 @@ function trinkets(n) {
 
 /* ---------- detail pop-up ---------- */
 export function detail(art, title, text, extra = '', action, other) {
+  $('detail').classList.remove('sheet');
   $('detailBody').innerHTML = `<div class="bigart">${art}</div><h3>${title}</h3><p>${text}</p>${extra}`;
   const button = $('detailAction');
   button.hidden = !action;
@@ -268,6 +307,10 @@ export function path() {
       ${isNext && next && s.xp < p.xp ? `<span class="here">${A.mascot('idle', 'bob')}<em>${next.xp - s.xp} XP to go</em></span>` : ''}</li>`;
   });
   $('pathBody').innerHTML = `<ol class="trail">${html}</ol>`;
+  const prev = [...R.PATH].reverse().find(p => p.xp <= s.xp)?.xp || 0;
+  $('nextCard').innerHTML = next
+    ? `<span class="art">${swatch(next.type, next.key, s)}</span><span><strong>Next reward: ${next.name}</strong><small>${next.xp - s.xp} XP to go</small>${meter((s.xp - prev) / (next.xp - prev))}</span>`
+    : `<span class="art a-gold">${A.icon('crown')}</span><span><strong>Every look unlocked</strong><small>You finished the skill path</small></span>`;
   $('pathBody').onclick = e => {
     const b = e.target.closest('.node');
     if (!b) return;
@@ -347,12 +390,12 @@ export function you() {
 // Who you are: name, plan and how the week is going.
 function profile() {
   const s = app.store, inWeek = E.weekCount(s), weekly = E.weekGoal(s), plan = PLANS[s.goal];
-  $('profile').innerHTML = `<button type="button" class="pline" data-edit="name">${A.mascot('idle')}<span><strong>${s.name || 'Add your name'}</strong><small>Your name</small></span><em>Edit</em></button>
+  $('profile').innerHTML = `<button type="button" id="cardBtn" data-edit="card" aria-label="Your player card">${playerCard(s)}</button><button type="button" class="pline" data-edit="name">${A.mascot('idle')}<span><strong>${s.name || 'Add your name'}</strong><small>Your name</small></span><em>Edit</em></button>
     <button type="button" class="pline" data-edit="plan">${A.icon('flame')}<span><strong>${plan.name}: ${s.goal} a day</strong><small>${s.nextGoal ? `${PLANS[s.nextGoal].name} starts tomorrow` : 'Your daily plan'}</small></span><em>Change</em></button>
     <div class="weekgoal"><span>This week: <b>${Math.min(inWeek, weekly)} of ${weekly}</b></span>${meter(inWeek / weekly)}</div>`;
   $('profile').onclick = e => {
     const edit = e.target.closest('[data-edit]')?.dataset.edit;
-    if (edit === 'name') askName(); else if (edit === 'plan') askPlan();
+    if (edit === 'name') askName(); else if (edit === 'plan') askPlan(); else if (edit === 'card') app.openStyle('title');
   };
 }
 // Used both from the You tab and at the start. `then` runs when the player moves on.

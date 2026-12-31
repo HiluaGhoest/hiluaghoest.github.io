@@ -1057,19 +1057,19 @@ const openSettings = () => { autoHeld = true; settings.open(); };
 for (const id of ['topics', 'settings', 'detail', 'reveal']) $(id).addEventListener('close', paintBars);
 // the close event arrives late, so leave alone a dialog that has already reopened
 $('detail').addEventListener('close', () => { if (!$('detail').open) $('detailBody').onclick = null; });
+$('detail').addEventListener('click', e => {
+  const d = $('detail');
+  if (e.target === d && d.classList.contains('sheet') && e.clientY < d.getBoundingClientRect().top) d.close();
+});
 document.querySelectorAll('.openSettings').forEach(b => (b.onclick = () => openSettings()));
 
 $('playBtn').onclick = () => play('puzzles');
 $('topicChange').onclick = () => go('practice');
-$('mistakeCard').onclick = () => play('mistakes');
-$('nextCard').onclick = () => go('path');
 function openStyle(category) {
   if ($('settings').open) $('settings').close();
   if (screen === 'home') go('style'); else { history.replaceState({ name: 'style' }, ''); show('style'); }
   if (category) Style.show(category);
 }
-$('cardBtn').onclick = () => openStyle('card');
-$('goalCard').onclick = () => V.askPlan();
 
 /* ---------- boot ---------- */
 for (const el of document.querySelectorAll('[data-icon]')) el.insertAdjacentHTML('afterbegin', A.icon(el.dataset.icon));

@@ -33,7 +33,7 @@
 @media (prefers-reduced-motion: reduce) { #reveal .who svg { animation: none; } }
 #detail .art { margin: 0 auto; }
 #detailBody .levels .btn { width: 100%; }
-#gauntletCard .art .ic, #gauntletCard .art .ic * { color: #fff; fill: #fff; }
+#gauntletCard .art .ic, #gauntletCard .art .ic *, #detail.sheet .bigart > .ic, #detail.sheet .bigart > .ic * { color: #fff; fill: #fff; }
 /* the coach reacts, then the words follow */
 .bubble.react #say, .bubble.react #title { animation: arrive .3s .18s ease both; }
 @keyframes arrive { from { opacity: 0; transform: translateY(4px); } }
@@ -77,3 +77,72 @@
 #backup { margin-top: 16px; }
 #detail .opts.plans { margin: 4px 0 8px; }
 #nameInput { width: 100%; box-sizing: border-box; font: inherit; font-weight: 800; padding: 12px; border-radius: 14px; border: 2px solid rgba(127, 127, 200, .35); background: transparent; color: inherit; margin-bottom: 8px; }
+
+/* home: one screen, events around the coach */
+#home .scroll { display: flex; flex-direction: column; gap: 10px; padding-bottom: 12px; }
+#updateBtn { flex: none; margin: 0; }
+.goalbar { display: flex; align-items: center; gap: 12px; width: 100%; flex: none; padding: 9px 14px; border-radius: 16px; background: var(--card); border: 2px solid var(--line); border-bottom-width: 4px; font-weight: 800; white-space: nowrap; }
+.goalbar .meter { flex: 1; margin: 0; }
+.goalbar b { font-size: 13px; color: var(--soft); display: flex; }
+.goalbar b.done { color: var(--good); }
+.hero.arena { flex: 1 0 auto; margin: 0 0 6px; padding: 10px 10px 34px; grid-template-columns: 76px minmax(0, 1fr) 76px; grid-template-rows: 1fr auto auto auto; gap: 8px 6px; }
+.arena .side { grid-row: 1; align-self: stretch; display: flex; flex-direction: column; gap: 10px; }
+.arena .side.left { grid-column: 1; }
+.arena .side.right { grid-column: 3; }
+.arena #heroMascot { grid-area: 1 / 2; align-self: center; justify-self: center; width: min(190px, 100%); aspect-ratio: 1; }
+.arena #heroMascot svg { width: 100%; height: 100%; }
+.arena .talk, .arena .bigplay, .arena .change { grid-column: 1 / -1; }
+.arena .talk { justify-self: center; text-align: center; max-width: 100%; }
+.arena .talk::after { right: calc(50% - 7px); top: -6px; }
+.arena .bigplay { justify-self: center; width: min(100%, 320px); }
+.ev { position: relative; display: grid; justify-items: center; gap: 3px; padding: 6px 2px; border-radius: 16px; background: var(--card); color: var(--ink); border: 2px solid var(--line); border-bottom-width: 4px; }
+.ev[hidden] { display: none; }
+.ev:active:not(:disabled) { translate: 0 2px; border-bottom-width: 2px; }
+.ev:disabled { opacity: .6; }
+.ev .art { width: 42px; height: 42px; border-radius: 13px; }
+.ev .art .topicart, .ev .art .sw { width: 32px; height: 32px; }
+.ev .art > .ic { width: 25px; height: 25px; }
+.ev .art:has(> .chest) .chest { width: 32px; height: 32px; }
+.ev strong { font-size: 11px; font-weight: 900; line-height: 1.15; text-align: center; overflow-wrap: anywhere; }
+.ev em { position: absolute; top: -6px; right: -5px; min-width: 22px; height: 22px; padding: 0 5px; border-radius: 99px; background: var(--bad); color: #fff; font-style: normal; font-weight: 900; font-size: 13px; display: grid; place-items: center; }
+.ev em.ok { background: var(--good); }
+#detail.sheet { margin: auto auto 0; width: min(100%, 520px); max-width: 100%; border-radius: 24px 24px 0 0; padding-bottom: calc(18px + var(--safe-b)); }
+#detail.sheet[open] { animation: sheetup .24s ease-out; }
+@keyframes sheetup { from { translate: 0 60%; opacity: .4; } }
+#detail.sheet .bigart > .ic { width: 56px; height: 56px; padding: 11px; border-radius: 18px; background: var(--violet); margin: 0 auto; }
+#detail.sheet .bigart > .chest { width: 68px; height: 68px; margin: 0 auto; }
+#detail.sheet .quest { text-align: left; }
+#detail.sheet .change { color: inherit; display: block; margin: 8px auto 0; }
+.dayrow { display: flex; justify-content: center; gap: 6px; }
+.dayrow i { width: 10px; height: 10px; border-radius: 50%; background: rgba(127, 127, 200, .3); }
+.dayrow i.on { background: #ffad1f; }
+#nextCard { margin: 0 14px 8px; width: auto; flex: none; }
+/* short phones: everything a size down, so it still fits without scrolling */
+@media (max-height: 700px) {
+  #home .scroll { gap: 8px; padding-bottom: 8px; }
+  .goalbar { padding: 6px 12px; }
+  .hero.arena { padding: 8px 8px 8px; gap: 6px; margin-bottom: 4px; }
+  .arena .trinkets, .arena .talk b { display: none; }
+  .arena .side { gap: 7px; }
+  .ev { padding: 4px 1px; gap: 1px; }
+  .ev .art { width: 34px; height: 34px; border-radius: 11px; }
+  .ev .art .topicart, .ev .art .sw { width: 26px; height: 26px; }
+  .ev .art > .ic { width: 21px; height: 21px; }
+  .ev .art:has(> .chest) .chest { width: 26px; height: 26px; }
+  .arena .talk { padding: 7px 11px; font-size: 14px; }
+  .arena .bigplay { padding-block: 6px; border-bottom-width: 5px; }
+  .arena .bigplay > span:first-child { width: 42px; height: 42px; }
+  .arena .bigplay .topicart { width: 34px; height: 34px; }
+  .arena .bigplay strong { font-size: 25px; }
+  .arena .change { padding-block: 1px; }
+}
+/* a phone on its side: coach steps out, Play sits between the events */
+@media (orientation: landscape) and (max-height: 520px) {
+  .hero.arena { grid-template-rows: 1fr auto auto; padding-bottom: 10px; align-content: center; }
+  .arena #heroMascot, .arena ~ .trinkets, .arena .trinkets { display: none; }
+  .arena .side { grid-row: 1 / -1; }
+  .arena .talk { grid-area: 1 / 2; align-self: end; }
+  .arena .talk::after { display: none; }
+  .arena .bigplay { grid-area: 2 / 2; }
+  .arena .change { grid-area: 3 / 2; }
+}
