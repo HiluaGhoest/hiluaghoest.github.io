@@ -1,5 +1,5 @@
 // Bump VERSION whenever any file changes.
-const VERSION = 'knightwise-v64';
+const VERSION = 'knightwise-v65';
 const ASSETS = ['./', 'CREDITS.txt', 'privacy.html', 'app.js', 'base.css', 'board.js', 'effects.css', 'game.css', 'rewards.css', 'screens.css', 'settings.js', 'style.css', 'places.js', 'shards.js', 'collections.js','intro.js', 'blocks.js', 'art.js', 'chess.js', 'effects.js', 'engine.js', 'explain.js', 'icon-192.png', 'icon-512.png', 'icon.svg', 'index.html', 'looks.js', 'manifest.webmanifest', 'nunito-latin-600-normal.woff2', 'nunito-latin-800-normal.woff2', 'nunito-latin-900-normal.woff2', 'persona.js', 'modes.js', 'extras.js', 'haptics.js', 'economy.js', 'features.css', 'picker.js', 'pieces.js', 'progress.js', 'puzzles.json', 'rewards.js', 'screens.js', 'sound.js', 'speech.js', 'stockfish-19-lite-single.js', 'stockfish-19-lite-single.wasm', 'style.js', 'swap.js', 'perf.js', 'explain-words.js', 'i18n.js', 'lang-pt.js', 'coaches-pt.js'];
 self.addEventListener('install', e => {
   e.waitUntil(caches.open(VERSION).then(c => c.addAll(ASSETS.map(u => new Request(u, { cache: 'reload' })))).then(() => self.skipWaiting()));

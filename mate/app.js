@@ -343,7 +343,8 @@ function stats() {
   $('goalText').textContent = store.today >= store.goal ? tr('Goal done ({n})', { n: store.today }) : tr('{n} of {total}', { n, total: store.goal });
   $('goal').setAttribute('aria-label', tr('Daily goal: {text}', { text: $('goalText').textContent }));
   $('goal').classList.toggle('run', !!run);
-  const block = !run && session === 'puzzles' && B.active(store, P.dayOf());
+  let block = !run && session === 'puzzles' && B.active(store, P.dayOf());
+  if (block?.card === 'plain') block = null;
   if (block) $('goalText').textContent = `${B.CARDS[block.card].name} ${Math.min(block.at + 1, block.length)}/${block.length}`
     + (block.card === 'hearts' ? ` ${'♥'.repeat(Math.max(0, block.lives))}` : block.card === 'combo' ? ` ${'●'.repeat(block.row % 3)}${'○'.repeat(3 - block.row % 3)}` : '');
   if (run) {
@@ -452,34 +453,48 @@ function tallyBlock(clean) {
   save(); stats();
   return paid;
 }
-// What the last block gave, today so far, and the next two cards.
+// Said once each, the first time the thing itself turns up.
+function tellShards() {
+  const got = Shards.todays(store, P.dayOf()), set = Shards.COLLECTIONS.find(c => c.id === got.at(-1)) || Shards.COLLECTIONS[0];
+  store.shardNews = false; store.toldShards = true; save();
+  V.detail(Shards.gem(set.color, 'shardhero'), tr('You won a {name} shard', { name: set.name }),
+    tr('A shard drops at each quarter of your daily goal, up to four a day. The kind of puzzle you solve decides which one.'),
+    `<p class="small">${tr('Every three shards of a set open a prize. To check your progress, tap the goal number on Home.')}</p>`,
+    [tr('Got it'), next], [tr('See collections'), () => openStyle('shards')]);
+}
+function tellCards() {
+  store.toldCards = true; save();
+  V.detail(A.icon('star'), tr('Challenges'), tr('Before each block of puzzles you are offered a challenge.'),
+    `<p class="small">${tr('Take it to play by its rule and earn extra XP. Say no and it is just puzzles, without the extra.')}</p>`, [tr('Got it'), next]);
+  $('detailOther').hidden = true;
+}
+// What the last block gave, today so far, and the next challenge.
 function offerCards() {
-  const day = P.dayOf(), b = B.today(store, day), cards = B.deal(store, day, Object.keys(P.THEMES), Math.random, gentle()), last = b.last, blocks = B.total(store.goal);
+  const day = P.dayOf(), b = B.today(store, day), offer = B.deal(store, day, Object.keys(P.THEMES), Math.random, gentle()), last = b.last, blocks = B.total(store.goal);
   save();
   const result = last ? tr('{card}: {n} of {total} clean', { card: B.CARDS[last.card].name, n: last.clean, total: last.length })
-    + (last.xp ? ` · +${last.xp} XP` : '') + (last.beaten ? ` · ${tr('Boss beaten')}` : '') : tr('Pick how the next puzzles play.');
-  const past = b.past.length ? `<p class="small">${tr('Today: {names}', { names: b.past.map(k => B.CARDS[k].name).join(', ') })}</p>` : '';
-  const html = `<div class="cards">${cards.map((c, i) => `<button type="button" class="bcard${c.boss ? ' boss' : ''}" data-card="${i}">${A.icon(B.CARDS[c.card].icon)}
-    <strong>${B.CARDS[c.card].name}</strong><small>${c.theme ? `${P.THEMES[c.theme]}. ` : ''}${B.CARDS[c.card].text}</small></button>`).join('')}</div>${past}`;
+    + (last.xp ? ` · +${last.xp} XP` : '') + (last.beaten ? ` · ${tr('Boss beaten')}` : '') : '';
+  const card = B.CARDS[offer.card], free = store.today >= store.goal, xp = B.bonus(offer.card, store.goal);
+  const prize = free ? tr('No extra XP past your daily goal.')
+    : { combo: tr('+{n} XP for every 3 in a row', { n: xp }), hearts: tr('+{n} XP for each heart you keep', { n: xp }),
+      oneshot: tr('+{n} XP for each clean solve', { n: xp }), revenge: tr('+{n} XP for each clean solve', { n: xp }) }[offer.card]
+    || tr('+{n} XP if most are clean', { n: xp });
+  const html = `<div class="bcard${offer.boss ? ' boss' : ''}">${A.icon(card.icon)}<strong>${card.name}</strong>
+    <small>${offer.theme ? `${P.THEMES[offer.theme]}. ` : ''}${card.text}</small><em>${prize}${offer.boss && !free ? ` ${tr('Boss: +{n} XP more if you beat it.', { n: B.bossBonus(store.goal) })}` : ''}</em></div>
+    ${free ? `<p class="small">${tr('Say no and you will not be asked again today.')}</p>` : ''}`;
   let taken = false;
-  const take = i => {
+  const take = accept => {
     if (taken || !b.offer) return;
     taken = true;
-    const now = B.start(store, day, i);
+    if (!accept && free) { b.off = true; b.offer = null; } else B.start(store, day, accept);
     save();
     if ($('detail').open) $('detail').close();
     if (screen === 'game') next(); else stats();
-    return now;
   };
-  const free = store.today >= store.goal;
-  V.detail(A.icon(cards[0].boss ? 'crown' : 'star'), cards[0].boss ? tr('Boss block') : store.today >= store.goal ? tr('One more?') : tr('Block {n} of {total}', { n: Math.min(b.done + 1, blocks), total: blocks }),
-    result, html, null, free ? [tr('Just play')] : null);
-  $('detailOther').hidden = !free;
-  // chosen before the dialog says it has closed, or closing would pick a card
-  if (free) $('detailOther').onclick = () => { taken = true; b.off = true; save(); setTimeout(next); };
-  $('detailBody').onclick = e => { const el = e.target.closest('[data-card]'); if (el) take(+el.dataset.card); };
+  V.detail(A.icon(offer.boss ? 'crown' : 'star'), offer.boss ? tr('Boss challenge') : free ? tr('One more challenge?') : tr('Block {n} of {total}', { n: Math.min(b.done + 1, blocks), total: blocks }),
+    result, html, [tr('Accept'), () => take(true)], [tr('No thanks')]);
   // a close from the sheet this one replaced can arrive late, so wait for the one that leaves it shut
-  const shut = () => { if ($('detail').open) return; $('detail').removeEventListener('close', shut); take(0); };
+  const shut = () => { if ($('detail').open) return; $('detail').removeEventListener('close', shut); take(false); };
   $('detail').addEventListener('close', shut);
 }
 // The next puzzle of the block, by its card's rules.
@@ -499,12 +514,13 @@ function blockPuzzle(now) {
 
 function next() {
   if (run) return run.over() ? finishRun() : start(fresh(run.next(), false, false));
+  if (store.shardNews) return tellShards();
   if (session === 'puzzles') {
     if (puzzle?.block && !puzzle.tallied) tallyBlock(false);       // skipped
     const day = P.dayOf(), now = B.active(store, day);
     if (now?.card === 'spot') return startRun(Object.assign(M.spot(store, pack), { block: now.id, count: now.at }));
     if (now) return start(blockPuzzle(now));
-    if (blocksOn()) { stats(); return offerCards(); }
+    if (blocksOn()) { stats(); return store.toldCards ? offerCards() : tellCards(); }
   }
   const lastId = puzzle?.id, waiting = P.due(store).filter(m => m.raw[0] !== lastId);
   let p;
@@ -1244,6 +1260,7 @@ function offerLesson(topic, otherwise) {
 // Resolves once nothing here still needs the player to stay on this puzzle.
 // a gem and its name rise over the board, after the XP
 function flyShards(sets) {
+  if (sets.length && !store.toldShards) store.shardNews = true, save();
   for (const set of sets) {
     const n = Shards.count(store, set.id), prizes = Shards.REWARDS.filter(r => r.need === n);
     const text = prizes.length ? tr('Unlocked: {name} {what}', { name: set.name, what: prizes.map(r => r.name.toLowerCase()).join(' + ') }) : tr('+1 {name} shard', { name: set.name });

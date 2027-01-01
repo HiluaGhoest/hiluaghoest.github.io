@@ -1,5 +1,5 @@
-// The day is a run: the goal is cut into short blocks, and a card picked before each one changes how
-// it plays. No DOM, so node can test it.
+// The day is a run: the goal is cut into short blocks, and before each one a challenge is offered. Taking
+// it changes how the block plays and pays extra; turning it down is just puzzles. No DOM, so node can test it.
 import { tr } from './i18n.js';
 import { PLANS, planFor } from './economy.js';
 
@@ -10,7 +10,8 @@ export const CARDS = {
   spot: { name: tr('Spot the threat'), text: tr('Find what they are threatening, five times.'), icon: 'bulb' },
   revenge: { name: tr('Revenge'), text: tr('Puzzles you missed. Solve them to clear them.'), icon: 'retry' },
   specialist: { name: tr('Specialist'), text: tr('One theme only.'), icon: 'practice' },
-  calm: { name: tr('Calm'), text: tr('No clock, and every answer is explained on the board.'), icon: 'speaker' },
+  // a block played without a challenge; never offered
+  plain: { name: tr('Just puzzles'), icon: 'practice' },
 };
 export const size = goal => (goal <= 20 ? 5 : 10);
 export const total = goal => Math.ceil(goal / size(goal));
@@ -24,21 +25,24 @@ export function today(s, day) {
 export const active = (s, day) => (s.block?.day === day ? s.block.now : null);
 
 // Two cards to choose from. Every fourth block is a boss: tougher rules, a bigger prize.
-// `easy` is for someone who has just learned the moves: friendly cards only, and no boss.
-const EASY = ['combo', 'calm', 'spot', 'revenge'];
+// `easy` is for someone who has just learned the moves: friendly challenges only, and no boss.
+const ALL = ['combo', 'hearts', 'oneshot', 'spot', 'revenge', 'specialist'], EASY = ['combo', 'spot', 'revenge'];
 export function deal(s, day, themes, rnd = Math.random, easy = false) {
   const b = today(s, day);
   if (b.offer) return b.offer;
-  const boss = !easy && b.done % 4 === 3;
-  const pick = list => list.splice(Math.floor(rnd() * list.length), 1)[0];
+  const boss = !easy && b.done % 4 === 3, last = b.past.filter(k => k !== 'plain').at(-1);
   const pool = boss ? ['hearts', 'oneshot']
-    : (easy ? EASY : Object.keys(CARDS)).filter(k => k !== b.past.at(-1) && (k !== 'revenge' || Object.keys(s.mistakes).length >= 3));
+    : (easy ? EASY : ALL).filter(k => k !== last && (k !== 'revenge' || Object.keys(s.mistakes).length >= 3));
+  const card = pool[Math.floor(rnd() * pool.length)];
   const theme = themes[Math.floor(rnd() * themes.length)];
-  return (b.offer = [pick(pool), pick(pool)].map(card => ({ card, boss, ...(card === 'specialist' ? { theme } : {}) })));
+  return (b.offer = { card, boss, ...(card === 'specialist' ? { theme } : {}) });
 }
+// What the offered challenge adds, in XP. `unit` is what one puzzle pays.
+export const bonus = (card, goal) => unit(goal) * ({ combo: 2, hearts: 2, oneshot: 1, revenge: 1, spot: 2, specialist: 2 }[card] || 0);
+export const bossBonus = goal => unit(goal) * 5;
 
-export function start(s, day, index) {
-  const b = today(s, day), choice = b.offer[index];
+export function start(s, day, accept) {
+  const b = today(s, day), choice = accept ? b.offer : { card: 'plain', boss: false };
   const length = choice.card === 'spot' ? 5 : choice.card === 'revenge' ? Math.min(size(s.goal), Object.keys(s.mistakes).length) : size(s.goal);
   b.offer = null;
   b.now = { ...choice, id: `${day}:${b.done}`, length, at: 0, clean: 0, row: 0, bars: 0, lives: 3, xp: 0, used: [], last: s.today + length >= s.goal && s.today < s.goal };
@@ -67,7 +71,7 @@ export function tally(s, day, clean) {
     const survived = b.lives > 0, good = b.clean >= Math.ceil(b.length * .6);
     if (pays) {
       if (b.card === 'hearts' && survived) xp += u * 2 * b.lives;
-      if (b.card === 'specialist' && good) xp += u * 2;
+      if ((b.card === 'specialist' || b.card === 'spot') && good) xp += u * 2;
       if (b.boss && survived && good) xp += u * 5;
     }
     if (b.card === 'hearts' && b.lives === 3) (s.count ||= {}).hearts = (s.count.hearts || 0) + 1;
