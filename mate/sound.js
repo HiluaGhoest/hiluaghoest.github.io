@@ -61,6 +61,7 @@ const BANK = {
     ui: v => tone(v, 520, .04, 'sine', .09),
     trophy: v => seq([784, 988, 1175, 1568], (f, i) => tone(v, f, .28, 'sine', .14, i * .08)),
     unlock: v => seq([523, 784, 1046], (f, i) => tone(v, f, .4, 'triangle', .13, i * .12)),
+    xp: v => seq([1319, 1760, 2349], (f, i) => tone(v, f, .14, 'sine', .11, i * .055)),
   },
   wood: {
     move: v => wood(v, 210, .28), capture: v => { wood(v, 150, .34); wood(v, 260, .2, .055); },
@@ -72,6 +73,7 @@ const BANK = {
     ui: v => wood(v, 520, .1),
     trophy: v => seq([523, 659, 784, 1046], (f, i) => { wood(v, f, .18, i * .09); tone(v, f, .3, 'sine', .1, i * .09); }),
     unlock: v => seq([262, 392, 523], (f, i) => wood(v, f, .3, i * .13)),
+    xp: v => seq([660, 880, 1175], (f, i) => wood(v, f, .18, i * .06)),
   },
   retro: {
     move: v => blip(v, 330, .05), capture: v => blip(v, 420, .14, 0, .08, 90),
@@ -83,6 +85,7 @@ const BANK = {
     ui: v => blip(v, 990, .025, 0, .035),
     trophy: v => seq([659, 784, 1319, 1047, 1175, 1568], (f, i) => blip(v, f, .09, i * .075)),
     unlock: v => seq([262, 330, 392, 523, 659, 784], (f, i) => blip(v, f, .07, i * .055)),
+    xp: v => { blip(v, 1319, .05); blip(v, 2093, .11, .055); },
   },
   metal: {
     move: v => { clang(v, 190, .12, .12); tone(v, 75, .12, 'sine', .3); },
@@ -95,6 +98,7 @@ const BANK = {
     ui: v => clang(v, 1100, .04, .05),
     trophy: v => seq([330, 415, 494, 659], (f, i) => clang(v, f, .12, .6, i * .11)),
     unlock: v => { noise(v, 300, .5, .18, 0, 'bandpass', 2, 3000); clang(v, 440, .18, .8, .45); },
+    xp: v => seq([1175, 1568], (f, i) => clang(v, f, .07, .2, i * .07)),
   },
 };
 // The other packs share one set of patterns and differ in the instrument.
@@ -115,6 +119,7 @@ function pack(voice, [low, mid, high]) {
     good: v => play(v, [mid * 1.25, high], .09), win: v => play(v, [mid, mid * 1.25, mid * 1.5, high * 1.33], .1),
     bad: v => play(v, [low, low * .72], .13, 1.1), ui: v => voice(v, high, .35, 0),
     trophy: v => play(v, [mid * 1.5, high, high * 1.25, high * 1.5], .085), unlock: v => play(v, [low, mid, high, high * 1.5], .12, 1.1),
+    xp: v => play(v, [high, high * 1.25, high * 1.5], .055, .6),
   };
 }
 Object.assign(BANK, {
@@ -123,7 +128,7 @@ Object.assign(BANK, {
   kalimba: pack(kalimba, [262, 392, 587]), whisper: pack(whisper, [400, 750, 1300]),
 });
 // Which category each event belongs to.
-const CAT = { move: 'move', capture: 'capture', check: 'check', mate: 'check', good: 'answer', win: 'answer', bad: 'answer', ui: 'ui', trophy: 'trophy', unlock: 'unlock' };
+const CAT = { move: 'move', capture: 'capture', check: 'check', mate: 'check', good: 'answer', win: 'answer', bad: 'answer', ui: 'ui', trophy: 'trophy', unlock: 'unlock', xp: 'answer' };
 
 // The finishers have their own voices; they follow the "check and mate" volume.
 const FINISH = {

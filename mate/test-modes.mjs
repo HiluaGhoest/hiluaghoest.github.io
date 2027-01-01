@@ -61,3 +61,9 @@ let news; for (let i = 0; i < 8; i++) news = M.outcome(s, ['fork'], true, '2027-
 assert.equal(news.beaten, 'fork'); assert.equal(s.xp, 200); assert.equal(s.nemesis, null); assert.equal(M.nemesis(s, '2027-03-03'), null);
 assert.match(M.greetingMemory({ ...s, lastDay: '2027-02-20' }, '2027-03-02'), /10 days away/);
 console.log('modes ok');
+
+// a beginner's first placement puzzles are one move long
+{
+  const s = P.load(null); s.rating = 500;
+  for (let i = 0; i < 40; i++) assert.equal(M.placement(s, pack).next()[2].split(' ').length, 2);
+}

@@ -38,7 +38,11 @@ const STEPS = [250, 200, 150, 100, 75];
 export function placement(store, pack, rnd) {
   return base('placement', {
     oneShot: true, hints: false,
-    next() { return this.take(near(everything(pack), store.rating, this.used, rnd)); },
+    // someone new to chess starts on one-move puzzles and moves on by solving them
+    next() {
+      const pool = everything(pack);
+      return this.take(near(store.rating <= 650 ? pool.filter(p => p[2].split(' ').length === 2) : pool, store.rating, this.used, rnd));
+    },
     result(ok) {
       const move = STEPS[this.count] || 50;
       store.rating = Math.max(400, Math.min(2800, store.rating + (ok ? move : -move)));

@@ -146,3 +146,5 @@
   .arena .bigplay { grid-area: 2 / 2; }
   .arena .change { grid-area: 3 / 2; }
 }
+
+.change{position:relative}.change::after{content:'';position:absolute;inset:-11px -8px}

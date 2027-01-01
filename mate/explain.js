@@ -168,7 +168,7 @@ function motifs(fen, uci, spoil = true) {
   const targets = Object.keys(map).filter(s => map[s].color === them && hits(map, m.to, s) && map[s].type !== 'p' &&
     (map[s].type === 'k' || loose(s, piece.type)));
   if (targets.length >= 2) {
-    sentences.push(W.fork(piece.type, targets.map(here)));
+    sentences.push(mark('fork', W.fork(piece.type, targets.map(here))));
     targets.forEach(s => arrows.push([m.to, s]));
   }
 
@@ -179,7 +179,7 @@ function motifs(fen, uci, spoil = true) {
     for (const t of Object.keys(map)) {
       if (map[t].color !== them || map[t].type === 'p' || !hits(map, s, t) || hits(before, s, t)) continue;
       if (map[t].type !== 'k' && !loose(t, map[s].type)) continue;
-      sentences.push(W.discovered(map[t].type === 'k', here(s), here(t)));
+      sentences.push(mark('discoveredAttack', W.discovered(map[t].type === 'k', here(s), here(t))));
       arrows.push([s, t]);
       discovered = true;
     }
@@ -197,10 +197,10 @@ function motifs(fen, uci, spoil = true) {
       if (!b || map[a].color !== them || map[b].color !== them) continue;
       const va = VAL[map[a].type], vb = VAL[map[b].type];
       if (map[a].type !== 'p' && vb > va && (map[b].type === 'k' || loose(b, piece.type))) {
-        sentences.push(W.pin(here(a), here(b)));
+        sentences.push(mark('pin', W.pin(here(a), here(b))));
         arrows.push([m.to, b]);
       } else if (va > vb && map[a].type !== 'p' && map[b].type !== 'p' && (map[a].type === 'k' || va > VAL[piece.type]) && loose(b, piece.type)) {
-        sentences.push(W.skewer(here(a), here(b)));
+        sentences.push(mark('skewer', W.skewer(here(a), here(b))));
         arrows.push([m.to, b]);
       }
     }
@@ -262,6 +262,20 @@ export function deeds(fen, uci) {
 // line[0] is the correct move being explained; the rest is how it plays out.
 // The puzzle's own tags, used when the board alone gives nothing specific to say. Most telling first.
 const aboutKey = themes => Object.keys(W.about).find(k => themes.includes(k));
+// When the puzzle's idea only shows up later in the line, name the pieces it happens to.
+function later(fen, line, themes) {
+  const key = ['fork', 'pin', 'skewer', 'discoveredAttack'].find(k => themes.includes(k));
+  if (!key) return '';
+  const g = new Chess(fen);
+  for (let i = 0; i < line.length; i++) {
+    if (i && i % 2 === 0) {
+      const found = motifs(g.fen(), line[i]).sentences.find(x => isKind(x, key));
+      if (found) return mark('puzzle', W.comingUp(found));
+    }
+    g.move(toMove(line[i]));
+  }
+  return '';
+}
 export const about = themes => {
   const key = aboutKey(themes);
   return key ? mark('puzzle', W.turnsOn(W.about[key])) : '';
@@ -294,7 +308,7 @@ export function explainCorrect(fen, line, { spoil = true, themes = [] } = {}) {
     sentences.push(m.piece === 'p' && toGo <= 2 ? W.stepsAway(toGo) : mark('quiet', W.quiet));
   }
   if (sentences.every(x => isKind(x, 'idea', 'quiet', 'follows', 'check', 'trade', 'serious'))) {
-    const idea = about(themes), done = deeds(fen, line[0]);
+    const idea = (spoil && later(fen, line, themes)) || about(themes), done = deeds(fen, line[0]);
     if (done.length) {
       // say what the move does, and drop the lines that said nothing
       const rest = sentences.filter(x => !isKind(x, 'idea', 'quiet', 'serious', 'check'));
@@ -452,6 +466,13 @@ export function sharpen(verdict, { ignored, wanted, made }) {
     if (at >= 0) list.splice(at, 1, line); else list.splice(Math.max(1, list.length - 1), 0, line);
   }
   return verdict;
+}
+
+// The bubble shows the first line, so the reason goes there and their reply comes second.
+export function keyFirst({ kind, sentences }) {
+  if ((kind !== 'miss' && kind !== 'blunder') || sentences.length < 2) return sentences;
+  const [reply, reason, ...rest] = sentences;
+  return [reason, reply, ...rest];
 }
 
 /* ---------- replay ---------- */

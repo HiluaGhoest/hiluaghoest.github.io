@@ -307,6 +307,14 @@ function stats() {
 
 /* ---------- screens ---------- */
 const HUBS = ['home', 'practice', 'path', 'style', 'you'];
+let today = P.dayOf();
+function newDay() {
+  if (document.hidden || today === P.dayOf()) return;
+  today = P.dayOf();
+  if (HUBS.includes(screen)) { draw(screen); save(); }     // the puzzle screen catches up when left
+}
+document.addEventListener('visibilitychange', newDay);
+setInterval(newDay, 60000);
 const draw = name => {
   if (name === 'style') Style.show(); else V[name]();
   if (name === 'you') settings.resetBackup();
@@ -449,11 +457,18 @@ function markFailed(kind) {
   save(); stats(); showTimer();
 }
 // Returns a line about what the solve was worth.
+let asked = false;
+function keepStorage() {
+  if (asked) return;
+  asked = true;
+  navigator.storage?.persisted?.().then(kept => kept || navigator.storage.persist()).catch(() => {});
+}
 function reward() {
   if (puzzle.solvedOnce) return { party() {} };
   puzzle.solvedOnce = true;
   const startXp = store.xp;
   P.countSolve(store);
+  keepStorage();
   const bonus = bonusNow(), helped = puzzle.hinted && !puzzle.failed && !run?.free, clean = !puzzle.failed && !helped && !(run?.kind === 'daily' && store.dailyMissed === run.day);
   const paid = solveXP(store, { clean, bonus }, P.dayOf());
   const extra = run?.kind === 'daily' && !store.daily[run.day] ? (clean ? 60 : 30) : 0;   // the daily puzzle's own prize
@@ -598,7 +613,7 @@ async function attempt(mv) {
   badge = { sq: played.to, key: label };
   puzzle.undo = { fenBefore, previous, uci, cp: verdict.cp, line: verdict.line, fen: game.fen(), arrows: verdict.arrows };
   arrows = verdict.arrows; arrowKind = 'bad';
-  say(`${san(verdict.san)}: ${X.BADGES[label][1].toLowerCase()}`, verdict.sentences, { mood: penalty ? 'bad' : 'idle', voice: true, label, event: penalty ? 'mistake' : 'ok' });
+  say(`${san(verdict.san)}: ${X.BADGES[label][1].toLowerCase()}`, X.keyFirst(verdict), { mood: penalty ? 'bad' : 'idle', voice: true, label, event: penalty ? 'mistake' : 'ok' });
   offerReplay(!!verdict.line.length, tr('Show me'));
   $('answerBtn').hidden = !penalty || !!run?.oneShot;
   puzzle.undo.sentences = verdict.sentences;
@@ -1000,6 +1015,7 @@ function offerLesson(topic, otherwise) {
 /* ---------- celebrating ---------- */
 // Resolves once nothing here still needs the player to stay on this puzzle.
 function celebrate(xp, unlocked, won, news = [], toPath = false) {
+  if (xp) setTimeout(() => sound(store, 'xp'), 550);     // after the winning notes, as the number flies up
   const colors = ['#6a4cf0', '#ffad1f', '#1f9d57', '#8f88c9', '#ff6a5a'];
   $('fx').innerHTML = !xp ? '' : `<b class="xpfly">+${xp} XP</b>` + (still.matches ? '' : Array.from({ length: 28 }, (_, i) =>
     `<i style="--x:${Math.cos(i * 2.4) * (30 + i * 4)}px;--y:${-70 - (i % 7) * 22}px;--r:${i * 67}deg;background:${colors[i % 5]}"></i>`).join(''));
@@ -1157,7 +1173,7 @@ function watchForUpdates() {
   $('updateBtn').onclick = () => location.reload();
   sw.register('sw.js').then(reg => {
     // An installed app can stay open for days, so look again whenever it comes back into view.
-    document.addEventListener('visibilitychange', () => { if (!document.hidden) reg.update().catch(() => {}); });
+    document.addEventListener('visibilitychange', () => { if (!document.hidden) reg?.update().catch(() => {}); });
   }).catch(console.warn);
 }
 async function boot() {

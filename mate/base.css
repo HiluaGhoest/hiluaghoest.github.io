@@ -39,7 +39,8 @@ header h1{flex:1;min-width:0;white-space:nowrap}
 .chip{display:flex;align-items:center;gap:3px;background:var(--card);border:2px solid var(--line);border-radius:99px;padding:2px 9px 2px 5px;font-weight:900;font-size:14px}
 .chip .ic{width:19px;height:19px}
 .chip.lvl{width:32px;height:32px;padding:0;border:0;justify-content:center;background:radial-gradient(var(--card) 55%,transparent 57%),conic-gradient(var(--violet) calc(var(--p)*1%),var(--line) 0)}
-.icon{color:var(--soft);padding:4px;line-height:1;flex:none;display:grid;place-items:center}
+.icon{color:var(--soft);padding:4px;line-height:1;flex:none;display:grid;place-items:center;position:relative}
+.icon::after{content:'';position:absolute;inset:-8px}   /* easier to hit than it looks */
 #nav{display:flex;width:100%;max-width:520px;margin:0 auto;padding:6px 6px calc(6px + var(--safe-b));background:var(--card);border-top:2px solid var(--line)}
 #nav button{flex:1;display:flex;flex-direction:column;align-items:center;gap:2px;font-size:11.5px;font-weight:800;color:var(--soft);padding:5px 0;border-radius:14px;border:2px solid transparent}
 #nav button .ic{width:26px;height:26px}
