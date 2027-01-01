@@ -130,5 +130,4 @@ header h1{flex:1;min-width:0;white-space:nowrap}
 
 /* coach skins: keep dark ones readable on dark cards, and give every knight but the cute one a light disc on the violet hero */
 [data-theme=dark] .mascot:is([data-skin=warlord],[data-skin=revenant],[data-skin=engine],[data-skin=onyx]) .m-body{filter:drop-shadow(0 0 1.5px #c7baff) drop-shadow(0 0 1px #c7baff)}
-#heroMascot:has(.mascot:not([data-skin=cute])){background:radial-gradient(circle closest-side,#e9e8f8 96%,transparent)}
 .sw-mascot{background:var(--sq-l);display:grid;place-items:center}.sw .mascot{width:92%}

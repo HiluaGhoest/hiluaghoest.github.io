@@ -170,7 +170,7 @@ export default {
   'Heavy metal': 'Heavy metal', 'Glass': 'Vidro', 'Water': 'Água', 'Space': 'Espaço', 'War drums': 'Tambores de guerra', 'Crypt': 'Cripta', 'Kalimba': 'Kalimba', 'Whisper': 'Sussurro',
   'Cute': 'Fofo', 'Warlord': 'Senhor da Guerra', 'Revenant': 'Espectro', 'Engine': 'Máquina', 'Cosmic': 'Cósmico', 'Phoenix': 'Fênix', 'No aura': 'Sem aura',
   'Crown': 'Coroa', 'Storm': 'Tempestade', 'Falling petals': 'Pétalas caindo', 'Fireflies': 'Vaga-lumes', 'Shadow smoke': 'Fumaça sombria', 'Halo': 'Auréola',
-  'Cosmic orbit': 'Órbita cósmica', 'Board sigil': 'Selo do tabuleiro', 'Piece orbit': 'Peças em órbita', 'GOAL!': 'META!', 'Chess floor': 'Piso de xadrez',
+  'Cosmic orbit': 'Órbita cósmica', 'Board sigil': 'Selo do tabuleiro', 'Piece orbit': 'Peças em órbita', 'GOAL!': 'META!', 'The arena': 'A arena',
   'Common': 'Comum', 'Rare': 'Raro', 'Legendary': 'Lendário',
   'Flow': 'Fluir', 'Pulse': 'Pulsar', 'Still': 'Parado', 'Light squares': 'Casas claras', 'Dark squares': 'Casas escuras', 'Color 1': 'Cor 1', 'Color 2': 'Cor 2',
   'Color 3': 'Cor 3', 'Color': 'Cor', 'Strength': 'Intensidade', 'Brightness': 'Luminosidade',

@@ -1,4 +1,5 @@
 // Every illustration in the app, drawn here as SVG. No DOM, no image files.
+import { PLACE, ROUND } from './places.js';
 import { tr } from './i18n.js';
 const svg = (box, body, cls = '') => `<svg class="${cls}" viewBox="0 0 ${box} ${box}" aria-hidden="true">${body}</svg>`;
 
@@ -158,33 +159,13 @@ export const mascot = (mood = 'idle', cls = '', key = chosen, aura = worn) => {
 };
 
 /* ---------- home-screen places ---------- */
-const w = o => `fill="#fff" fill-opacity="${o}"`;
-const towers = (x, width, top, o) => `<path d="M${x} 150V${top}h${width / 5}v8h${width / 5}v-8h${width / 5}v8h${width / 5}v-8h${width / 5}V150Z" ${w(o)}/>`;
-// a chessboard running away from the viewer
-const floor = () => {
-  const rows = [88, 96, 107, 123, 150], at = (i, y) => `${(180 + i * 40 * (y - 50) / 60).toFixed(1)} ${y}`;
-  let tiles = '';
-  for (let r = 0; r < 4; r++) for (let i = -8; i < 8; i++)
-    tiles += `<path d="M${at(i, rows[r])}L${at(i + 1, rows[r])} ${at(i + 1, rows[r + 1])} ${at(i, rows[r + 1])}Z" ${w((i + r) % 2 ? .34 : .07)}/>`;
-  return tiles;
-};
-const SCENE = {
-  classic: floor(),
-  stables: `<path d="M196 150V86l60-34 60 34v64Z" ${w(.14)}/><path d="M236 150v-40q20-24 40 0v40Z" ${w(.16)}/><path d="M0 118h190M0 134h190" stroke="#fff" stroke-opacity=".22" stroke-width="5"/>`
-    + [6, 52, 98, 144].map(x => `<rect x="${x}" y="106" width="8" height="44" rx="3" ${w(.24)}/>`).join('') ,
-  courtyard: `<rect x="0" y="58" width="360" height="10" ${w(.18)}/>` + [0, 72, 144, 216, 288].map(x => `<path d="M${x} 150V68h72v82H${x + 60}v-48q-24-34-48 0v48Z" ${w(.13)}/>`).join('')
-    + `<ellipse cx="180" cy="140" rx="46" ry="9" ${w(.3)}/><path d="M180 136v-30M180 108q-22-4-24 22M180 108q22-4 24 22" fill="none" stroke="#c7e4ff" stroke-opacity=".7" stroke-width="3" stroke-linecap="round"/>`,
-  castle: towers(0, 62, 44, .17) + towers(298, 62, 44, .17) + towers(62, 236, 100, .11) + towers(132, 96, 66, .2)
-    + `<path d="M166 150v-26q14-18 28 0v26Z" fill="#242149" fill-opacity=".35"/><path d="M31 44V22M329 44V22M180 66V42" stroke="#fff" stroke-opacity=".5" stroke-width="3"/><path d="M31 22h22l-7 7 7 7H31ZM329 22h22l-7 7 7 7h-22ZM180 42h22l-7 7 7 7h-22Z" fill="#ffad1f" fill-opacity=".85"/>`,
-};
-// The throne stands to the right, where the coach stands on the home screen.
-SCENE.throne = [34, 112, 190].map(x => `<rect x="${x}" y="16" width="22" height="134" ${w(.13)}/><rect x="${x - 5}" y="10" width="32" height="9" rx="3" ${w(.22)}/>`).join('')
-  + [70, 148].map(x => `<path d="M${x} 14h28v62l-14-11-14 11z" fill="#ffad1f" fill-opacity=".75"/><path d="M${x + 7} 40l3-9 4 7 4-7 3 9z" fill="#4a31bd"/>`).join('')
-  + `<path d="M262 138V54q0-24 34-28 34 4 34 28v84Z" fill="#ffad1f" fill-opacity=".9"/><path d="M272 130V60q0-18 24-21 24 3 24 21v70Z" fill="#9c2f55"/>`
-  + `<path d="M296 8l5 10 11-5-3 15h-26l-3-15 11 5z" fill="#ffc53d"/><rect x="250" y="102" width="16" height="40" rx="6" fill="#ffad1f"/><rect x="326" y="102" width="16" height="40" rx="6" fill="#ffad1f"/>`
-  + `<rect x="232" y="138" width="128" height="12" ${w(.3)}/><path d="M278 138h36l12 12h-60z" fill="#9c2f55"/>`;
-export const PLACES = { classic: tr('Chess floor'), stables: tr('The stables'), courtyard: tr('The courtyard'), castle: tr('The castle'), throne: tr('The throne room') };
-export const scenery = (key, view = '0 0 360 150') => `<svg class="scenery" viewBox="${view}" preserveAspectRatio="xMidYMax slice" aria-hidden="true">${SCENE[key] || ''}</svg>`;
+export const PLACES = { classic: tr('The arena'), stables: tr('The stables'), courtyard: tr('The courtyard'), castle: tr('The castle'), throne: tr('The throne room') };
+// A backdrop stands on its bottom edge. `view` crops it for small pictures.
+export const scenery = (key, view = '0 0 360 270', fit = 'slice') => `<svg class="scenery" viewBox="${view}" preserveAspectRatio="xMidYMax ${fit}" aria-hidden="true">${PLACE[key]?.back || ''}</svg>`;
+// what the coach stands or sits on, in two layers: behind and in front of them
+export const furniture = (key, side) => (PLACE[key]?.[side] ? `<svg class="prop ${side}" viewBox="0 0 120 120" aria-hidden="true">${PLACE[key][side]}</svg>` : '');
+export const seated = (key, coach) => furniture(key, 'under') + coach + furniture(key, 'over');
+export const goalShape = key => PLACE[key]?.arc || ROUND;
 
 /* ---------- small icons ---------- */
 const I = {

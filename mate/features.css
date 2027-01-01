@@ -85,14 +85,20 @@
 #homeCard .pcard { padding: 6px 10px; }
 #homeCard .pcard .face { width: 48px; height: 48px; }
 #homeCard .pcard .face .mascot { width: 44px; }
+.hero.arena #scene { bottom: auto; }
+.hero.arena #scene .scenery { overflow: visible; }
 .arena #heroMascot { position: relative; }
-.arena #heroMascot svg.goalarc { position: absolute; inset: 0; overflow: visible; fill: none; pointer-events: none; }
-.goalarc path { stroke-width: 9; stroke-linecap: round; }
-.goalarc .track { stroke: rgba(20, 16, 60, .35); }
+.arena #heroMascot svg.goalarc, .arena #heroMascot svg.prop { position: absolute; inset: 0; overflow: visible; pointer-events: none; }
+.arena #heroMascot svg.prop.under { z-index: 0; }
+.arena #heroMascot > .mascot { position: relative; z-index: 1; }
+.arena #heroMascot svg.prop.over { z-index: 2; }
+.arena #heroMascot svg.goalarc { z-index: 3; fill: none; }
+.goalarc path { stroke-width: 7; stroke-linecap: round; stroke-linejoin: round; }
+.goalarc .track { stroke: rgba(255, 255, 255, .3); }
 .goalarc .fill { stroke: #ffad1f; }
 .goalarc.done .fill { stroke: #35c774; }
-.goalarc text { fill: #fff; font: 900 14px Nunito, sans-serif; text-anchor: middle; paint-order: stroke; stroke: rgba(20, 16, 60, .55); stroke-width: 3px; }
-.goalpill { position: absolute; left: 50%; top: -14px; translate: -50% 0; display: flex; align-items: center; gap: 3px; white-space: nowrap; padding: 3px 11px; border-radius: 99px; border: 2px solid #fff; background: #242149; color: #fff; font: 800 13px Nunito, sans-serif; }
+.goalarc text { fill: #fff; font: 900 9.5px Nunito, sans-serif; text-anchor: middle; paint-order: stroke; stroke: rgba(20, 16, 60, .75); stroke-width: 2.5px; }
+.goalpill { position: absolute; z-index: 4; left: 50%; translate: -50% -50%; display: flex; align-items: center; gap: 3px; white-space: nowrap; padding: 3px 11px; border-radius: 99px; border: 2px solid #fff; background: #242149; color: #fff; font: 800 13px Nunito, sans-serif; }
 .goalpill b { font-weight: 900; color: #ffd27a; }
 .goalpill.full { background: #1f9d57; } .goalpill.full b { color: #fff; }
 .arena #heroMascot .goalpill svg { width: 14px; height: 14px; }
@@ -101,7 +107,7 @@
 .arena .side { grid-row: 1; align-self: stretch; display: flex; flex-direction: column; gap: 10px; }
 .arena .side.left { grid-column: 1; }
 .arena .side.right { grid-column: 3; }
-.arena #heroMascot { grid-area: 1 / 2; align-self: center; justify-self: center; width: min(190px, 100%); aspect-ratio: 1; }
+.arena #heroMascot { grid-area: 1 / 2; align-self: end; justify-self: center; width: min(164px, 100%); aspect-ratio: 1; margin-bottom: 22px; }
 .arena #heroMascot svg { width: 100%; height: 100%; }
 .arena .talk, .arena .bigplay, .arena .change { grid-column: 1 / -1; }
 .arena .talk { justify-self: center; text-align: center; max-width: 100%; }
@@ -138,6 +144,7 @@
   .hero.arena { padding: 8px 8px 8px; gap: 6px; margin-bottom: 4px; }
   .arena .trinkets, .arena .talk b { display: none; }
   .arena .side { gap: 7px; }
+  .arena #heroMascot { width: min(126px, 100%); margin-bottom: 16px; }
   .ev { padding: 4px 1px; gap: 1px; }
   .ev .art { width: 34px; height: 34px; border-radius: 11px; }
   .ev .art .topicart, .ev .art .sw { width: 26px; height: 26px; }

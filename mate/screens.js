@@ -43,11 +43,18 @@ export function chips() {
 /* ---------- home ---------- */
 let greeting = {};
 export const newGreeting = () => (greeting = {});
-const ARC = 'M-.45 117.7A102 102 0 1 1 200.45 117.7';
-function goalArc(s) {
-  const done = s.today >= s.goal, part = Math.min(1, s.today / s.goal) * 100;
-  return `<svg class="goalarc${done ? ' done' : ''}" viewBox="0 0 200 200" aria-hidden="true"><path class="track" d="${ARC}"/>${part ? `<path class="fill" d="${ARC}" pathLength="100" stroke-dasharray="${part} 100"/>` : ''}<text x="12" y="143">0</text><text x="188" y="143">${s.goal}</text></svg>
-    <button type="button" class="goalpill${done ? ' full' : ''}" aria-label="${tr('Daily goal')}: ${s.today} / ${s.goal}">${done ? A.icon('check') : ''}<b>${s.today}</b> / ${s.goal}</button>`;
+// Today's goal, in the shape that suits the place: from nothing on the left to the goal on the right.
+function goalArc(s, place) {
+  const done = s.today >= s.goal, part = Math.min(1, s.today / s.goal) * 100, { d, ends, top } = A.goalShape(place);
+  const label = ([x, y], n) => `<text x="${x}" y="${y}">${n}</text>`;
+  return `<svg class="goalarc${done ? ' done' : ''}" viewBox="0 0 120 120" aria-hidden="true"><path class="track" d="${d}"/>${part ? `<path class="fill" d="${d}" pathLength="100" stroke-dasharray="${part} 100"/>` : ''}${label(ends[0], 0)}${label(ends[1], s.goal)}</svg>
+    <button type="button" class="goalpill${done ? ' full' : ''}" style="top:${top / 1.2}%" aria-label="${tr('Daily goal')}: ${s.today} / ${s.goal}">${done ? A.icon('check') : ''}<b>${s.today}</b> / ${s.goal}</button>`;
+}
+// The backdrop reaches down to just under the coach's feet, wherever the layout has put them.
+let watching = null;
+function standScene() {
+  const coach = $('heroMascot');
+  if (coach.offsetHeight) $('scene').style.height = `${coach.offsetTop + coach.offsetHeight + 12}px`;
 }
 export function home(message) {
   const s = app.store;
@@ -66,19 +73,21 @@ export function home(message) {
   }
   $('greet').textContent = fact;
   if (!message && app.ready()) $('greet').insertAdjacentHTML('afterbegin', `<b>${greeting.text}</b>`);
-  $('heroMascot').innerHTML = A.mascot(left <= 0 ? 'good' : 'idle', 'bob');
   const place = placeFor(s, s.backdrop);
-  if ($('scene').dataset.place !== place) { $('scene').dataset.place = place; $('scene').innerHTML = A.scenery(place); }
+  $('heroMascot').innerHTML = A.seated(place, A.mascot(left <= 0 ? 'good' : 'idle', 'bob'));
+  if ($('scene').dataset.place !== place) { $('scene').dataset.place = place; $('scene').innerHTML = A.scenery(place, '0 0 360 270', 'meet'); }
   const hero = $('scene').closest('.hero');
   hero.querySelector('.trinkets')?.remove();
   hero.insertAdjacentHTML('beforeend', trinkets(Object.keys(s.awards).length));
+  if (!watching && window.ResizeObserver) (watching = new ResizeObserver(standScene)).observe($('scene').closest('.hero'));
+  requestAnimationFrame(standScene);
   $('playTopic').textContent = modeName();
   $('playArt').innerHTML = A.topic(s.mode);
   $('playBtn').disabled = !app.ready();
   $('playBtn').classList.toggle('loading', !app.ready());
 
   // today's goal runs around the coach, from nothing on the left to the goal on the right
-  $('heroMascot').insertAdjacentHTML('beforeend', goalArc(s));
+  $('heroMascot').insertAdjacentHTML('beforeend', goalArc(s, place));
   $('heroMascot').querySelector('.goalpill').onclick = goalSheet;
   $('homeCard').innerHTML = playerCard(s);
   $('homeCard').setAttribute('aria-label', tr('Your player card'));

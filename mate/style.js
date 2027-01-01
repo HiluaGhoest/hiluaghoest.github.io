@@ -83,7 +83,7 @@ function preview(choice) {
   }
   if (cat === 'sound') return `<div class="soundshow">${A.icon('speaker')}<strong>${CATEGORIES[soundCat]}</strong><button class="btn ghost" data-demo>${tr('Listen')}</button></div>`;
   if (cat === 'card') return playerCard(app.store, choice);
-  if (cat === 'places') return `<div class="place">${A.scenery(placeFor(app.store, choice.backdrop))}<div class="talk">${say(choice.mascot, 'home')}</div><div class="who">${A.mascot('idle', '', choice.mascot, choice.aura)}</div></div>`;
+  if (cat === 'places') return `<div class="place">${A.scenery(placeFor(app.store, choice.backdrop))}<div class="talk">${say(choice.mascot, 'home')}</div><div class="who">${A.seated(placeFor(app.store, choice.backdrop), A.mascot('idle', '', choice.mascot, choice.aura))}</div></div>`;
   return '';
 }
 export const placeFor = (s, key) => (key !== 'auto' ? key : s.xp >= R.BACKDROP_XP.throne ? 'throne' : s.xp >= R.BACKDROP_XP.castle ? 'castle' : s.xp >= R.BACKDROP_XP.courtyard ? 'courtyard' : 'stables');

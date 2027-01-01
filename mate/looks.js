@@ -160,7 +160,7 @@ export function swatch(type, key, store) {
   if (type === 'sound') return `<span class="sw sw-fx s-${key}">${icon('speaker')}</span>`;
   if (type === 'title') return `<span class="sw sw-title">${icon('crown')}</span>`;
   if (type === 'frame') return `<span class="sw sw-frame fr-${key}"><i></i></span>`;
-  if (type === 'backdrop') return `<span class="sw sw-place">${scenery(key === 'auto' ? 'classic' : key, key === 'throne' ? '232 0 128 150' : undefined)}${key === 'auto' ? icon('path') : ''}</span>`;
+  if (type === 'backdrop') return `<span class="sw sw-place">${scenery(key === 'auto' ? 'classic' : key, '50 10 260 260')}${key === 'auto' ? icon('path') : ''}</span>`;
   if (type === 'finish') return `<span class="sw sw-pieces">${pieceImg(store.pieces, 'w', 'n', key)}</span>`;
   if (type === 'glow') return `<span class="sw sw-glow ${key}" style="--g1:${store.glowColors[0]};--g2:${store.glowColors[1]};--g3:${store.glowColors[2]}"><i></i></span>`;
   if (type === 'pieces') return `<span class="sw sw-pieces">${pieceImg(key, 'w', 'n')}</span>`;
