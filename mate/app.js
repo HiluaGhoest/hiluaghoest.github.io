@@ -321,7 +321,9 @@ function setButtons() {
   $('reset').disabled = state === 'loading' || !!run?.oneShot || run?.kind === 'spot';
   $('main').disabled = state === 'loading' || (run?.kind === 'spot' && state === 'busy');
   const onwardText = run?.over() ? tr('See result') : session === 'mistakes' ? tr('Next mistake') : tr('Next puzzle');
-  $('main').textContent = punishing ? tr('Back to puzzle') : state === 'review' ? (spent ? onwardText : tr('Try again')) : state === 'done' ? onwardText
+  const judging = state === 'busy' && puzzle?.judging;
+  if (judging && run?.oneShot) $('main').disabled = true;      // there is no second try, and nothing to skip yet
+  $('main').textContent = judging && !run?.oneShot ? tr('Try again') : punishing ? tr('Back to puzzle') : state === 'review' ? (spent ? onwardText : tr('Try again')) : state === 'done' ? onwardText
     : run?.kind === 'spot' ? tr('Show me') : run?.oneShot ? (run.kind === 'placement' ? tr('I do not know') : tr('Give up')) : run?.kind === 'daily' ? tr('Leave') : tr('Skip puzzle');
 }
 function stats() {
@@ -454,7 +456,7 @@ async function start(p) {
   const [id, fen, moves, rating, themes] = p.raw;
   const [setup, ...solution] = moves.split(' ');
   game = new Chess(fen);
-  puzzle = Object.assign(p, { punishing: false, punished: false, id, rating, themes: themes.split(' '), solution, solver: game.turn() === 'w' ? 'b' : 'w' });
+  puzzle = Object.assign(p, { judging: null, punishing: false, punished: false, id, rating, themes: themes.split(' '), solution, solver: game.turn() === 'w' ? 'b' : 'w' });
   line = solution.slice();
   step = 0; selected = null; lastMove = null; hintLevel = 0; arrows = []; badge = null; clearDrawings();
   Swap.cancel();
@@ -486,6 +488,21 @@ async function start(p) {
   if (run?.kind === 'lesson') after(M.LESSONS[run.topic][1]);
   if (run?.kind === 'rival' && !run.count) { $('quip').textContent = run.foe.intro; $('quip').hidden = false; }
   setState('solve'); render();
+  showSide(puzzle.solver);
+}
+// A short glow around your own pieces, in the color of the finish they wear.
+const GLOW = { gold: '#ffc93c', crystal: '#5cc8ff', neon: { w: '#00e5ff', b: '#ff4fd8' }, ember: '#ff7a2f' };
+function showSide(color) {
+  const set = Shards.COLLECTIONS.find(c => Shards.keyOf(c.id) === store.finish), metal = GLOW[store.finish];
+  const glow = set?.color || metal?.[color] || metal || '#ffb300';
+  for (const old of $('board').querySelectorAll('.sideglow')) old.remove();
+  for (const img of $('board').querySelectorAll(`.sq img[data-p^="${color}"]`)) {
+    const halo = document.createElement('i');      // not an img, so nothing mistakes it for a piece
+    halo.className = 'sideglow';
+    halo.style.cssText = `--glow:${glow};background-image:url("${img.src}")`;
+    halo.onanimationend = () => halo.remove();
+    img.after(halo);
+  }
 }
 function play(name) {
   if (!pack) return;
@@ -613,6 +630,7 @@ function punish() {
   selected = null; arrows = []; badge = null; clearDrawings();
   say(tr('Punish it'), tr('You are {side} now. Show why that move was bad.', { side: tr(game.turn() === 'w' ? 'White' : 'Black') }));
   setState('solve'); render();
+  showSide(game.turn());
 }
 function answerPunish(mv) {
   const want = new Chess(puzzle.undo.fen).move(X.toMove(puzzle.undo.line[0]));
@@ -652,6 +670,9 @@ async function judgeMove({ mine, fenBefore, previous, played, uci }) {
     return correct(fenBefore, rest, mine);
   }
 
+  // the button offers Try again at once, not Skip until the engine has answered
+  const job = puzzle.judging = { mine, fenBefore, previous, wantsRetry: false };
+  setButtons();
   say(tr('Let me look…'), tr('Checking what your opponent can do now.'), { mood: 'think' });
   const mateIn = puzzle.mate ? Math.ceil((line.length - step) / 2) : 0;
   let verdict;
@@ -676,6 +697,7 @@ async function judgeMove({ mine, fenBefore, previous, played, uci }) {
   }
 
   if (verdict.kind === 'also-mate') {      // a different mate of the same length counts
+    puzzle.judging = null;
     line = [...line.slice(0, step), uci, ...verdict.line];
     return correct(fenBefore, line.slice(step), mine);
   }
@@ -685,14 +707,18 @@ async function judgeMove({ mine, fenBefore, previous, played, uci }) {
   badge = { sq: played.to, key: label };
   puzzle.undo = { fenBefore, previous, uci, cp: verdict.cp, line: verdict.line, fen: game.fen(), arrows: verdict.arrows };
   arrows = verdict.arrows; arrowKind = 'bad';
-  say(`${san(verdict.san)}: ${X.BADGES[label][1].toLowerCase()}`, X.keyFirst(verdict), { mood: penalty ? 'bad' : 'idle', voice: true, label, event: penalty ? 'mistake' : 'ok' });
+  // when the explanation is about to play by itself, nothing else speaks first
+  const explaining = penalty && !!verdict.line.length && store.autoExplain && !job.wantsRetry;
+  say(`${san(verdict.san)}: ${X.BADGES[label][1].toLowerCase()}`, X.keyFirst(verdict), { mood: penalty ? 'bad' : 'idle', voice: !explaining, label, event: explaining ? null : penalty ? 'mistake' : 'ok' });
   offerReplay(!!verdict.line.length, tr('Show me'));
   $('answerBtn').hidden = !penalty || !!run?.oneShot;
   puzzle.undo.sentences = verdict.sentences;
   // only when there is one clear punishment to find
   puzzle.undo.punishable = !!(penalty && verdict.line.length && (verdict.mistake === 'material' || verdict.mistake === 'mated'));
+  puzzle.judging = null;
   setState('review'); render();
-  if (!penalty || !verdict.line.length || !store.autoExplain) return;
+  if (job.wantsRetry) return retry();
+  if (!explaining) return;
   await wait(1200);                       // see your own move and its mark first
   if (mine === gen && state === 'review' && screen === 'game') startReplay();
 }
@@ -719,18 +745,19 @@ async function correct(fenBefore, rest, mine) {
       : puzzle.failed || puzzle.hinted ? 'scrappy' : bonus === 1.5 ? 'fast' : event === 'great' ? 'great' : 'win';
     if (!mated) sfx.win();
   } else sfx.good();
+  const explaining = solved && store.autoExplainSolved && run?.kind !== 'placement';
   say(solved ? tr('{move}: solved', { move: san(info.san) }) : `${san(info.san)}: ${X.BADGES[label][1].toLowerCase()}`, info.sentences,
-    { mood: 'good', voice: true, label, event, chance: solved || event === 'great' ? 1 : .4 });
+    { mood: 'good', voice: !explaining, label, event: explaining ? null : event, chance: solved || event === 'great' ? 1 : .4 });
   if (worth?.note) { memo = worth.note; $('whyBtn').hidden = false; }
-  if (worth?.memory && store.chatter) { $('quip').textContent = worth.memory; $('quip').hidden = false; }
-  if (solved) {
+  if (worth?.memory && store.chatter && !explaining) { $('quip').textContent = worth.memory; $('quip').hidden = false; }
+  if (solved && !explaining) {
     const kind = worth.goal ? 'goal' : mated ? 'mate' : !puzzle.failed && store.streak && store.streak % 5 === 0 ? 'streak' : label === 'great' || label === 'brilliant' ? 'great' : '';
     if (kind) cheer(kind, store.streak);
   }
   // the daily goal and every fifth in a row get a flourish of their own
   if (solved && (worth.goal || (!puzzle.failed && store.streak && store.streak % 5 === 0))) buzz('reward');
   if (solved) offerReplay(true, tr('Replay'));
-  if (quiet) addThreat(info, played, solved);
+  if (quiet && !explaining) addThreat(info, played, solved);
   setButtons(); render();
   const party = mated ? endGame().then(() => screen === 'game' && worth.party()) : Promise.resolve(worth?.party());
   if (more) {
@@ -741,7 +768,7 @@ async function correct(fenBefore, rest, mine) {
     sfx.move(lastMove);
     after(tr('They answered {move}. Your move.', { move: san(lastMove.san) }));
     setState('solve'); render();
-  } else if (store.autoExplainSolved && run?.kind !== 'placement') {
+  } else if (explaining) {
     // after the finisher, the rewards and the voice
     await Promise.all([party, wait(1500)]);
     await voiceDone();
@@ -784,7 +811,19 @@ function endGame() {
   return finisher($('boardwrap'), kind, { x: cell.offsetLeft, y: cell.offsetTop, size: cell.offsetWidth }, cell.querySelector('img'), { still: still.matches, respawn: store.respawn });
 }
 
+// Pressed before the verdict: the move comes straight back and counts as a miss. In a mate puzzle it might
+// turn out to be another mate, so there the press is only noted and acted on when the engine answers.
+function takeBack() {
+  const job = puzzle.judging;
+  if (puzzle.mate) { job.wantsRetry = true; return; }
+  puzzle.judging = null;
+  markFailed('slow');
+  puzzle.undo = { fenBefore: job.fenBefore, previous: job.previous };
+  retry();
+}
+let retriedAt = -1e9;                     // a second quick tap must not land on Skip
 function retry() {
+  retriedAt = performance.now();
   settle();
   const u = puzzle.undo;
   gen++;
@@ -938,8 +977,10 @@ $('main').onclick = () => {
   settle();
   if (run?.kind === 'spot' && state === 'solve') return answerSpot(null);
   if (puzzle.punishing) return retry();
+  if (state === 'busy' && puzzle.judging) return takeBack();
   if (state === 'review') return run?.oneShot && puzzle.failed ? onward() : retry();
   if (state === 'done') return onward();
+  if (performance.now() - retriedAt < 800) return;
   if (run?.oneShot) return giveUp();
   if (run?.kind === 'daily') return history.back();
   next();

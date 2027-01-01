@@ -173,3 +173,7 @@ dialog>form{margin-top:16px;display:flex}
 
 @media (max-width:360px){.turn{gap:6px}.turn strong{font-size:16px;white-space:nowrap}.turn #meta{display:none}}
 .turn{position:relative;z-index:2}
+/* a copy of each of your pieces, just behind it: only its outline shows. It fades as one picture. */
+.sideglow{position:absolute;inset:3%;z-index:2;pointer-events:none;background:center/contain no-repeat;opacity:0;
+  filter:drop-shadow(0 0 2px var(--glow)) drop-shadow(0 0 3px var(--glow)) drop-shadow(0 0 6px var(--glow));animation:sideglow 1.5s ease-in-out .15s both}
+@keyframes sideglow{0%{opacity:0;scale:1}18%,45%{opacity:1;scale:1.1}60%{opacity:.45;scale:1.04}75%{opacity:1;scale:1.09}100%{opacity:0;scale:1}}
