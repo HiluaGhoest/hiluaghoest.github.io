@@ -301,6 +301,13 @@ const read = () => [...board.children].flatMap((sq, i) => {
   return img ? [{ t: img.dataset.p, src: img.getAttribute('src'), r: Math.floor(i / 8), c: i % 8 }] : [];
 });
 const ready = list => Promise.all(list.map(async p => Object.assign(p, { image: await picture_of(p.src) })));
+// Resolves once everything started so far has played out: sparks, rings and flashes outlast the last piece.
+const rest = () => anim({}, [{}, {}], { duration: Math.max(0, ...tweens.map(w => w.start + w.length - clock)) });
+// Takes the old pieces away and lets the effects around them finish.
+function sweepUp() {
+  const gone = new Set(now);
+  under = under.filter(s => !gone.has(s)); cast = cast.filter(s => !gone.has(s)); tweens = tweens.filter(w => !gone.has(w.target));
+}
 const clear = () => { under = []; over = []; cast = []; tweens = []; behind = 0; cast.push(camera); };
 // Stops whatever is playing and gives the real pieces back.
 export function cancel() {
@@ -351,9 +358,10 @@ export async function play(host, squares, kind, change, notes) {
       await style.out(now);
       await coming;
       if (mine !== run) return;
-      clear(); now = next.map(make);
+      sweepUp(); now = next.map(make);
       await style.in(now);
     }
+    if (mine === run) await rest();
   } finally {
     // the next show is built later, out of the way of the opening move
     if (mine === run) { teardown(); setTimeout(() => prepare(host, squares, kind), 1200); }
