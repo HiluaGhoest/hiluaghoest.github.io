@@ -70,10 +70,9 @@ export function home(message) {
   const s = app.store;
   P.rollDay(s);
   chips();
-  const back = P.due(s).length, saved = Object.keys(s.mistakes).length, left = s.goal - s.today;
-  const fact = message ? message : !app.ready() ? tr('Setting up the pieces…')
-    : back ? trn(back, '{n} missed puzzle is back today. Give it another go.', '{n} missed puzzles are back today. Give them another go.')
-    : left > 0 ? trn(left, '{n} puzzle to go for today’s goal.', '{n} puzzles to go for today’s goal.') : tr('Daily goal done! Anything extra is a bonus.');
+  const back = P.due(s).length, left = s.goal - s.today;
+  // only something that cannot be seen elsewhere takes the coach's place: the arc counts the goal, and the Mistakes badge what is due
+  const fact = message || (app.ready() ? '' : tr('Setting up the pieces…'));
   // the coach's greeting stays the same until something about it changes
   const event = left <= 0 ? 'homeDone' : back ? 'homeBack' : 'home', id = `${s.mascot}:${event}`;
   const remembered = s.chatter && M.greetingMemory(s);
@@ -82,7 +81,7 @@ export function home(message) {
     if (navigator.userActivation?.hasBeenActive) sting(s, s.mascot);
   }
   $('greet').textContent = fact;
-  if (!message && app.ready()) $('greet').insertAdjacentHTML('afterbegin', `<b>${greeting.text}</b>`);
+  if (!fact) $('greet').innerHTML = `<b>${greeting.text}</b>`;
   const place = placeFor(s, s.backdrop);
   $('heroMascot').innerHTML = A.seated(place, A.mascot(left <= 0 ? 'good' : 'idle', 'bob'));
   if ($('scene').dataset.place !== place) { $('scene').dataset.place = place; $('scene').innerHTML = A.scenery(place, '0 0 360 270', 'meet'); }
