@@ -422,16 +422,29 @@ export function trail(host, kind, points, size, { speed = 'normal', img } = {}) 
   }
 }
 
-// A collection's trail is one drawing laid along the whole move, which then fades as a single picture.
+// A collection's trail is drawn half a square at a time. Each stretch arrives after the one before it and moves
+// in its own way (effects.css), so only finished pictures are moved about, never redrawn.
 function collectionTrail(host, theme, points, size, life) {
   if (points.length < 2) return;
   const k = size / 62, pts = points.map(p => [p[0] / k, p[1] / k]).filter((p, i, all) => !i || Math.hypot(p[0] - all[i - 1][0], p[1] - all[i - 1][1]) > 1);
-  if (pts.length < 2) return;
-  const NS = 'http://www.w3.org/2000/svg', svg = document.createElementNS(NS, 'svg'), ms = life * 1700;
-  svg.setAttribute('class', 'mtrail-art');
-  svg.innerHTML = `<g transform="scale(${k})">${pts.slice(1).map((p, i) => trailArt(theme, pts[i], p, i === pts.length - 2)).join('')}</g>`;
-  svg.style.animationDuration = `${ms}ms`;
-  svg.onanimationend = () => svg.remove();
-  host.append(svg);
-  setTimeout(() => svg.remove(), ms + 400);
+  const legs = pts.slice(1).map((p, i) => ({ a: pts[i], b: p, length: Math.hypot(p[0] - pts[i][0], p[1] - pts[i][1]) }));
+  const total = legs.reduce((sum, l) => sum + l.length, 0), cuts = [];
+  let d0 = 0;
+  for (const leg of legs) {
+    const n = Math.max(1, Math.round(leg.length / 31)), point = j => [0, 1].map(x => leg.a[x] + (leg.b[x] - leg.a[x]) * j / n);
+    for (let j = 0; j < n; j++, d0 += leg.length / n) cuts.push({ a: point(j), b: point(j + 1), d0, t0: d0 / total, t1: (d0 + leg.length / n) / total });
+  }
+  const NS = 'http://www.w3.org/2000/svg', PAD = 44, ms = life * 1500;
+  cuts.forEach((cut, i) => {
+    const svg = document.createElementNS(NS, 'svg');
+    const x = Math.min(cut.a[0], cut.b[0]) - PAD, y = Math.min(cut.a[1], cut.b[1]) - PAD;
+    const w = Math.abs(cut.b[0] - cut.a[0]) + PAD * 2, h = Math.abs(cut.b[1] - cut.a[1]) + PAD * 2, delay = i / cuts.length * life * 420;
+    svg.setAttribute('class', `mtrail-art t-${theme}`);
+    svg.setAttribute('viewBox', `${x} ${y} ${w} ${h}`);
+    svg.style.cssText = `left:${x * k}px;top:${y * k}px;width:${w * k}px;height:${h * k}px;animation-duration:${ms}ms;animation-delay:${delay}ms;--u:${k}px`;
+    svg.innerHTML = trailArt(theme, cut.a, cut.b, i === cuts.length - 1, { ...cut, i });
+    svg.onanimationend = () => svg.remove();
+    host.append(svg);
+    setTimeout(() => svg.remove(), ms + delay + 400);
+  });
 }

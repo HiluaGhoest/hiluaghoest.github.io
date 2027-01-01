@@ -3,7 +3,7 @@ import { SWAPS } from './swap.js';
 import { tr } from './i18n.js';
 import PIECES from './pieces.js';
 import * as Shards from './shards.js';
-import { finishSVG, statueURL, cardArt } from './collections.js';
+import { finishSVG, statueLayers, cardArt } from './collections.js';
 import { mascot, scenery, AURAS, PLACES, SKINS, icon } from './art.js';
 import { TRAILS, FINISHERS } from './effects.js';
 export { FINISHERS };
@@ -112,7 +112,11 @@ export const FRAMES = { plain: tr('Plain'), bronze: tr('Bronze'), silver: tr('Si
 export const STATUES = { none: tr('No statue'), ...Shards.named(c => c.name) };
 export const CARDBGS = { none: tr('No background'), ...Shards.named(c => c.name) };
 const art = key => key.slice(Shards.PREFIX.length);
-export const statueImg = key => (STATUES[key] && key !== 'none' ? `<img class="statue" src="${statueURL(art(key))}" alt="" draggable="false">` : '');
+export const statueImg = key => {
+  if (!STATUES[key] || key === 'none') return '';
+  const theme = art(key), parts = statueLayers(theme), img = (name, cls = name) => (parts[name] ? `<img class="${cls}" src="${parts[name]}" alt="" draggable="false">` : '');
+  return `<span class="statue st-${theme}" aria-hidden="true">${img('back')}${img('spin')}${img('queen')}${img('front')}${img('air', 'air')}${img('air', 'air late')}</span>`;
+};
 export const cardStyle = key => (CARDBGS[key] && key !== 'none' ? ` style="--art:url('${cardArt(art(key)).replaceAll("'", '%27')}');--c:${Shards.COLLECTIONS.find(c => c.id === art(key)).color}"` : '');
 export const BACKDROPS = { auto: tr('Follow my stage'), ...PLACES };
 // Every kind of cosmetic, its choices, and what "nothing special" is.

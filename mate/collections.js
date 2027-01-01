@@ -80,49 +80,50 @@ export function finishSVG(theme, drawing, code) {
 const ice = (d, w, c, o = 1) => `<path d="${d}" fill="none" stroke="${c}" stroke-width="${w}" stroke-linecap="round" stroke-linejoin="round" opacity="${o}"/>`;
 // a crack running along the move, with side branches and a few splinters
 function frostTrail(a, b, size = 62) {
-  let seed = 7; const r = () => (seed = (seed * 16807) % 2147483647) / 2147483647 - .5;
+  let seed = 7 + span.i * 13; const r = () => (seed = (seed * 16807) % 2147483647) / 2147483647 - .5;
   const dx = b[0] - a[0], dy = b[1] - a[1], len = Math.hypot(dx, dy), ux = dx / len, uy = dy / len, n = Math.round(len / (size * .32));
   const pts = Array.from({ length: n + 1 }, (_, i) => { const j = i && i < n ? r() * size * .34 : 0; return [a[0] + dx * i / n - uy * j, a[1] + dy * i / n + ux * j]; });
   const main = 'M' + pts.map(p => p.join(' ')).join('L');
-  const branches = pts.slice(1, -1).map((p, i) => { const s = i % 2 ? 1 : -1, m = [p[0] - uy * s * size * .22 + r() * 8, p[1] + ux * s * size * .22 + r() * 8]; return `M${p}L${m}l${-uy * s * size * .1 + ux * size * .14} ${ux * s * size * .1 + uy * size * .14}`; }).join('');
+  const branches = pts.slice(1, -1).map((p, i) => { const s = (i + span.i) % 2 ? 1 : -1, m = [p[0] - uy * s * size * .22 + r() * 8, p[1] + ux * s * size * .22 + r() * 8]; return `M${p}L${m}l${-uy * s * size * .1 + ux * size * .14} ${ux * s * size * .1 + uy * size * .14}`; }).join('');
   const shards = pts.filter((_, i) => i % 2).map(p => { const x = p[0] + r() * size * .9, y = p[1] + r() * size * .9, k = size * (.08 + Math.abs(r()) * .1); return `<path d="M${x} ${y - k}l${k * .5} ${k}l${-k * .5} ${k * .6}l${-k * .5}-${k * .6}z" fill="#e8faff" stroke="#3d8fd1" stroke-width="1"/>`; }).join('');
   return ice(main, size * .3, '#7fd8ff', .35) + ice(main + branches, 5, '#2b79b8') + ice(main + branches, 2, '#fff') + shards;
 }
 /* ---------- trails, from a to b ---------- */
+// Where the stretch being drawn sits along the whole move: shares t0 to t1, d0 units from the start.
+let span = { t0: 0, t1: 1, d0: 0, i: 0 };
+const K = k => span.t0 + (span.t1 - span.t0) * k, reach = (a, b) => Math.hypot(b[0] - a[0], b[1] - a[1]);
 const along = (a, b, n) => Array.from({ length: n + 1 }, (_, i) => [a[0] + (b[0] - a[0]) * i / n, a[1] + (b[1] - a[1]) * i / n, i / n]);
 const normal = (a, b) => { const dx = b[0] - a[0], dy = b[1] - a[1], l = Math.hypot(dx, dy); return [-dy / l, dx / l]; };
-const steps = (a, b, per, least = 2) => Math.max(least, Math.round(Math.hypot(b[0] - a[0], b[1] - a[1]) / per));
-const wave = (a, b, amp, waves) => { const [nx, ny] = normal(a, b); return along(a, b, 40).map(([x, y, k], i) => `${i ? 'L' : 'M'}${x + nx * Math.sin(k * waves * 6.28) * amp} ${y + ny * Math.sin(k * waves * 6.28) * amp}`).join(''); };
+const steps = (a, b, per, least = 1) => Math.max(least, Math.round(Math.hypot(b[0] - a[0], b[1] - a[1]) / per));
+const wave = (a, b, amp, period) => { const [nx, ny] = normal(a, b); return along(a, b, 40).map(([x, y, k], i) => `${i ? 'L' : 'M'}${x + nx * Math.sin((span.d0 + k * reach(a, b)) / period * 6.28) * amp} ${y + ny * Math.sin((span.d0 + k * reach(a, b)) / period * 6.28) * amp}`).join(''); };
 const TRAIL = {
   frost: (a, b) => frostTrail(a, b),
-  venom: (a, b) => { rs(2); const d = wave(a, b, 5, steps(a, b, 160, 1)); return L(d, 13, '#5b2d8c', .75) + L(d, 8, '#8fdc4a') + L(d, 2, '#eaffc4') + along(a, b, steps(a, b, 46)).slice(1).map(([x, y]) => { const h = 6 + r() * 14; return L(`M${x} ${y + 3}v${h}`, 3.5, '#8fdc4a') + C(x, y + 3 + h, 3.4, '#8fdc4a') + C(x + (r() - .5) * 30, y + (r() - .5) * 30, 2 + r() * 3, '#b6f26a', .8); }).join(''); },
-  storm: (a, b, end) => { rs(4); const [nx, ny] = normal(a, b);
-    const clouds = along(a, b, steps(a, b, 46)).slice(0, -1).map(([x, y, k], i) => puff(x + nx * (i % 2 ? 4 : -4), y + ny * (i % 2 ? 4 : -4), 6 + k * 9, i % 2 ? '#3c4f80' : '#50679c', '#a9bbe2')).join('');
+  venom: (a, b) => { rs(2 + span.i * 37); const d = wave(a, b, 5, 160); return L(d, 13, '#5b2d8c', .75) + L(d, 8, '#8fdc4a') + L(d, 2, '#eaffc4') + along(a, b, steps(a, b, 46)).slice(1).map(([x, y]) => { const h = 6 + r() * 14; return L(`M${x} ${y + 3}v${h}`, 3.5, '#8fdc4a') + C(x, y + 3 + h, 3.4, '#8fdc4a') + C(x + (r() - .5) * 30, y + (r() - .5) * 30, 2 + r() * 3, '#b6f26a', .8); }).join(''); },
+  storm: (a, b, end) => { rs(4 + span.i * 37); const [nx, ny] = normal(a, b);
+    const clouds = along(a, b, steps(a, b, 46)).slice(0, -1).map(([x, y, k], i) => puff(x + nx * (i % 2 ? 4 : -4), y + ny * (i % 2 ? 4 : -4), 6 + K(k) * 9, (i + span.i) % 2 ? '#3c4f80' : '#50679c', '#a9bbe2')).join('');
     const rain = many(steps(a, b, 10), () => { const [x, y] = along(a, b, 40)[r() * 34 | 0]; const px = x + (r() - .5) * 26, py = y + 8 + r() * 24; return L(`M${px} ${py}l-3 8`, 1.6, '#3f8cff', .85); });
-    const coil = phase => along(a, b, 50).map(([x, y, k], i) => `${i ? 'L' : 'M'}${x + nx * Math.sin(k * 22 + phase) * 15 * k} ${y + ny * Math.sin(k * 22 + phase) * 15 * k}`).join('');
+    const coil = phase => along(a, b, 50).map(([x, y, k], i) => `${i ? 'L' : 'M'}${x + nx * Math.sin((span.d0 + k * reach(a, b)) * .068 + phase) * 15 * K(k)} ${y + ny * Math.sin((span.d0 + k * reach(a, b)) * .068 + phase) * 15 * K(k)}`).join('');
     return rain + clouds + [0, 3.14].map(q => L(coil(q), 3.4, '#37a7ff', .9) + L(coil(q), 1.1, '#fff')).join('') + (end ? C(b[0], b[1], 19, '#37a7ff', .35) + bolt(b[0], b[1], 21, '#eaf8ff', '#1d7fe8') : ''); },
-  forest: (a, b) => { const d = wave(a, b, 7, steps(a, b, 128, 1)), [nx, ny] = normal(a, b); return L(d, 5, '#2f6b2a') + L(d, 2, '#6fb53f') + along(a, b, steps(a, b, 29)).slice(1).map(([x, y], i) => { const s = i % 2 ? 1 : -1, px = x + nx * s * 10, py = y + ny * s * 10, turn = Math.atan2(ny * s, nx * s) * 57.3; return `<ellipse cx="${px}" cy="${py}" rx="8" ry="4.2" fill="${i % 3 ? '#4f9f3a' : '#8ccf4f'}" transform="rotate(${turn} ${px} ${py})"/>` + L(`M${px - nx * s * 6} ${py - ny * s * 6}L${px + nx * s * 5} ${py + ny * s * 5}`, .9, '#d9f5a8'); }).join(''); },
-  blossom: (a, b) => { rs(6); return L(wave(a, b, 9, steps(a, b, 215, 1)), 3, '#ffd1e1', .8) + along(a, b, steps(a, b, 36)).map(([x, y, k], i) => flower(x + (r() - .5) * 18, y + (r() - .5) * 18, 3 + k * 3.4, i % 2 ? '#ff9ac1' : '#ffd1e1', '#ffd23f') + P(`M${x + (r() - .5) * 34} ${y + (r() - .5) * 34}q6-5 9 2q-5 6-9-2z`, '#ff9ac1', .9)).join(''); },
-  cosmos: (a, b, end) => { rs(8); const [nx, ny] = normal(a, b); return P(`M${a}L${b[0] + nx * 13} ${b[1] + ny * 13}L${b[0] - nx * 13} ${b[1] - ny * 13}Z`, '#8a5bff', .35) + P(`M${a}L${b[0] + nx * 7} ${b[1] + ny * 7}L${b[0] - nx * 7} ${b[1] - ny * 7}Z`, '#36d6ff', .55) + (end ? C(b[0], b[1], 13, '#8a5bff', .5) + C(b[0], b[1], 8, '#fff') : '') + along(a, b, steps(a, b, 27)).map(([x, y], i) => i % 2 ? star(x + (r() - .5) * 34, y + (r() - .5) * 34, 3 + r() * 5, '#fff') : C(x + (r() - .5) * 28, y + (r() - .5) * 28, 1.6, '#ffe9a8')).join(''); },
-  clockwork: (a, b) => L(`M${a}L${b}`, 2.5, '#8a5a14', .7) + along(a, b, steps(a, b, 46)).map(([x, y, k], i) => gear(x, y, 4 + k * 7, i % 2 ? '#e0a531' : '#c9743a', '#3a1a0c', i * 17)).join(''),
-  kintsugi: (a, b) => { rs(10); const [nx, ny] = normal(a, b);
+  forest: (a, b) => { const d = wave(a, b, 7, 128), [nx, ny] = normal(a, b); return L(d, 5, '#2f6b2a') + L(d, 2, '#6fb53f') + along(a, b, steps(a, b, 29)).slice(1).map(([x, y], i) => { const s = (i + span.i) % 2 ? 1 : -1, px = x + nx * s * 10, py = y + ny * s * 10, turn = Math.atan2(ny * s, nx * s) * 57.3; return `<ellipse cx="${px}" cy="${py}" rx="8" ry="4.2" fill="${i % 3 ? '#4f9f3a' : '#8ccf4f'}" transform="rotate(${turn} ${px} ${py})"/>` + L(`M${px - nx * s * 6} ${py - ny * s * 6}L${px + nx * s * 5} ${py + ny * s * 5}`, .9, '#d9f5a8'); }).join(''); },
+  blossom: (a, b) => { rs(6 + span.i * 37); return L(wave(a, b, 9, 215), 3, '#ffd1e1', .8) + along(a, b, steps(a, b, 36)).map(([x, y, k], i) => flower(x + (r() - .5) * 18, y + (r() - .5) * 18, 3 + K(k) * 3.4, (i + span.i) % 2 ? '#ff9ac1' : '#ffd1e1', '#ffd23f') + P(`M${x + (r() - .5) * 34} ${y + (r() - .5) * 34}q6-5 9 2q-5 6-9-2z`, '#ff9ac1', .9)).join(''); },
+  cosmos: (a, b, end) => { rs(8 + span.i * 37); const [nx, ny] = normal(a, b); return P(`M${a[0] + nx * 13 * span.t0} ${a[1] + ny * 13 * span.t0}L${b[0] + nx * 13 * span.t1} ${b[1] + ny * 13 * span.t1}L${b[0] - nx * 13 * span.t1} ${b[1] - ny * 13 * span.t1}L${a[0] - nx * 13 * span.t0} ${a[1] - ny * 13 * span.t0}Z`, '#8a5bff', .35) + P(`M${a[0] + nx * 7 * span.t0} ${a[1] + ny * 7 * span.t0}L${b[0] + nx * 7 * span.t1} ${b[1] + ny * 7 * span.t1}L${b[0] - nx * 7 * span.t1} ${b[1] - ny * 7 * span.t1}L${a[0] - nx * 7 * span.t0} ${a[1] - ny * 7 * span.t0}Z`, '#36d6ff', .55) + (end ? C(b[0], b[1], 13, '#8a5bff', .5) + C(b[0], b[1], 8, '#fff') : '') + along(a, b, steps(a, b, 27)).map(([x, y], i) => i % 2 ? star(x + (r() - .5) * 34, y + (r() - .5) * 34, 3 + r() * 5, '#fff') : C(x + (r() - .5) * 28, y + (r() - .5) * 28, 1.6, '#ffe9a8')).join(''); },
+  clockwork: (a, b) => L(`M${a}L${b}`, 2.5, '#8a5a14', .7) + along(a, b, steps(a, b, 46)).map(([x, y, k], i) => gear(x, y, 4 + K(k) * 7, span.i % 2 ? '#e0a531' : '#c9743a', '#3a1a0c', span.i * 17)).join(''),
+  kintsugi: (a, b) => { rs(10 + span.i * 37); const [nx, ny] = normal(a, b);
     const tile = (x, y, k, i) => { const p = Array.from({ length: 5 }, (_, j) => { const t = j * 1.2566 + r(); return `${x + Math.cos(t) * k * (.7 + r() * .6)} ${y + Math.sin(t) * k * (.7 + r() * .6)}`; }), d = 'M' + p.join('L') + 'Z', x0 = x - k * 1.4, y0 = y - k * 1.4, s = k * 2.8;
       const skin = [['#e4ecfa', () => waves(x0, y0, s, s, 5, '#274a86', .8)], ['#b8452f', () => asanoha(x0, y0, s, s, 7, '#f3cf7a', .6)], ['#f6efdc', () => dots(x0, y0, s, s, 7, '#274a86')], ['#274a86', () => waves(x0, y0, s, s, 5, '#eef3ff', .7)]][i % 4];
       return inside(d, P(d, skin[0]) + skin[1]()) + seam(d, 1.3); };
     const path = zig(a[0], a[1], b[0] - a[0], b[1] - a[1], steps(a, b, 27), 12);
-    return seam(path, 3) + along(a, b, steps(a, b, 46)).slice(1).map(([x, y, k], i) => { const s = i % 2 ? 1 : -1; return seam(zig(x, y, nx * s * 16, ny * s * 16, 3, 7), .9) + tile(x + nx * s * 17, y + ny * s * 17, 6 + k * 8, i); }).join('') + many(steps(a, b, 15), () => { const [x, y] = along(a, b, 40)[r() * 40 | 0]; return C(x + (r() - .5) * 52, y + (r() - .5) * 52, .8 + r() * 1.6, '#d99f24'); }); },
+    return seam(path, 3) + along(a, b, steps(a, b, 46)).slice(1).map(([x, y, k], i) => { const s = span.i % 2 ? 1 : -1; return seam(zig(x, y, nx * s * 16, ny * s * 16, 3, 7), .9) + tile(x + nx * s * 17, y + ny * s * 17, 6 + K(k) * 8, span.i); }).join('') + many(steps(a, b, 15), () => { const [x, y] = along(a, b, 40)[r() * 40 | 0]; return C(x + (r() - .5) * 52, y + (r() - .5) * 52, .8 + r() * 1.6, '#d99f24'); }); },
 };
 
-const frostStatue = () => `<svg xmlns="http://www.w3.org/2000/svg" width="312" height="400" viewBox="-4 -4 78 100">
-  <ellipse cx="35" cy="82" rx="34" ry="6" fill="#0a1638" opacity=".35"/>
+const frostStand = `<ellipse cx="35" cy="82" rx="34" ry="6" fill="#0a1638" opacity=".35"/>
   <path d="M8 60h54l6 20H2z" fill="#6fb4e6"/><path d="M8 60h54l-6 7H14z" fill="#d9f2ff"/><path d="M14 67h18l-8 13H2z" fill="#a8dcf7"/><path d="M50 67l18 13H44z" fill="#4a8fc9"/>
-  <path d="M6 58q8-6 14-2q8-7 17-1q10-6 18 0q8-3 11 3q-2 5-8 2l-3 8-4-8-14 1-3 12-4-12-15 1-3 7-2-9q-6 1-4-2z" fill="#fff"/>
-  <image href="${uri(finishSVG('frost', PIECES.cburnett.wN, 'wN'))}" x="4" y="-2" width="62" height="62"/></svg>`;
+  <path d="M6 58q8-6 14-2q8-7 17-1q10-6 18 0q8-3 11 3q-2 5-8 2l-3 8-4-8-14 1-3 12-4-12-15 1-3 7-2-9q-6 1-4-2z" fill="#fff"/>`;
 const frostCard = `<svg xmlns="http://www.w3.org/2000/svg" width="380" height="80" viewBox="0 0 380 80" preserveAspectRatio="xMidYMid slice"><rect width="380" height="80" fill="#14305c"/>
   <path d="M0 80L46 22 86 80zM60 80l70-48 52 48z" fill="#1f4c84"/><path d="M46 22l14 58H28zM130 32l10 48h-34z" fill="#2c66a3"/><path d="M230 80l64-62 56 62zM310 80l44-38 26 20v18z" fill="#1f4c84"/><path d="M294 18l6 62h-30zM354 42l4 38h-22z" fill="#2c66a3"/>
   <path d="M0 0h380v7l-14 2-6 14-5-13-40 1-5 20-6-21-60 2-4 11-5-12-70 1-6 24-7-24-55 1-5 13-6-14-64-2-5 17-6-18-22-1z" fill="#dff4ff"/>
   ${Array.from({ length: 34 }, (_, i) => `<circle cx="${(i * 97.3) % 380}" cy="${18 + (i * 31.7) % 60}" r="${.8 + (i % 3) * .5}" fill="#fff" opacity="${.3 + (i % 4) * .12}"/>`).join('')}</svg>`;
-/* ---------- a knight on a themed stand ---------- */
+/* ---------- a queen on a themed stand ---------- */
 const BACK = {
   kintsugi: () => L('M64 30A29 29 0 1 1 52 11', 5, '#17152b', .45) + L('M64 30A29 29 0 1 1 52 11', 1.6, '#ffd257') + many(18, () => C(r() * 70, r() * 70, .6 + r(), '#ffd257')) + seam(zig(-2, 40, 12, 22, 3, 5), .8) + seam(zig(72, 44, -10, 20, 3, 5), .8),
   storm: () => puff(14, 22, 13, '#33446e', '#7f95c8') + puff(56, 12, 12, '#2a3960', '#6c82b6') + bolt(8, 46, 10, '#eaf8ff', '#1d7fe8') + bolt(64, 38, 9, '#eaf8ff', '#1d7fe8') + many(26, () => { const x = r() * 74, y = 30 + r() * 50; return L(`M${x} ${y}l-2.5 7`, .9, '#8fc4ff', .8); }),
@@ -143,7 +144,31 @@ const STAND = {
   clockwork: gear(35, 76, 18, '#c98a2e', '#5a3310') + gear(11, 78, 9, '#c9743a', '#3a1a0c', 20) + gear(60, 80, 8, '#e0a531', '#5a3310') + P('M14 58h42v8H14z', '#e0a531') + many(5, i => C(19 + i * 8, 62, 1.4, '#5a3310')),
   kintsugi: (() => { const bowl = 'M9 61H61Q60 82 44 86H26Q10 82 9 61Z'; return E(35, 89, 27, 4, '#5a2a18') + P('M14 86h42l4 5H10z', '#7a3a22') + inside(bowl, P(bowl, '#f3ecda') + inside('M0 55H30L24 72L31 90H0Z', P('M0 55H40V95H0Z', '#e4ecfa') + waves(4, 64, 34, 28, 5, '#274a86', .7)) + inside('M72 55L46 66L52 76L40 90H72Z', P('M34 55H72V95H34Z', '#b8452f') + asanoha(38, 58, 30, 34, 7, '#f3cf7a', .55)) + seam(zig(30, 58, -6, 14, 3, 3), 1.3) + seam(zig(24, 72, 7, 17, 3, 3), 1.3) + seam(zig(62, 55, -16, 11, 3, 3), 1.3) + seam(zig(46, 66, 6, 10, 2, 2), 1.3) + seam(zig(52, 76, -12, 12, 3, 3), 1.3) + seam(zig(24, 72, 28, 4, 5, 5), .8)) + E(35, 61, 26, 5, '#fbf6e6') + `<ellipse cx="35" cy="61" rx="26" ry="5" fill="none" stroke="#d99f24" stroke-width="1.6"/>` + flower(35, 80, 2.6, '#274a86', '#d99f24'); })(),
 };
-const statue = theme => { rs(17); return `<svg xmlns="http://www.w3.org/2000/svg" width="312" height="400" viewBox="-4 -4 78 100"><ellipse cx="35" cy="88" rx="34" ry="6" fill="#0a0a20" opacity=".35"/>${BACK[theme]?.() || ''}${STAND[theme]}<image href="${uri(finishSVG(theme, PIECES.cburnett.wN, 'wN'))}" x="4" y="-3" width="62" height="64"/>${FRONT[theme]?.() || ''}</svg>`; };
+const layer = body => uri(`<svg xmlns="http://www.w3.org/2000/svg" width="312" height="400" viewBox="-4 -4 78 100">${body}</svg>`);
+const spots = (n, draw) => many(n, () => draw(r() * 64 + 3, r() * 62 + 8, r()));
+// What drifts around each queen, and what turns behind her.
+const AIR = {
+  frost: () => spots(16, (x, y, q) => C(x, y, .8 + q * 1.4, '#fff') + C(x, y, 1.6 + q * 2, '#bfe6ff', .35)),
+  venom: () => spots(12, (x, y, q) => C(x, y, 1 + q * 2.4, '#8fdc4a', .85) + C(x - .6, y - .6, .5, '#fff')),
+  storm: () => spots(22, x => L(`M${x} ${r() * 70 + 6}l-2.5 7`, 1.1, '#9fd0ff', .95)),
+  forest: () => spots(9, (x, y) => C(x, y, 2.8, '#e8ff9a', .3) + C(x, y, 1, '#fbffd8')),
+  blossom: () => spots(13, (x, y, q) => E(x, y, 2.4, 1.3, q > .5 ? '#ff9ac1' : '#ffd1e1', 1, q * 180)),
+  cosmos: () => spots(11, (x, y, q) => star(x, y, 1.2 + q * 2.4, q > .6 ? '#ffe9a8' : '#fff')),
+  clockwork: () => spots(10, (x, y, q) => star(x, y, 1 + q * 1.6, '#ffd97a')),
+  kintsugi: () => spots(18, (x, y, q) => C(x, y, .5 + q * 1.1, '#ffd257')),
+};
+const SPIN = {
+  clockwork: () => gear(35, 30, 26, '#8a5a1e', '#3a2110') + C(35, 30, 5, '#c98a2e'),
+  kintsugi: () => L('M64 30A29 29 0 1 1 52 6', 5, '#17152b', .45) + L('M64 30A29 29 0 1 1 52 6', 1.8, '#ffd257'),
+  cosmos: () => `<circle cx="35" cy="30" r="31" fill="none" stroke="#36d6ff" stroke-width="1.2" stroke-dasharray="14 9" opacity=".7"/>` + C(66, 30, 3.5, '#ffc46b') + C(4, 30, 2, '#ff5fc8'),
+};
+const statue = theme => {
+  rs(17);
+  const back = theme === 'frost' ? frostStand : `<ellipse cx="35" cy="88" rx="34" ry="6" fill="#0a0a20" opacity=".35"/>${theme === 'kintsugi' ? '' : BACK[theme]?.() || ''}${STAND[theme]}`;
+  const queen = `<image href="${uri(finishSVG(theme, PIECES.cburnett.wQ, 'wQ'))}" x="3" y="-4" width="64" height="66"/>`;
+  rs(29);
+  return { back: layer(back), spin: SPIN[theme] && layer(SPIN[theme]()), queen: layer(queen), front: FRONT[theme] && layer(FRONT[theme]()), air: layer(AIR[theme]()) };
+};
 
 /* ---------- player card backgrounds ---------- */
 const CARD = {
@@ -160,7 +185,7 @@ const CARD = {
 const cardURL = theme => { if (theme === 'frost') return uri(frostCard); rs(15); return 'data:image/svg+xml,' + encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" width="380" height="80" viewBox="0 0 380 80">${CARD[theme]()}</svg>`); };
 
 const statues = {}, cards = {};
-export const statueURL = theme => (statues[theme] ||= uri(theme === 'frost' ? frostStatue() : statue(theme)));
+export const statueLayers = theme => (statues[theme] ||= statue(theme));
 export const cardArt = theme => (cards[theme] ||= cardURL(theme));
 // One stretch of a trail, in a space where a square is 62 wide. `end` is set on the last stretch.
-export const trailArt = (theme, a, b, end) => TRAIL[theme](a, b, end);
+export const trailArt = (theme, a, b, end, at) => { span = at || { t0: 0, t1: 1, d0: 0, i: 0 }; return TRAIL[theme](a, b, end); };
