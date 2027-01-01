@@ -43,6 +43,12 @@ export function chips() {
 /* ---------- home ---------- */
 let greeting = {};
 export const newGreeting = () => (greeting = {});
+const ARC = 'M-.45 117.7A102 102 0 1 1 200.45 117.7';
+function goalArc(s) {
+  const done = s.today >= s.goal, part = Math.min(1, s.today / s.goal) * 100;
+  return `<svg class="goalarc${done ? ' done' : ''}" viewBox="0 0 200 200" aria-hidden="true"><path class="track" d="${ARC}"/>${part ? `<path class="fill" d="${ARC}" pathLength="100" stroke-dasharray="${part} 100"/>` : ''}<text x="12" y="143">0</text><text x="188" y="143">${s.goal}</text></svg>
+    <button type="button" class="goalpill${done ? ' full' : ''}" aria-label="${tr('Daily goal')}: ${s.today} / ${s.goal}">${done ? A.icon('check') : ''}<b>${s.today}</b> / ${s.goal}</button>`;
+}
 export function home(message) {
   const s = app.store;
   P.rollDay(s);
@@ -71,9 +77,12 @@ export function home(message) {
   $('playBtn').disabled = !app.ready();
   $('playBtn').classList.toggle('loading', !app.ready());
 
-  const goalDone = s.today >= s.goal;
-  $('goalCard').innerHTML = `<span>${tr('<strong>{n} of {total}</strong> today', { n: s.today, total: s.goal })}</span>${meter(s.today / s.goal)}<b class="${goalDone ? 'done' : ''}">${goalDone ? A.icon('check') : `+${GOAL_XP} XP`}</b>`;
-  $('goalCard').onclick = goalSheet;
+  // today's goal runs around the coach, from nothing on the left to the goal on the right
+  $('heroMascot').insertAdjacentHTML('beforeend', goalArc(s));
+  $('heroMascot').querySelector('.goalpill').onclick = goalSheet;
+  $('homeCard').innerHTML = playerCard(s);
+  $('homeCard').setAttribute('aria-label', tr('Your player card'));
+  $('homeCard').onclick = () => app.go('you');
 
   // the events around the coach: each opens a sheet, so nothing needs scrolling to
   const tile = (id, art, cls, name, badge = '', label = '') => {
