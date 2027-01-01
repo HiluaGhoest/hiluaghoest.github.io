@@ -120,7 +120,11 @@ export function home(message) {
   const foe = M.nemesis(s);
   $('nemesisCard').hidden = !foe;
   if (foe) {
-    tile('nemesisCard', A.topic(foe.theme), `t-${foe.theme}`, tr('Nemesis'), '', P.THEMES[foe.theme]);
+    // a boss bar: its health is what is left of the nemesis
+    const name = tr('Nemesis: {theme}', { theme: P.THEMES[foe.theme] });
+    $('nemesisCard').innerHTML = `<span class="face t-${foe.theme}">${A.topic(foe.theme)}</span><strong>${name}</strong><span class="hp">${Array.from({ length: foe.max }, (_, i) => `<i${i < foe.hp ? ' class="on"' : ''}></i>`).join('')}</span>`;
+    $('nemesisCard').setAttribute('aria-label', `${name}, ${tr('{n} of {total}', { n: foe.hp, total: foe.max })}`);
+    $('nemesisCard').disabled = !app.ready();
     $('nemesisCard').onclick = () => nemesisSheet(foe);
   }
   const solved = s.daily[P.dayOf()];
