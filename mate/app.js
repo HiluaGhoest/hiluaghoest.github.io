@@ -474,7 +474,7 @@ async function start(p) {
   if (swap === 'none') { render(); Swap.prepare($('boardwrap'), $('board'), store.swap); }
   else await Swap.play($('boardwrap'), $('board'), swap, render, voicer(store));
   if (mine !== gen) return;
-  await wait(swap === 'none' ? 300 : 0);
+  await wait(swap === 'none' ? 300 : 150);   // a breath between the last landing and the move
   if (mine !== gen) return;
   lastMove = game.move(X.toMove(setup));
   puzzle.startFen = game.fen();
@@ -1169,8 +1169,8 @@ function applyLook() {
   root.style.setProperty('--arrow-user', (ARROWS[store.arrowUser] || ARROWS.orange)[1]);
   root.style.setProperty('--arrow-good', (ARROWS[store.arrowGood] || ARROWS.green)[1]);
   root.style.setProperty('--arrow-bad', (ARROWS[store.arrowBad] || ARROWS.red)[1]);
-  // have finished pieces ready before the board needs them
-  if (store.finish !== 'none') for (const c of 'wb') for (const t of 'pnbrqk') board.piece(c, t);
+  // have the pieces drawn before the board needs them
+  for (const c of 'wb') for (const t of 'pnbrqk') board.piece(c, t);
   Object.assign($('boardwrap').dataset, { board: store.board, glow: store.glow, move: store.glowMove });
   store.glowColors.forEach((c, i) => root.style.setProperty(`--g${i + 1}`, c));
   const skin = A.setSkin(store.mascot), aura = A.setAura(store.aura), coach = $('mascot').firstElementChild;

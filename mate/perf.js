@@ -8,9 +8,12 @@ export function watch(details) {
   if (!recording()) return;
   const hitches = [], gaps = [];
   let last = 0, since = '';
+  let shown = -1e9;
   const doing = () => {
+    const swapping = !!document.querySelector('.swapping'), now = performance.now(), look = details();
+    if (swapping) shown = now;
     const screen = [...document.querySelectorAll('.screen')].find(s => !s.hidden)?.id || '?';
-    return [screen, document.querySelector('.swapping') && 'swap', document.querySelector('#boardwrap .lifted') && 'drag',
+    return [screen, swapping && 'swap', !swapping && now - shown < 1500 && 'landing', `${look.swap}/${look.texture}`, document.querySelector('#boardwrap .lifted') && 'drag',
       screen === 'game' && document.querySelector('#game footer')?.dataset.state, document.querySelector('#board img')?.getAnimations().length && 'slide', since].filter(Boolean).join(' ');
   };
   // what was tapped last, and how long ago

@@ -123,8 +123,8 @@ const FINISHER_ICON = { none: 'close', shatter: 'shards', inferno: 'flame', ligh
   petrify: 'stone', pixel: 'pixels', deleted: 'glitch', graveyard: 'grave', dethroned: 'crown', stampede: 'path', blackhole: 'hole' };
 const SWAP_ICON = { none: 'close', sweep: 'slash', vortex: 'hole', beam: 'bolt', regroup: 'path', colossus: 'crown', puppet: 'stone' };
 const urls = {};
-// A finish is built from live filters, which a phone would rework on every frame of a moving piece.
-// So each finished piece is drawn once into an ordinary picture, which then takes the filtered one's place.
+// Piece drawings are full of gradients, and finishes add live filters, which a phone reworks when it repaints them.
+// So each piece is drawn once into an ordinary picture, which then takes the drawing's place.
 function bake(key, filtered) {
   const art = new Image();
   art.src = filtered;
@@ -136,7 +136,7 @@ function bake(key, filtered) {
       urls[key] = URL.createObjectURL(picture);
       for (const img of document.querySelectorAll(`img[src="${filtered}"]`)) img.src = urls[key];
     });
-  }).catch(() => {});                       // the filtered drawing stays in use
+  }).catch(() => {});                       // the drawing stays in use
 }
 // A drawing is turned into an image address the first time it is needed.
 export function pieceImg(set, color, type, finish) {
@@ -145,7 +145,7 @@ export function pieceImg(set, color, type, finish) {
   const key = name + piece + (metal ? finish : '');
   if (!urls[key]) {
     urls[key] = URL.createObjectURL(new Blob([metal ? finished(PIECES[name][piece], metal) : PIECES[name][piece]], { type: 'image/svg+xml' }));
-    if (metal) bake(key, urls[key]);
+    bake(key, urls[key]);
   }
   const src = urls[key];
   return `<img src="${src}" data-p="${piece}" alt="" draggable="false">`;

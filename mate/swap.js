@@ -355,6 +355,7 @@ export async function play(host, squares, kind, change, notes) {
       await style.in(now);
     }
   } finally {
-    if (mine === run) { teardown(); prepare(host, squares, kind); }
+    // the next show is built later, out of the way of the opening move
+    if (mine === run) { teardown(); setTimeout(() => prepare(host, squares, kind), 1200); }
   }
 }

@@ -43,7 +43,7 @@ i.mtrail{position:absolute;margin:0;padding:0;border-radius:50%;background:var(-
 i.mtrail.t-sparkle{border-radius:2px;rotate:45deg;box-shadow:0 0 8px 2px #9c86ff}
 i.mtrail.t-royal{border-radius:2px;rotate:45deg;box-shadow:0 0 6px #c97c00}
 i.mtrail.t-ember{box-shadow:0 0 8px 2px rgba(255,90,31,.7)}
-i.mtrail.t-frost{border-radius:0;clip-path:polygon(50% 0,58% 36%,93% 25%,66% 50%,93% 75%,58% 64%,50% 100%,42% 64%,7% 75%,34% 50%,7% 25%,42% 36%);filter:drop-shadow(0 0 2px #3d8fd1)}
+i.mtrail.t-frost{border-radius:0;clip-path:polygon(50% 0,58% 36%,93% 25%,66% 50%,93% 75%,58% 64%,50% 100%,42% 64%,7% 75%,34% 50%,7% 25%,42% 36%)}
 i.mtrail.t-petals{border-radius:90% 0 90% 0;animation-name:fall}
 i.mtrail.t-bubbles{background:rgba(190,230,255,.3);border:2px solid var(--c);box-shadow:0 0 3px #3d8fd1;animation-name:rise-up}
 i.mtrail.t-hoofprints{background:none;border:5px solid var(--c);border-bottom-color:transparent;rotate:var(--turn)}
@@ -133,7 +133,9 @@ i.mtrail.t-arc{box-shadow:0 0 8px 3px #9c86ff}
 @media (prefers-reduced-motion: reduce){.al{animation:none}}
 /* ---------- board swaps ---------- */
 .swapcanvas{position:absolute;left:-12.5%;top:-37.5%;width:125%;height:175%;pointer-events:none;z-index:4}
-.swapping .sq img,.swapping .badge{visibility:hidden}
+.swapping .badge{visibility:hidden}
+/* not quite invisible, so the next pieces are already painted when the show ends */
+.swapping .sq img{opacity:.01}
 /* the next position's marks wait until its pieces have landed */
 .swapping .sq{--hl:linear-gradient(transparent,transparent)!important}
 .swapping{will-change:transform}
