@@ -178,7 +178,7 @@
 .shardtrack { display: flex; align-items: center; justify-content: space-between; margin-top: 10px; }
 .shardtrack i { width: 9px; height: 9px; border-radius: 50%; background: var(--line); flex: none; }
 .shardtrack i.on { background: var(--c); box-shadow: 0 0 0 1px rgba(0,0,0,.25); }
-.shardtrack .gem.prize { width: 30px; height: 30px; flex: none; }
-.shardtrack .gem.prize.dim { opacity: .3; filter: grayscale(1); }
+.shardtrack .gem.shardbig { width: 30px; height: 30px; flex: none; }
+.shardtrack .gem.shardbig.dim { opacity: .3; filter: grayscale(1); }
 .shardwon { display: flex; flex-wrap: wrap; gap: 6px; margin: 10px 0 0; }
 .shardwon button { font: inherit; font-size: 12px; font-weight: 800; color: inherit; border: 0; border-radius: 999px; padding: 4px 10px; background: color-mix(in srgb, var(--c) 35%, transparent); }

@@ -173,7 +173,7 @@ function shardList(s) {
       <header>${Shards.gem(c.color)}<div><strong>${c.name}</strong><small>${open || done ? Shards.GROUPS[c.group].name : tr('Opens after {name}', { name: before.name })}</small></div><b>${n} / ${Shards.FULL}</b></header>
       <div class="shardtrack" role="img" aria-label="${tr('{n} of {total}', { n, total: Shards.FULL })}">${Array.from({ length: Shards.FULL / Shards.PER_REWARD }, (_, g) => {
         const need = (g + 1) * Shards.PER_REWARD;
-        return Array.from({ length: Shards.PER_REWARD }, (_, i) => `<i class="${need - Shards.PER_REWARD + i < n ? 'on' : ''}"></i>`).join('') + Shards.gem(c.color, n >= need ? 'prize' : 'prize dim');
+        return Array.from({ length: Shards.PER_REWARD }, (_, i) => `<i class="${need - Shards.PER_REWARD + i < n ? 'on' : ''}"></i>`).join('') + Shards.gem(c.color, n >= need ? 'shardbig' : 'shardbig dim');
       }).join('')}</div>
       ${n >= Shards.PER_REWARD ? `<p class="shardwon">${Shards.REWARDS.filter(r => n >= r.need).map(r => `<button data-goto="${r.type}" data-key="${Shards.keyOf(c.id)}">${r.name}</button>`).join('')}</p>` : ''}</article>`;
   };
