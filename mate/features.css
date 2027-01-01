@@ -114,6 +114,8 @@
 .arena .side { grid-row: 1; align-self: stretch; display: flex; flex-direction: column; gap: 10px; }
 .arena .side.left { grid-column: 1; }
 .arena .side.right { grid-column: 3; }
+/* the nemesis hangs above the coach: under the other events it would meet the statue */
+.arena #nemesisCard { grid-area: 1 / 2; align-self: start; justify-self: center; width: 76px; }
 .arena #heroMascot { grid-area: 1 / 2; align-self: end; justify-self: center; width: min(164px, 100%); aspect-ratio: 1; margin-bottom: 22px; }
 .arena #heroMascot svg { width: 100%; height: 100%; }
 .arena .talk, .arena .bigplay, .arena .change { grid-column: 1 / -1; }
