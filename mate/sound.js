@@ -172,4 +172,13 @@ export const sting = (store, coach) => play(store, 'ui', (b, v) => {
 }, 'classic');
 // For previews: hear a pack on a category without choosing it.
 export const sample = (store, cat, pack) => play(store, cat, (bank, v) => bank[{ check: 'mate', answer: 'win' }[cat] || cat](v), pack);
+// Board swaps write their own notes: this hands them a voice that follows the piece-move settings.
+export function voicer(store) {
+  const c = setup(store, 'move'), v = store.volume * 1.4 * c.vol;
+  if (!store.sound || c.mute) return null;
+  try { open(); } catch { return null; }
+  return (type, from, to, when, dur, gain) => (type === 'noise'
+    ? noise(v, from, dur / 1000, gain, when / 1000, 'lowpass', 1, to)
+    : tone(v, from, dur / 1000, type, gain, when / 1000, to));
+}
 export const finisherSound = (store, kind, preview) => play(store, 'check', (b, v) => FINISH[kind]?.(v), preview ? 'classic' : null);

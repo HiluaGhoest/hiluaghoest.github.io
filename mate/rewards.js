@@ -24,6 +24,7 @@ export const PATH = [
   [3200, 'finisher', 'blade', 'Blade finisher'],
   [4040, 'texture', 'checks', 'Checks texture'],
   [4880, 'sound', 'water', 'Water sounds'],
+  [5420, 'swap', 'regroup', 'Regroup board swap'],
   [5960, 'trail', 'petals', 'Petal trail'],
   [6540, 'board', 'mint', 'Mint board'],
   [7220, 'board', 'sakura', 'Sakura board'],
@@ -51,11 +52,13 @@ export const PATH = [
   [23280, 'trail', 'notes', 'Music note trail'],
   [24960, 'pieces', 'horsey', 'Horsey pieces'],
   [26220, 'trail', 'shadow', 'Shadow trail'],
+  [28100, 'swap', 'vortex', 'Vortex board swap'],
   [29980, 'pieces', 'shapes', 'Shapes pieces'],
   [30060, 'mascot', 'onyx', 'Onyx knight'],
   [32480, 'finisher', 'deleted', 'Deleted finisher'],
   [35000, 'sound', 'crypt', 'Crypt sounds'],
   [38340, 'trail', 'arc', 'Electric arc trail'],
+  [40440, 'swap', 'colossus', 'Colossus board swap'],
   [42520, 'finisher', 'graveyard', 'Graveyard finisher'],
   [43580, 'frame', 'foil', 'Gold foil card'],
   [44300, 'aura', 'cosmic', 'Cosmic orbit aura'],
@@ -209,6 +212,7 @@ export const TROPHY_REWARDS = [
   ['quests30', 'trail', 'constellation', 'Constellation trail'],
   ['rival1', 'aura', 'sigil', 'Board sigil aura'], ['rival4', 'aura', 'orbit', 'Piece orbit aura'],
   ['gauntlet15', 'aura', 'shadow', 'Shadow smoke aura'], ['daily7', 'aura', 'fireflies', 'Fireflies aura'], ['crowned', 'aura', 'halo', 'Halo aura'],
+  ['redeemed', 'swap', 'sweep', 'Table sweep board swap'], ['lookout', 'swap', 'beam', 'Warp beam board swap'], ['lessons', 'swap', 'puppet', 'Puppet master board swap'],
 ].map(([trophy, type, key, name]) => ({ trophy, type, key, name: tr(name) }));
 
 // null when the player may use it, otherwise how to get it and how far along they are.

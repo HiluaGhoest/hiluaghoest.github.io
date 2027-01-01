@@ -15,8 +15,9 @@ import * as board from './board.js';
 import * as settings from './settings.js';
 import { BOARDS, TEXTURES, CATALOG, ARROWS } from './looks.js';
 import * as Style from './style.js';
-import { sound, setup, finisherSound, combo, CATEGORIES } from './sound.js';
+import { sound, setup, voicer, finisherSound, combo, CATEGORIES } from './sound.js';
 import { finisher, stop as stopFinisher } from './effects.js';
+import * as Swap from './swap.js';
 import { say as quipFor } from './persona.js';
 
 const Chess = window.Chess;
@@ -96,6 +97,7 @@ document.addEventListener('click', e => {
 
 /* ---------- board ---------- */
 let gone = null;                          // where a finished-off king stays hidden (respawn off)
+let onBoard = false;                      // a puzzle is on screen, so the next one can swap in
 // "Punish it" turns the board round so the player sits where the opponent does.
 const facing = () => (puzzle.punished ? (puzzle.solver === 'w' ? 'b' : 'w') : puzzle.solver);
 function render() {
@@ -338,6 +340,7 @@ function show(name) {
     stopReplay(); gen++; speech.stop(); $('sheet').hidden = true; $('promo').hidden = true; hideToast();
     if (puzzle) setState(state === 'done' ? 'done' : 'busy');
     stopFinisher($('boardwrap'));
+    Swap.cancel(); onBoard = false;
     if (name !== 'home') V.newGreeting();
     if (name !== 'style') Style.leave();
     draw(name);
@@ -388,13 +391,14 @@ function next() {
 async function start(p) {
   if (run?.kind === 'spot') return startSpot(p);
   if (since !== null) since = null;
-  const mine = ++gen;
+  const mine = ++gen, again = p === puzzle;
   const [id, fen, moves, rating, themes] = p.raw;
   const [setup, ...solution] = moves.split(' ');
   game = new Chess(fen);
   puzzle = Object.assign(p, { punishing: false, punished: false, id, rating, themes: themes.split(' '), solution, solver: game.turn() === 'w' ? 'b' : 'w' });
   line = solution.slice();
   step = 0; selected = null; lastMove = null; hintLevel = 0; arrows = []; badge = null; clearDrawings();
+  Swap.cancel();
   board.reset(); autoHeld = false; gone = null;
   stopFinisher($('boardwrap'));
   $('fx').replaceChildren();               // a trophy notice stays for its own few seconds
@@ -406,8 +410,13 @@ async function start(p) {
   $('meta').textContent = tr('Rated {n}', { n: rating });
   const intro = puzzle.returning ? tr('You missed this one before. Second chance!') + ' ' : puzzle.review ? tr('From your mistakes.') + ' ' : '';
   say(task, intro + tr('Watch their last move.'), { event: puzzle.returning || puzzle.review ? 'returning' : 'start', chance: .4 });
-  setState('busy'); stats(); render();
-  await wait(550);
+  setState('busy'); stats();
+  const swap = onBoard && !again && !still.matches ? store.swap : 'none';
+  onBoard = true;
+  if (swap === 'none') render();
+  else await Swap.play($('boardwrap'), $('board'), swap, render, voicer(store));
+  if (mine !== gen) return;
+  await wait(swap === 'none' ? 550 : 200);
   if (mine !== gen) return;
   lastMove = game.move(X.toMove(setup));
   puzzle.startFen = game.fen();
@@ -859,6 +868,7 @@ $('board').addEventListener('click', e => {   // keyboard
 
 $('hint').onclick = hint;
 $('reset').onclick = () => start(puzzle);
+$('boardwrap').addEventListener('pointerdown', Swap.skip);
 $('main').onclick = () => {
   if (!puzzle) return;
   if (run?.kind === 'spot' && state === 'solve') return answerSpot(null);

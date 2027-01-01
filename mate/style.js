@@ -4,7 +4,8 @@ import * as P from './progress.js';
 import * as R from './rewards.js';
 import * as A from './art.js';
 import { CATALOG, BOARDS, TEXTURES, ARROWS, TITLES, FRAMES, swatch, pieceImg } from './looks.js';
-import { CATEGORIES, PACKS, setup, sample, finisherSound } from './sound.js';
+import * as Swap from './swap.js';
+import { CATEGORIES, PACKS, setup, sample, voicer, finisherSound } from './sound.js';
 import { finisher, stop, trail, SPEEDS } from './effects.js';
 import { COACHES, say } from './persona.js';
 import * as picker from './picker.js';
@@ -13,9 +14,9 @@ const $ = id => document.getElementById(id);
 let app;                                        // { store, save, equip, play }
 export const init = context => (app = context);
 
-const CATS = [['coach', tr('Coach')], ['board', tr('Board')], ['finisher', tr('Finishers')], ['effects', tr('Trails')], ['sound', tr('Sound')],
+const CATS = [['coach', tr('Coach')], ['board', tr('Board')], ['finisher', tr('Animations')], ['effects', tr('Trails')], ['sound', tr('Sound')],
   ['card', tr('Player card')], ['places', tr('Places')], ['rewards', tr('Rewards')]];
-const HOME = { mascot: 'coach', aura: 'coach', board: 'board', texture: 'board', pieces: 'board', finish: 'board', glow: 'board', finisher: 'finisher', trail: 'effects', sound: 'sound', title: 'card', frame: 'card', backdrop: 'places' };
+const HOME = { mascot: 'coach', aura: 'coach', board: 'board', texture: 'board', pieces: 'board', finish: 'board', glow: 'board', finisher: 'finisher', swap: 'finisher', trail: 'effects', sound: 'sound', title: 'card', frame: 'card', backdrop: 'places' };
 const names = type => (type === 'texture' ? Object.fromEntries(Object.entries(TEXTURES).map(([k, t]) => [k, t[0]])) : CATALOG[type].items);
 let cat = 'coach', pick = null /* { type, key } being looked at */, soundCat = 'move', fresh = new Set();
 
@@ -52,6 +53,16 @@ function mini(choice, pieces, cls = '') {
   return `<div class="mini boardfx ${cls}" data-board="${choice.board}" data-glow="${choice.glow}" data-move="${choice.glowMove}" style="${vars}${glow}"><span class="aglow" aria-hidden="true"><i></i></span><span class="asheen" aria-hidden="true"><i></i></span><div class="grid">${html}</div></div>`;
 }
 const POSITION = { board: { 1: 'bk', 3: 'bn', 4: 'wp', 6: 'bb', 9: 'wq', 11: 'wr' }, finisher: { 2: 'bk', 5: 'wq', 10: 'wk' }, effects: { 8: 'wn', 3: 'bp' } };
+// A whole board, because a swap needs both armies to make sense.
+const START = ['r.bq.rk./pp..bppp/..n..n../...pp.../..B.P.../..NP.N../PPP..PPP/R.BQ.RK.', '......k./.....ppp/....p.../...n..../.q....../.P...QP./.....PBP/...R..K.'];
+let shown = 0;
+const squares = (choice, rows) => rows.split('/').flatMap((row, r) => [...row].map((ch, c) =>
+  `<span class="sq ${(r + c) % 2 ? 'dark' : ''}">${ch === '.' ? '' : pieceImg(choice.pieces, ch === ch.toUpperCase() ? 'w' : 'b', ch.toLowerCase(), choice.finish)}</span>`)).join('');
+function swapPreview(choice) {
+  const [, light, dark] = BOARDS[choice.board] || BOARDS.lavender;
+  return `<div class="swapshow" style="--sq-l:${light || choice.light};--sq-d:${dark || choice.dark}"><div class="swapboard">${squares(choice, START[shown])}</div></div>
+    <div class="tries"><button data-demo>${tr('Play it again')}</button></div>`;
+}
 function preview(choice) {
   if (cat === 'coach') {
     const skin = choice.mascot;
@@ -60,6 +71,7 @@ function preview(choice) {
       <div class="tries">${[['home', tr('Greet')], ['win', tr('Win')], ['mistake', tr('Mistake')], ['mate', tr('Checkmate')]].map(([e, n]) => `<button data-react="${e}">${n}</button>`).join('')}</div>`;
   }
   if (cat === 'board') return mini(choice, POSITION.board);
+  if (cat === 'finisher' && pick?.type === 'swap') return swapPreview(choice);
   if (cat === 'finisher') return mini(choice, POSITION.finisher) + `<div class="tries"><button data-demo>${tr('Play it again')}</button></div>`;
   if (cat === 'effects') {
     const at = i => `${(i % 4) + .5},${(i / 4 | 0) + .5}`;
@@ -124,7 +136,7 @@ function body() {
   if (cat === 'coach') return tiles('mascot') + tiles('aura') + toggle('chatter', tr('Coach comments during puzzles'), s.chatter);
   if (cat === 'board') return (editing() ? picker.html() : '') + (glowing() ? picker.glowHtml(s.glowMove) : '') + tiles('board', tr('Board colors'))
     + tiles('texture') + tiles('pieces', tr('Pieces')) + tiles('finish', tr('Shiny finish, for any set')) + tiles('glow', tr('Glow around the board'), 'two');
-  if (cat === 'finisher') return toggle('respawn', tr('King respawns after the finisher'), s.respawn) + tiles('finisher', tr('Plays when you deliver checkmate'));
+  if (cat === 'finisher') return toggle('respawn', tr('King respawns after the finisher'), s.respawn) + tiles('finisher', tr('Plays when you deliver checkmate')) + tiles('swap', tr('Plays when the next puzzle arrives'));
   if (cat === 'effects') return speeds('slide', tr('Piece slide')) + speeds('trailSpeed', tr('Trail fade')) + tiles('trail') + `<h2 class="group">${tr('Arrow colors')}</h2>` + arrowRow('arrowUser', tr('Your drawings')) + arrowRow('arrowGood', tr('Good ideas')) + arrowRow('arrowBad', tr('Threats'));
   if (cat === 'sound') {
     const c = setup(s, soundCat);
@@ -150,6 +162,7 @@ function body() {
 
 /* ---------- drawing the screen ---------- */
 function paint({ keep = true } = {}) {
+  Swap.cancel();
   const box = $('styleBody'), at = box.scrollTop, row = $('cats').scrollLeft;
   stop($('stage'));
   $('cats').innerHTML = CATS.map(([k, n]) => `<button data-cat="${k}" aria-pressed="${k === cat}">${n}${[...fresh].some(id => HOME[id.split(':')[0]] === k) ? '<i class="dot"></i>' : ''}</button>`).join('');
@@ -171,10 +184,16 @@ export function show(open) {
   markSeen();
   paint({ keep: false });
 }
-export function leave() { pick = null; picker.load(app.store); if ($('stage')) stop($('stage')); }
+export function leave() { Swap.cancel(); pick = null; picker.load(app.store); if ($('stage')) stop($('stage')); }
 
 function demo() {
   const s = app.store, choice = look(), box = $('stage').querySelector('.mini');
+  if (cat === 'finisher' && pick?.type === 'swap') {
+    const host = $('stage').querySelector('.swapshow');
+    if (!host || choice.swap === 'none' || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    const grid = host.firstElementChild;
+    return Swap.play(host, grid, choice.swap, () => { shown = 1 - shown; grid.innerHTML = squares(choice, START[shown]); }, voicer(s));
+  }
   if (cat === 'sound') {
     const pack = pick?.type === 'sound' ? pick.key : setup(s, soundCat).pack;
     return sample(s, soundCat, pack);
@@ -199,6 +218,7 @@ function demo() {
 export function bind() {
   const screen = $('style');
   screen.addEventListener('click', e => {
+    if (e.target.closest('.swapshow')) return Swap.skip();
     const el = e.target.closest('button');
     if (!el) return;
     const d = el.dataset, s = app.store;

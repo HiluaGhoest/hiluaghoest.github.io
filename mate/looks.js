@@ -1,4 +1,5 @@
 // The boards, textures and piece sets a player can choose.
+import { SWAPS } from './swap.js';
 import { tr } from './i18n.js';
 import PIECES from './pieces.js';
 import { mascot, scenery, AURAS, PLACES, SKINS, icon } from './art.js';
@@ -96,13 +97,14 @@ export const CATALOG = {
   board: { kind: tr('Board'), items: Object.fromEntries(Object.entries(BOARDS).map(([k, b]) => [k, b[0]])), base: 'lavender' },
   texture: { kind: tr('Board texture'), base: 'none' }, pieces: { kind: tr('Piece set'), items: PIECE_SETS, base: 'cburnett' },
   finish: { kind: tr('Piece finish'), items: FINISHES, base: 'none' }, glow: { kind: tr('Board glow'), items: GLOWS, base: 'none' },
-  finisher: { kind: tr('Checkmate finisher'), items: FINISHERS, base: 'shatter' }, trail: { kind: tr('Move trail'), items: TRAILS, base: 'off' },
+  finisher: { kind: tr('Checkmate finisher'), items: FINISHERS, base: 'shatter' }, swap: { kind: tr('Board swap'), items: SWAPS, base: 'none' }, trail: { kind: tr('Move trail'), items: TRAILS, base: 'off' },
   sound: { kind: tr('Sound pack'), items: PACKS, base: 'classic' }, title: { kind: tr('Player title'), items: TITLES, base: 'newcomer' },
   frame: { kind: tr('Card frame'), items: FRAMES, base: 'plain' }, backdrop: { kind: tr('Home backdrop'), items: BACKDROPS, base: 'auto' },
 };
 export const KINDS = Object.fromEntries(Object.entries(CATALOG).map(([k, c]) => [k, c.kind]));
 const FINISHER_ICON = { none: 'close', shatter: 'shards', inferno: 'flame', lightning: 'bolt', frozen: 'snow', blade: 'slash', meteor: 'meteor',
   petrify: 'stone', pixel: 'pixels', deleted: 'glitch', graveyard: 'grave', dethroned: 'crown', stampede: 'path', blackhole: 'hole' };
+const SWAP_ICON = { none: 'close', sweep: 'slash', vortex: 'hole', beam: 'bolt', regroup: 'path', colossus: 'crown', puppet: 'stone' };
 const urls = {};
 // A finish is built from live filters, which a phone would rework on every frame of a moving piece.
 // So each finished piece is drawn once into an ordinary picture, which then takes the filtered one's place.
@@ -136,6 +138,7 @@ export function swatch(type, key, store) {
   if (type === 'mascot') return `<span class="sw sw-mascot">${mascot('idle', '', key, 'none')}</span>`;
   if (type === 'aura') return `<span class="sw sw-mascot">${mascot('idle', '', store.mascot, key)}</span>`;
   if (type === 'finisher') return `<span class="sw sw-fx f-${key}">${icon(FINISHER_ICON[key])}</span>`;
+  if (type === 'swap') return `<span class="sw sw-fx">${icon(SWAP_ICON[key])}</span>`;
   if (type === 'trail') return `<span class="sw sw-trail t-${key}"><i></i><i></i><i></i></span>`;
   if (type === 'sound') return `<span class="sw sw-fx s-${key}">${icon('speaker')}</span>`;
   if (type === 'title') return `<span class="sw sw-title">${icon('crown')}</span>`;
