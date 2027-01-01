@@ -8,7 +8,8 @@ export const SWAPS = { none: tr('No animation'), sweep: tr('Table sweep'), vorte
 let wrap, board, canvas, ctx2, cell, dpr, now, voice, sound;
 let run = 0, frame = 0, clock = 0, last = 0, hurry = false, wait = [], tweens = [];
 let under = [], over = [], behind = 0, cast = [], camera;
-const art = new Map();                      // piece pictures, drawn once and reused
+const art = new Map();                      // piece pictures, drawn once and reused, by size and source
+let spare;                                  // the one canvas, kept between swaps
 
 /* ---------- a small animation engine: the same keyframes as CSS, painted by hand ---------- */
 // cubic-bezier(x1,y1,x2,y2) solved for y at a given x
@@ -149,14 +150,16 @@ function disc(key, paint, mask = true) {
   }));
 }
 const sweepOf = stops => (c, m) => { const g = c.createConicGradient(-Math.PI / 2, m, m); stops.forEach(([o, col]) => g.addColorStop(o, col)); c.fillStyle = g; };
-function portal(delay, dur) {
+function portalDiscs() {
   const violet = 'rgba(169,139,255,0)', pink = 'rgba(255,154,213,0)', blue = 'rgba(127,216,255,0)';
-  const discs = [
+  return [
     [disc('hole', (c, m, far) => { const g = c.createRadialGradient(m, m, 0, m, m, far); g.addColorStop(.3, '#000'); g.addColorStop(.46, '#4a2bd0'); g.addColorStop(.68, 'rgba(74,43,208,0)'); c.fillStyle = g; }), 1.25, 540],
     [disc('arms', sweepOf([[0, violet], [.17, '#a98bff'], [.3, violet], [.5, '#fff'], [.65, violet], [.82, '#6a4cf0'], [1, 'rgba(106,76,240,0)']])), 1, 900],
     [disc('tint', sweepOf([[0, '#ff9ad5'], [.25, pink], [.5, blue], [.62, '#7fd8ff'], [.75, blue], [1, blue]])), .7, -720],
   ];
-  discs.forEach(([image, size, turn]) => anim(sprite(.8 * cell, .8 * cell, 6.4 * cell, 6.4 * cell, picture(image), { under: true, opacity: 0 }),
+}
+function portal(delay, dur) {
+  portalDiscs().forEach(([image, size, turn]) => anim(sprite(.8 * cell, .8 * cell, 6.4 * cell, 6.4 * cell, picture(image), { under: true, opacity: 0 }),
     [{ transform: 'scale(0) rotate(0deg)', opacity: 0 }, { transform: `scale(${size}) rotate(${turn * .35}deg)`, opacity: 1, offset: .3 }, { transform: `scale(${size * 1.25}) rotate(${turn * .8}deg)`, opacity: 1, offset: .82 }, { transform: `scale(0) rotate(${turn}deg)`, opacity: 0 }], { delay, duration: dur, easing: 'linear' }));
 }
 function spiral(delay, n) { for (let i = 0; i < n; i++) { const a = rnd(0, 6.283), R = rnd(3, 5.5) * px(), path = k => `translate(${Math.cos(a + k * 3.4) * R * (1 - k)}px,${Math.sin(a + k * 3.4) * R * (1 - k)}px)`;
@@ -172,13 +175,43 @@ function string(p, d, way) {
   anim(line, way === 'out' ? [{ transform: 'scaleY(0)', opacity: 1 }, { transform: 'scaleY(1)', opacity: 1, offset: .3 }, { transform: 'scaleY(1)', opacity: 1, offset: .65 }, { transform: 'scaleY(0)', opacity: 0 }]
     : [{ transform: 'scaleY(0)', opacity: 1 }, { transform: 'scaleY(1)', opacity: 1, offset: .5 }, { transform: 'scaleY(1)', opacity: 1, offset: .82 }, { transform: 'scaleY(0)', opacity: 0 }], { delay: d, duration: way === 'out' ? 950 : 1000 });
 }
-const picture_of = src => {
-  if (!art.has(src)) {
+const pixels = () => Math.min(2, devicePixelRatio || 1);
+const stampSize = (width, scale) => Math.min(320, Math.round(width / 8 * scale * 2));
+const picture_of = (src, size = stampSize(cell * 8, dpr)) => {
+  const key = `${size}:${src}`;
+  if (!art.has(key)) {
     const image = new Image(); image.src = src;
-    art.set(src, image.decode().then(() => stamp(Math.min(320, Math.round(cell * dpr * 2)), (c, n) => c.drawImage(image, 0, 0, n, n))).catch(() => image));
+    art.set(key, image.decode().then(() => stamp(size, (c, n) => c.drawImage(image, 0, 0, n, n))).catch(() => image));
   }
-  return art.get(src);
+  return art.get(key);
 };
+// The canvas reaches a little past the board so pieces can fly off it. Resizing allocates, so only when needed.
+function sheet(width, scale) {
+  spare ||= Object.assign(document.createElement('canvas'), { className: 'swapcanvas' });
+  const w = Math.round(width * 1.25 * scale), h = Math.round(width * 1.75 * scale);
+  if (spare.width !== w || spare.height !== h) { spare.width = w; spare.height = h; }
+  const c = spare.getContext('2d');
+  c.setTransform(1, 0, 0, 1, 0, 0);
+  c.clearRect(0, 0, w, h);
+  return spare;
+}
+const idle = window.requestIdleCallback ? fn => requestIdleCallback(fn, { timeout: 1500 }) : fn => setTimeout(fn, 200);
+// Builds, in quiet moments, what the next swap will need, so that its first frame is not late.
+export function prepare(host, squares, kind) {
+  const width = host.offsetWidth;
+  if (!STYLES[kind] || !width) return;
+  const scale = pixels(), size = stampSize(width, scale);
+  const jobs = [...new Set([...squares.querySelectorAll('img[data-p]')].map(i => i.getAttribute('src')))].map(src => () => picture_of(src, size).then(warm));
+  if (kind === 'vortex') for (let i = 0; i < 3; i++) jobs.push(() => warm(portalDiscs()[i][0]));
+  // drawing a stamp once uploads it now instead of during the show
+  function warm(image) {
+    if (canvas) return;
+    const c = sheet(width, scale).getContext('2d');
+    c.drawImage(image, 0, 0, 1, 1); c.clearRect(0, 0, 1, 1);
+  }
+  const step = () => { if (canvas || !jobs.length) return; jobs.shift()(); idle(step); };
+  idle(step);
+}
 // Pieces go above everything that was put behind them.
 function make(p) {
   const s = { x: p.c * cell, y: p.r * cell, w: cell, h: cell, paint: picture(p.image, .03), z: 0, base: 1, o: 1, ox: .5, oy: .5, once: false, jolt: null, r: p.r, c: p.c };
@@ -296,14 +329,13 @@ export async function play(host, squares, kind, change, notes) {
   if (!STYLES[kind]) return change();
   wrap = host; board = squares; sound = notes; voice = notes || (() => {});
   const mine = run, style = STYLES[kind];
-  cell = wrap.offsetWidth / 8; dpr = Math.min(2, devicePixelRatio || 1);
+  cell = wrap.offsetWidth / 8; dpr = pixels();
   const old = read();
   await ready(old);                          // the pictures are already on screen, so this is instant
   if (mine !== run) return;
   change();
   const next = read(), coming = ready(next);
-  // one canvas, reaching a little past the board so pieces can fly off it
-  canvas = Object.assign(document.createElement('canvas'), { className: 'swapcanvas', width: Math.round(10 * cell * dpr), height: Math.round(14 * cell * dpr) });
+  canvas = sheet(cell * 8, dpr);
   ctx2 = canvas.getContext('2d');
   ctx2.setTransform(dpr, 0, 0, dpr, cell * dpr, 3 * cell * dpr);
   camera = { w: 0, h: 0 };
@@ -323,6 +355,6 @@ export async function play(host, squares, kind, change, notes) {
       await style.in(now);
     }
   } finally {
-    if (mine === run) teardown();
+    if (mine === run) { teardown(); prepare(host, squares, kind); }
   }
 }

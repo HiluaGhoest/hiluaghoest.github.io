@@ -37,11 +37,40 @@ R.award(store, P.dayOf());
 M.seedRivals(store);
 if (store.solved || store.xp) store.welcomed = true;
 let frozen = false;                      // set while the save is being swapped, just before reloading
+// Writing the whole save takes a while, so writes wait for a quiet moment and share one.
+let unsaved = false;
 function save() {
   if (frozen) return;
+  const queued = unsaved;
+  unsaved = true;
+  if (document.hidden) return flush();     // there may be no later
+  if (queued) return;
+  if (window.requestIdleCallback) requestIdleCallback(flush, { timeout: 1000 });
+  else setTimeout(flush, 200);
+}
+function flush() {
+  if (!unsaved || frozen) return;
+  unsaved = false;
   store.seen = [...seen].slice(-6000);
   try { localStorage.setItem('mate2', JSON.stringify(store)); } catch {}
 }
+// For callers about to read the save back, copy it or reload.
+function saveNow() { settle(); save(); flush(); }
+
+// The moved piece gets a frame on screen before the slow part of judging it. Anything that
+// would change the puzzle or leave it calls settle() first, so that work is never lost.
+let owed = null;
+function afterPaint(work) {
+  const job = () => { if (owed === job) { owed = null; work(); } };
+  owed = job;
+  if (document.hidden) return job();       // no frames while hidden
+  requestAnimationFrame(() => setTimeout(job, 0));
+  setTimeout(job, 200);
+}
+function settle() { owed?.(); }
+function leaving() { settle(); flush(); }
+document.addEventListener('visibilitychange', () => { if (document.hidden) leaving(); });
+addEventListener('pagehide', leaving);
 
 /* ---------- state ---------- */
 let pack = null, all = null, screen = 'home', session = 'puzzles';
@@ -69,7 +98,8 @@ const bonusNow = () => (puzzle.failed || puzzle.hinted || puzzle.review ? 1 : P.
 function showTimer() {
   if (!puzzle) return;
   const s = Math.floor(thought()), bonus = bonusNow();
-  $('timer').textContent = `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}${bonus > 1 ? `  ×${bonus}` : ''}`;
+  const text = `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}${bonus > 1 ? `  ×${bonus}` : ''}`;
+  if ($('timer').textContent !== text) $('timer').textContent = text;
 }
 setInterval(() => { if (screen === 'game' && state === 'solve') showTimer(); }, 250);
 document.addEventListener('visibilitychange', () => {
@@ -216,7 +246,7 @@ function stopReplay() {
 }
 function startReplay() {
   if (!puzzle) return;
-  gen++; autoHeld = true;
+  settle(); gen++; autoHeld = true;
   const wrong = state === 'review', u = puzzle.undo;
   const beats = wrong
     ? X.replay({ fen: u.fen, ucis: u.line, me: puzzle.solver, before: u.fenBefore, uci: u.uci, sentences: u.sentences, cp: u.cp })
@@ -333,6 +363,7 @@ function hideToast() {
   toastTimer = setTimeout(() => { t.hidden = true; t.classList.remove('out'); }, 260);
 }
 function show(name) {
+  settle();
   screen = name;
   for (const id of [...HUBS, 'game']) $(id).hidden = id !== name;
   $('nav').hidden = name === 'game';
@@ -359,11 +390,35 @@ $('nav').onclick = e => {
   history.replaceState({ name }, ''); show(name);
 };
 /* ---------- puzzles ---------- */
+// Each pool laid out by rating once, so a rating window is just a slice of it.
+const byRating = new WeakMap();
+function byRatingOf(pool) {
+  let r = byRating.get(pool);
+  if (!r) {
+    const buckets = [], start = [];
+    for (const p of pool) (buckets[p[3]] ||= []).push(p);
+    const list = [];
+    for (let i = 0; i < buckets.length; i++) { start[i] = list.length; if (buckets[i]) for (const p of buckets[i]) list.push(p); }
+    byRating.set(pool, r = { list, at: n => (n <= 0 ? 0 : n < start.length ? start[n] : list.length) });
+  }
+  return r;
+}
 function pick() {
   const pool = store.mode === 'shuffle' ? (all ||= Object.values(pack).flat()) : pack[store.mode];
+  const { list, at } = byRatingOf(pool);
+  const open = p => !seen.has(p[0]) && !store.mistakes[p[0]];
   for (const width of [100, 250, 600, 4000]) {
-    const near = pool.filter(p => Math.abs(p[3] - store.rating) <= width && !seen.has(p[0]) && !store.mistakes[p[0]]);
-    if (near.length >= 5) return near[Math.floor(Math.random() * near.length)];
+    const from = at(Math.ceil(store.rating - width)), size = at(Math.floor(store.rating + width) + 1) - from;
+    let found = 0;
+    for (let i = 0; i < size && found < 5; i++) if (open(list[from + i])) found++;
+    if (found < 5) continue;
+    // random tries are almost always enough; either way every open puzzle is equally likely
+    for (let i = 0; i < 40; i++) {
+      const p = list[from + Math.floor(Math.random() * size)];
+      if (open(p)) return p;
+    }
+    const near = list.slice(from, from + size).filter(open);
+    return near[Math.floor(Math.random() * near.length)];
   }
   seen.clear();
   return pool[Math.floor(Math.random() * pool.length)];
@@ -391,6 +446,7 @@ function next() {
 }
 async function start(p) {
   if (run?.kind === 'spot') return startSpot(p);
+  settle();
   if (since !== null) since = null;
   const mine = ++gen, again = p === puzzle;
   const [id, fen, moves, rating, themes] = p.raw;
@@ -414,10 +470,10 @@ async function start(p) {
   setState('busy'); stats();
   const swap = onBoard && !again && !still.matches ? store.swap : 'none';
   onBoard = true;
-  if (swap === 'none') render();
+  if (swap === 'none') { render(); Swap.prepare($('boardwrap'), $('board'), store.swap); }
   else await Swap.play($('boardwrap'), $('board'), swap, render, voicer(store));
   if (mine !== gen) return;
-  await wait(swap === 'none' ? 550 : 200);
+  await wait(swap === 'none' ? 300 : 200);
   if (mine !== gen) return;
   lastMove = game.move(X.toMove(setup));
   puzzle.startFen = game.fen();
@@ -431,6 +487,7 @@ async function start(p) {
 }
 function play(name) {
   if (!pack) return;
+  settle();
   if (name === 'mistakes' && !Object.keys(store.mistakes).length)
     return V.home(tr('No mistakes saved yet. Any puzzle you miss from now on will appear here.'));
   run = null;
@@ -546,7 +603,7 @@ function reward() {
 
 /* ---------- moving ---------- */
 function punish() {
-  stopReplay(); gen++;
+  settle(); stopReplay(); gen++;
   game = new Chess(puzzle.undo.fen);
   puzzle.punishing = puzzle.punished = true;
   puzzle.punishMisses = 0;
@@ -584,7 +641,9 @@ async function attempt(mv) {
   const uci = X.uciOf(played);
   selected = null; lastMove = played; arrows = []; badge = null; clearDrawings();
   render(); sfx.move(played);
-
+  afterPaint(() => judgeMove({ mine, fenBefore, previous, played, uci }));
+}
+async function judgeMove({ mine, fenBefore, previous, played, uci }) {
   if (uci === line[step] || game.in_checkmate()) {
     const rest = game.in_checkmate() ? [uci] : line.slice(step);
     return correct(fenBefore, rest, mine);
@@ -723,6 +782,7 @@ function endGame() {
 }
 
 function retry() {
+  settle();
   const u = puzzle.undo;
   gen++;
   puzzle.punishing = puzzle.punished = false;
@@ -868,10 +928,11 @@ $('board').addEventListener('click', e => {   // keyboard
 });
 
 $('hint').onclick = hint;
-$('reset').onclick = () => start(puzzle);
+$('reset').onclick = () => { settle(); start(puzzle); };
 $('boardwrap').addEventListener('pointerdown', Swap.skip);
 $('main').onclick = () => {
   if (!puzzle) return;
+  settle();
   if (run?.kind === 'spot' && state === 'solve') return answerSpot(null);
   if (puzzle.punishing) return retry();
   if (state === 'review') return run?.oneShot && puzzle.failed ? onward() : retry();
@@ -897,6 +958,7 @@ function giveUp() {
 }
 function startRun(next) {
   if (!pack) return;
+  settle();
   run = next; run.before = store.best; session = next.kind; puzzle = null;
   $('topicsBtn').hidden = true;
   if (screen === 'home') go('game');
@@ -1069,6 +1131,7 @@ function openTopics() {
 }
 function chooseTopic(k) {
   if (!pack) return;
+  settle();
   store.mode = k; save();
   offerLesson(k, () => { puzzle = null; play('puzzles'); });
 }
@@ -1077,6 +1140,7 @@ $('topics').onclick = e => {
   const k = e.target.closest('[data-k]')?.dataset.k;
   if (k || e.target === $('topics') || e.target.closest('.shut')) $('topics').close();
   if (!k || !pack) return;
+  settle();
   store.mode = k; save();
   $('topicName').textContent = V.modeName();
   offerLesson(k, next);
@@ -1170,7 +1234,7 @@ V.init({ store, save, play, go, startMode, setGoal, setName, newSet: theme => { 
 Style.init({ store, save, equip });
 board.init({ store });
 haptics.init(store);
-settings.init({ store, save, changed, read, sfx, paintBars, freeze: () => (frozen = true) });
+settings.init({ store, save: saveNow, changed, read, sfx, paintBars, freeze: () => (frozen = true) });
 Style.bind();
 // A new version installs behind the running one. Offer the restart once it has taken over.
 function watchForUpdates() {

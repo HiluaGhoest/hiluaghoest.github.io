@@ -42,6 +42,9 @@ header:has(.chip.test) .chip.lvl{display:none}
 @keyframes twinkle{from{opacity:.25;scale:.55}to{opacity:1;scale:1.1}}
 @keyframes sweep{0%,45%{translate:0}90%,100%{translate:170px}}
 @keyframes flicker{to{translate:2px -2px;opacity:.85}}
+#game .mascot .m-glint{animation-iteration-count:3}
+#game .mascot .m-sweep{animation-iteration-count:2}
+#game .mascot .m-flame{animation-iteration-count:6}
 .mascot[data-skin=gilded][data-act=win] .m-body{animation:nod 1.1s ease-in-out 2;transform-origin:60px 100px}
 .mascot[data-skin=crystal][data-act=win] .m-body{animation:hop .6s ease-out 2}
 .mascot[data-skin=cosmic][data-act=win] .m-body{animation:float 1.8s ease-in-out}

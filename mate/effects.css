@@ -94,12 +94,12 @@ i.mtrail.t-arc{box-shadow:0 0 8px 3px #9c86ff}
 .mascot[data-react=streak] .rx-bit { animation-iteration-count: 2; }
 .mascot[data-react=mate] .rx-bit { animation: rxfall 1.6s ease-in 2 forwards; }
 .rx-sign { animation: rxsign 1.8s cubic-bezier(.2, 1.6, .4, 1) forwards; transform-box: fill-box; transform-origin: center; }
-.rx-dot { animation: rxdot 1.5s ease-in-out infinite both; }
+.rx-dot { animation: rxdot 1.5s ease-in-out 4 backwards; }
 .mascot[data-skin][data-react=great] .m-body { animation: rxpop .7s ease-out; transform-origin: 60px 110px; }
 .mascot[data-skin][data-react=mate] .m-body { animation: rxleap 1.3s ease-in-out; transform-origin: 60px 70px; }
 .mascot[data-skin][data-react=streak] .m-body { animation: hop .45s ease-out 3; }
 .mascot[data-skin][data-react=goal] .m-body { animation: dance .7s ease-in-out 3; transform-origin: 60px 110px; }
-.mascot[data-skin][data-react=think] .m-body { animation: ponder 3.2s ease-in-out infinite; transform-origin: 60px 110px; }
+.mascot[data-skin][data-react=think] .m-body { animation: ponder 3.2s ease-in-out 2; transform-origin: 60px 110px; }
 @keyframes rxfly { 0% { opacity: 1; scale: .3; } 70% { opacity: 1; } 100% { translate: var(--x) var(--y); opacity: 0; } }
 @keyframes rxfall { 0% { opacity: 0; } 15%, 80% { opacity: 1; } 100% { translate: 0 var(--y); rotate: 90deg; opacity: 0; } }
 @keyframes rxsign { 0% { opacity: 0; scale: .2; } 20%, 80% { opacity: 1; scale: 1; } 100% { opacity: 0; } }
@@ -109,9 +109,27 @@ i.mtrail.t-arc{box-shadow:0 0 8px 3px #9c86ff}
 @keyframes ponder { 25% { rotate: -5deg; } 75% { rotate: 5deg; } }
 @media (prefers-reduced-motion: reduce) { .aura, .aura *, .mascot[data-react] .m-body, .rx * { animation: none !important; } .rx-bit { display: none; } }
 
+/* Animated parts of the coach are inside one drawing, so every frame of them is painted again. During a puzzle they
+   play for a few seconds and rest (Home and Style keep looping), and they hold still while the board changes.
+   Even counts end an "alternate" animation where it began. */
+#game .mascot .aura-embers path { animation-iteration-count: 4; }
+#game .mascot .aura-storm path { animation-iteration-count: 3; }
+#game .mascot :is(.aura-petals, .aura-frost) > * { animation-iteration-count: 2; }
+#game .mascot :is(.aura-fireflies, .aura-shadow, .aura-pieces) > * { animation-iteration-count: 2; }
+#game .mascot .aura-ring { animation-iteration-count: 4; }
+#game .mascot .aura-sigil { animation-iteration-count: 3; }
+#game .mascot .aura-orbit { animation-iteration-count: 1; }
+/* the rays repeat every 45 degrees, so three small turns at the same speed end unnoticed */
+#game .mascot .aura-rays { animation: turnray 1.75s linear 3; }
+@keyframes turnray { to { rotate: 45deg; } }
+#game:has(.swapping) .mascot :is(.aura, .aura *, .m-glint, .m-sweep, .m-flame, .rx-dot) { animation-play-state: paused; }
+@media (prefers-reduced-motion: reduce) { #game .mascot .aura-rays { animation: none; } }
+
 /* ---------- board swaps ---------- */
 .swapcanvas{position:absolute;left:-12.5%;top:-37.5%;width:125%;height:175%;pointer-events:none;z-index:4}
 .swapping .sq img{visibility:hidden}
+/* its own layer, so the screen shake moves the board instead of painting it again */
+.swapping{will-change:transform}
 .swapping>:first-child{background:#1d1a3d}
 .swapping .aglow,.swapping .asheen{animation-play-state:paused}.swapping .aglow i,.swapping .asheen i{animation-play-state:paused}
 #game{overflow-x:clip}
