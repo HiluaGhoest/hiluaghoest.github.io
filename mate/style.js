@@ -19,6 +19,7 @@ const CATS = [['coach', tr('Coach')], ['board', tr('Board')], ['finisher', tr('A
   ['card', tr('Player card')], ['places', tr('Places')], ['shards', tr('Shards')], ['rewards', tr('Rewards')]];
 const HOME = { mascot: 'coach', aura: 'coach', board: 'board', texture: 'board', pieces: 'board', finish: 'board', glow: 'board', finisher: 'finisher', swap: 'finisher', trail: 'effects', sound: 'sound', title: 'card', frame: 'card', cardbg: 'card', statue: 'places', backdrop: 'places' };
 const names = type => (type === 'texture' ? Object.fromEntries(Object.entries(TEXTURES).map(([k, t]) => [k, t[0]])) : CATALOG[type].items);
+let mine = false;                               // show only what is owned
 let cat = 'coach', pick = null /* { type, key } being looked at */, soundCat = 'move', fresh = new Set();
 
 const equippedKey = type => (type === 'sound' ? setup(app.store, soundCat).pack : app.store[type]);
@@ -33,11 +34,11 @@ export const unseen = s => R.earned(s).filter(id => !s.seenItems.includes(id));
 
 /* ---------- player card (also used on the home screen) ---------- */
 export function playerCard(s, choice = s) {
-  const lv = P.level(s.xp), won = Object.keys(s.awards).length;
+  const rank = P.rank(s.rating), won = Object.keys(s.awards).length;
   const shown = (s.showcase.length ? s.showcase.filter(id => s.awards[id]) : Object.keys(s.awards).slice(-3)).slice(0, 3);
   return `<span class="pcard fr-${choice.frame}${choice.cardbg && choice.cardbg !== 'none' ? ' painted' : ''}"${cardStyle(choice.cardbg || 'none')}><span class="face">${A.mascot('idle', '', choice.mascot, choice.aura)}</span>
-    <span class="who"><strong>${s.name ? `${s.name} · ` : ''}${TITLES[choice.title] || TITLES.newcomer}</strong><small>${tr('Level {level} · {n} of {total} trophies', { level: lv.level, n: won, total: R.ACHIEVEMENTS.length })}</small>
-    <span class="meter"><i style="width:${lv.into / lv.need * 100}%"></i></span></span>
+    <span class="who"><strong>${s.name ? `${s.name} · ` : ''}${TITLES[choice.title] || TITLES.newcomer}</strong><small>${tr('{rank} {rating} · {n} of {total} trophies', { rank: rank.name, rating: s.rating, n: won, total: R.ACHIEVEMENTS.length })}</small>
+    <span class="meter"><i style="width:${rank.part * 100}%"></i></span></span>
     <span class="cups">${[0, 1, 2].map(i => `<i>${shown[i] ? A.medal(shown[i]) : ''}</i>`).join('')}</span></span>`;
 }
 
@@ -116,7 +117,7 @@ function stage() {
 /* ---------- tiles ---------- */
 function tiles(type, title, wide = '') {
   const s = app.store;
-  return `<h2 class="group">${title || CATALOG[type].kind}</h2><div class="items ${wide}">` + Object.entries(names(type)).map(([key, name]) => {
+  return `<h2 class="group">${title || CATALOG[type].kind}</h2><div class="items ${wide}">` + Object.entries(names(type)).filter(([key]) => !mine || !R.lockInfo(s, type, key)).map(([key, name]) => {
     const lock = R.lockInfo(s, type, key), on = equippedKey(type) === key, looking = pick?.type === type && pick.key === key;
     return `<button class="item${looking ? ' looking' : ''}${on ? ' on' : ''}${lock ? ' locked' : ''}" data-type="${type}" data-key="${key}"
       aria-pressed="${looking}" aria-label="${name}${lock ? ', ' + tr('locked') : on ? ', ' + tr('equipped') : ''}">
@@ -175,6 +176,7 @@ function shardList(s) {
         const need = (g + 1) * Shards.PER_REWARD;
         return Array.from({ length: Shards.PER_REWARD }, (_, i) => `<i class="${need - Shards.PER_REWARD + i < n ? 'on' : ''}"></i>`).join('') + Shards.gem(c.color, n >= need ? 'shardbig' : 'shardbig dim');
       }).join('')}</div>
+      ${done ? `<button class="btn ghost shardwear" data-wear="${c.id}">${tr('Wear the whole set')}</button>` : ''}
       ${n >= Shards.PER_REWARD ? `<p class="shardwon">${Shards.REWARDS.filter(r => n >= r.need).map(r => `<button data-goto="${r.type}" data-key="${Shards.keyOf(c.id)}">${r.name}</button>`).join('')}</p>` : ''}</article>`;
   };
   return `<p class="lead">${tr('A shard drops at each quarter of your daily goal. Which one depends on the puzzles you solved to earn it.')} ${tr('Every three shards open a surprise.')}</p>
@@ -192,7 +194,7 @@ function paint({ keep = true } = {}) {
   $('cats').scrollLeft = row;
   $('stage').innerHTML = stage();
   $('stage').hidden = cat === 'rewards' || cat === 'shards';
-  $('styleItems').innerHTML = body();
+  $('styleItems').innerHTML = (cat === 'shards' || cat === 'rewards' ? '' : toggle('mine', tr('Only what I own'), mine)) + body();
   box.scrollTop = keep ? at : 0;
 }
 // Anything from this category now counts as seen.
@@ -246,6 +248,14 @@ export function bind() {
     if (!el) return;
     const d = el.dataset, s = app.store;
     if (picker.click(d)) { paint(); return; }
+    if (d.wear) {
+      const key = Shards.keyOf(d.wear);
+      for (const r of Shards.REWARDS) if (r.type !== 'sound') app.equip(r.type, key);
+      app.equip('sounds', Object.fromEntries(Object.keys(CATEGORIES).map(k => [k, { ...setup(s, k), pack: key, mute: false }])));
+      paint();
+      el.blur();
+      return;
+    }
     if (d.cat) { picker.load(s); cat = d.cat; pick = null; fresh = new Set(unseen(s)); markSeen(); return paint({ keep: false }); }
     if (d.goto) { cat = HOME[d.goto]; if (d.goto === 'sound') soundCat = 'move'; pick = { type: d.goto, key: d.key }; fresh = new Set(unseen(s)); markSeen(); paint({ keep: false }); return requestAnimationFrame(demo); }
     if (d.type) {
@@ -302,6 +312,7 @@ export function bind() {
     const { id, checked, value } = e.target, s = app.store;
     const sounds = patch => app.equip('sounds', { ...s.sounds, [soundCat]: { ...setup(s, soundCat), ...patch } });
     if (id === 'chatter' || id === 'respawn') app.equip(id, checked);
+    if (id === 'mine') mine = checked;
     if (id === 'catOn') sounds({ mute: !checked });
     if (id === 'catVol') sounds({ vol: +value });
     if (e.target.dataset.hsl) return;

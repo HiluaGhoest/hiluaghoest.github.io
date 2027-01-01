@@ -26,8 +26,8 @@ s.today = 21; assert(!E.solveXP(s, { clean: true }, 'd').reached);
 
 // the first coach by the second day, and the end of the path in one to three months
 for (const g of plans) {
-  const perDay = day(g, g) + 3 * E.QUEST_XP + (E.WEEK_XP + E.EVENT_XP) / 7, days = 76000 / perDay;
-  assert((day(g, g) + 3 * E.QUEST_XP) * 2 >= 1600, `${g}: first coach`);
+  const perDay = day(g, g) + 3 * E.questXP(g) + (E.WEEK_XP + E.EVENT_XP) / 7, days = 76000 / perDay;
+  assert((day(g, g) + 3 * E.questXP(g)) * 2 >= 1600, `${g}: first coach`);
   assert(days > 28 && days < 95, `${g}: ${days}`);
 }
 

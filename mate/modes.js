@@ -31,7 +31,7 @@ function base(kind, extra) {
 }
 
 export const LEVELS = [
-  ['new', tr('I am new to chess'), 500], ['rules', tr('I know the rules'), 800],
+  ['new', tr('I am new to chess'), 400], ['rules', tr('I know the rules'), 700],
   ['club', tr('I play fairly often'), 1250], ['strong', tr('I am a strong player'), 1700],
 ];
 const STEPS = [250, 200, 150, 100, 75];

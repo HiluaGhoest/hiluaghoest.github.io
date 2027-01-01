@@ -9,7 +9,9 @@ export const PLANS = {
   100: { name: tr('Serious'), minutes: 50, pool: 1600 },
   150: { name: tr('Intense'), minutes: 75, pool: 2250 },
 };
-export const GOAL_XP = 150, QUEST_XP = 20, WEEK_XP = 280, EVENT_XP = 160;
+export const GOAL_XP = 150, WEEK_XP = 280, EVENT_XP = 160;
+// each of the three daily quests pays a share of what the plan's puzzles pay
+export const questXP = goal => Math.min(80, Math.round(PLANS[planFor(goal)].pool * .08));
 // Up to the goal a puzzle pays the plan's boosted rate, past it less the further you go. The
 // later rates are the same on every plan, so picking a smaller plan never pays better.
 const EXTRA = [[1.5, 8], [3, 5], [Infinity, 3]];

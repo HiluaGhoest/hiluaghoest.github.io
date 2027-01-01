@@ -2,7 +2,7 @@
 import * as Shards from './shards.js';
 import { tr } from './i18n.js';
 import { rivalOf, crown, LESSONS } from './modes.js';
-import { QUEST_XP } from './economy.js';
+import { questXP, planFor, PLANS, GOAL_XP } from './economy.js';
 // The path only unlocks looks. Puzzle topics are all open.
 export const PATH = [
   [200, 'board', 'midnight', 'Midnight board'],
@@ -122,7 +122,7 @@ export function quests(s, today) {
     pool.sort((a, b) => hash(today + a) - hash(today + b));
     s.quests = { day: today, list: pool.slice(0, 3).map(id => ({ id, n: 0, need: QUESTS[id].need(s.goal, due) })) };
   }
-  return s.quests.list.map(q => ({ id: q.id, n: q.n, goal: q.need, text: QUESTS[q.id].text(q.need), xp: QUEST_XP, done: q.n >= q.need }));
+  return s.quests.list.map(q => ({ id: q.id, n: q.n, goal: q.need, text: QUESTS[q.id].text(q.need), xp: questXP(s.goal), done: q.n >= q.need }));
 }
 // Returns the quests this solve finished, and pays their XP.
 export function advance(s, today, event) {
@@ -133,7 +133,7 @@ export function advance(s, today, event) {
     if (q.n >= q.need || !def.hit(event)) continue;
     q.n = def.best ? Math.min(q.need, Math.max(q.n, def.best(event))) : q.n + 1;
     if (q.n === q.need) {
-      s.xp += QUEST_XP; finished.push({ text: def.text(q.need), xp: QUEST_XP });
+      s.xp += questXP(s.goal); finished.push({ text: def.text(q.need), xp: questXP(s.goal) });
       (s.count ||= {}).quests = (s.count.quests || 0) + 1;
     }
   }
@@ -216,6 +216,13 @@ export const TROPHY_REWARDS = [
   ['redeemed', 'swap', 'sweep', 'Table sweep board swap'], ['lookout', 'swap', 'beam', 'Warp beam board swap'], ['lessons', 'swap', 'puppet', 'Puppet master board swap'],
 ].map(([trophy, type, key, name]) => ({ trophy, type, key, name: tr(name) }));
 
+export function eta(s, xp, today = s.day) {
+  const past = Object.entries(s.log || {}).filter(([d, e]) => d < today && e.xp > 0).slice(-7);
+  const usual = PLANS[planFor(s.goal)].pool + GOAL_XP + 3 * questXP(s.goal);
+  const each = past.length ? Math.max(usual / 4, past.reduce((n, [, e]) => n + e.xp, 0) / past.length) : usual;
+  const n = Math.max(1, Math.ceil((xp - s.xp) / each));
+  return n === 1 ? tr('≈ 1 day') : tr('≈ {n} days', { n });
+}
 // null when the player may use it, otherwise how to get it and how far along they are.
 export function lockInfo(s, type, key) {
   const shard = Shards.rewardOf(type, key);
@@ -233,11 +240,11 @@ export function lockInfo(s, type, key) {
   const foe = type === 'mascot' && rivalOf(key);
   if (foe) {
     if (!lockedAt(s, type, key)) return null;
-    return { how: tr('Beat {name} on the skill path', { name: foe.name }), short: tr('Rival match'), part: Math.min(1, s.xp / foe.xp), progress: s.xp >= foe.xp ? tr('The match is open') : tr('Opens at {n} XP', { n: foe.xp }) };
+    return { how: tr('Beat {name} on the skill path', { name: foe.name }), short: tr('Rival match'), part: Math.min(1, s.xp / foe.xp), progress: s.xp >= foe.xp ? tr('The match is open') : eta(s, foe.xp) };
   }
   const xp = type === 'backdrop' ? BACKDROP_XP[key] || 0 : lockedAt(s, type, key);
   if (!xp || s.xp >= xp) return null;
-  return { how: tr('Reach {n} XP on the skill path', { n: xp }), short: `${xp} XP`, part: s.xp / xp, progress: tr('{n} of {total} XP', { n: s.xp, total: xp }) };
+  return { how: tr('On the skill path'), short: eta(s, xp), part: s.xp / xp, progress: eta(s, xp) };
 }
 // Home-screen places open with the same milestones as the path's four stages.
 export const BACKDROP_XP = { courtyard: 9060, castle: 19940, throne: 29980 };

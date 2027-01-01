@@ -20,6 +20,8 @@ import { finisher, stop as stopFinisher } from './effects.js';
 import * as Swap from './swap.js';
 import * as Perf from './perf.js';
 import * as Shards from './shards.js';
+import * as Intro from './intro.js';
+import { pieceImg } from './looks.js';
 import { say as quipFor } from './persona.js';
 
 const Chess = window.Chess;
@@ -96,11 +98,13 @@ function setState(next) {
 }
 const thought = () => (puzzle.think + (since === null ? 0 : performance.now() - since)) / 1000;
 const solverMoves = () => Math.ceil(puzzle.solution.length / 2);
-const bonusNow = () => (puzzle.failed || puzzle.hinted || puzzle.review ? 1 : P.multiplier(thought(), solverMoves()));
+// a beginner's first puzzles have no clock, no speed bonus and no rating on show
+const gentle = () => store.gentle && store.solved < 20;
+const bonusNow = () => (puzzle.failed || puzzle.hinted || puzzle.review || gentle() ? 1 : P.multiplier(thought(), solverMoves()));
 function showTimer() {
   if (!puzzle) return;
   const s = Math.floor(thought()), bonus = bonusNow();
-  const text = `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}${bonus > 1 ? `  ×${bonus}` : ''}`;
+  const text = gentle() ? '' : `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}${bonus > 1 ? `  ×${bonus}` : ''}`;
   if ($('timer').textContent !== text) $('timer').textContent = text;
 }
 setInterval(() => { if (screen === 'game' && state === 'solve') showTimer(); }, 250);
@@ -410,7 +414,8 @@ function byRatingOf(pool) {
 function pick() {
   const pool = store.mode === 'shuffle' ? (all ||= Object.values(pack).flat()) : pack[store.mode];
   const { list, at } = byRatingOf(pool);
-  const open = p => !seen.has(p[0]) && !store.mistakes[p[0]];
+  const short = gentle() && store.rating <= 650;   // one move at first
+  const open = p => !seen.has(p[0]) && !store.mistakes[p[0]] && (!short || p[2].split(' ').length === 2);
   for (const width of [100, 250, 600, 4000]) {
     const from = at(Math.ceil(store.rating - width)), size = at(Math.floor(store.rating + width) + 1) - from;
     let found = 0;
@@ -468,7 +473,7 @@ async function start(p) {
   puzzle.mate = puzzle.themes.includes('mate') ? solverMoves() : 0;
   const task = puzzle.mate ? tr('Find mate in {n}', { n: puzzle.mate }) : tr('Find the best move');
   $('turn').textContent = tr('{side} to move', { side });
-  $('meta').textContent = tr('Rated {n}', { n: rating });
+  $('meta').textContent = gentle() ? '' : tr('Rated {n}', { n: rating });
   const intro = puzzle.returning ? tr('You missed this one before. Second chance!') + ' ' : puzzle.review ? tr('From your mistakes.') + ' ' : '';
   say(task, intro + tr('Watch their last move.'), { event: puzzle.returning || puzzle.review ? 'returning' : 'start', chance: .4 });
   setState('busy'); stats();
@@ -552,7 +557,7 @@ function keepStorage() {
 function reward() {
   if (puzzle.solvedOnce) return { party() {} };
   puzzle.solvedOnce = true;
-  const startXp = store.xp;
+  const startXp = store.xp, startRank = P.rank(store.rating).step;
   P.countSolve(store);
   keepStorage();
   const bonus = bonusNow(), helped = puzzle.hinted && !puzzle.failed && !run?.free, clean = !puzzle.failed && !helped && !(run?.kind === 'daily' && store.dailyMissed === run.day);
@@ -610,6 +615,10 @@ function reward() {
   for (const u of unlocked) chip(tr('Unlocked: {name}', { name: u.name }), 'big');
   for (const foe of M.RIVALS) if (!store.beaten[foe.key] && startXp < foe.xp && store.xp >= foe.xp) chip(tr('{name} challenges you', { name: foe.name[0].toUpperCase() + foe.name.slice(1) }), 'news', true);
   for (const a of won) chip(tr('Trophy: {name}', { name: a.name }), 'big');
+  const rank = P.rank(store.rating);
+  if (rank.step > startRank) chip(tr('New rank: {name}', { name: rank.name }), 'big');
+  if (store.solved === V.SHOW.quests) chip(tr('New on Home: Quests and the Daily puzzle'), 'big');
+  if (store.solved === V.SHOW.gauntlet) chip(tr('New on Home: Gauntlet'), 'big');
   const today = P.entry(store);
   if (clean) today.clean++;
   today.xp += store.xp - startXp; today.rating = store.rating;
@@ -908,6 +917,20 @@ function annotate(from, to) {
 $('clearBtn').onclick = () => { clearDrawings(); render(); };
 $('board').addEventListener('contextmenu', e => e.preventDefault());
 
+// Says how a piece moves when a beginner reaches for a square it cannot go to.
+const HOW = {
+  p: tr('A pawn walks forward, but captures diagonally.'), n: tr('The knight jumps in an L, even over other pieces.'),
+  b: tr('The bishop moves diagonally.'), r: tr('The rook moves in straight lines.'),
+  q: tr('The queen moves both ways. She is your strongest piece.'), k: tr('The king takes one step. Lose him and the game is over.'),
+};
+function teach(picked, held) {
+  const stuck = picked && !game.moves({ square: picked }).length, missed = !picked && held;
+  if (!stuck && !missed) return;
+  $('quip').textContent = stuck ? tr('That piece cannot move right now.') : HOW[game.get(held).type];
+  $('quip').hidden = false;
+}
+const introTools = { img: (color, type) => pieceImg(store.pieces, color, type, store.finish), sfx: () => sfx.move({ san: '' }), buzz };
+
 // Tap a piece then a square, or drag from one to the other.
 let downSq = null, drag = null;
 const squareAt = e => document.elementFromPoint(e.clientX, e.clientY)?.closest('#board .sq')?.dataset.sq;
@@ -923,6 +946,7 @@ $('board').addEventListener('pointerdown', e => {
   selected = p && p.color === game.turn() ? sq : null;
   if (selected) buzz('select');
   else if (held) buzz('tick');   // not a square that piece can reach
+  if (gentle()) teach(selected, held);
   downSq = selected;
   drag = selected ? { sq, id: e.pointerId, x: e.clientX, y: e.clientY, touch: e.pointerType !== 'mouse', lifted: false } : null;
   render();
@@ -1033,7 +1057,7 @@ async function startSpot(p) {
   board.reset(); stopFinisher($('boardwrap'));
   hideToast(); $('fx').replaceChildren(); $('promo').hidden = true;
   $('turn').textContent = tr('You are {side}', { side: tr(side === 'w' ? 'White' : 'Black') });
-  $('meta').textContent = tr('Rated {n}', { n: rating });
+  $('meta').textContent = gentle() ? '' : tr('Rated {n}', { n: rating });
   say(tr('What are they threatening?'), tr(side === 'w' ? 'If you did nothing, what would Black do? Tap the square they are aiming at.' : 'If you did nothing, what would White do? Tap the square they are aiming at.'), { event: 'start', chance: .4 });
   setState('solve'); render();
 }
@@ -1115,8 +1139,14 @@ function welcome() {
     if (!level) return;
     $('detailBody').onclick = null;
     $('detail').close();
-    store.rating = level[2]; save();
-    startMode.placement();
+    store.rating = level[2];
+    // people who are new are taught, not tested
+    store.gentle = level[0] === 'new' || level[0] === 'rules';
+    save();
+    const begin = () => onboard(() => play('puzzles'));
+    if (level[0] === 'new') Intro.show(introTools, begin);
+    else if (level[0] === 'rules') begin();
+    else startMode.placement();
   };
   // done only once it has been answered or skipped: seeing it is not enough, or installing the app
   // from the browser with it still open would mean the app never shows it
@@ -1267,6 +1297,7 @@ $('detail').addEventListener('click', e => {
   const d = $('detail');
   if (e.target === d && d.classList.contains('sheet') && e.clientY < d.getBoundingClientRect().top) d.close();
 });
+$('howBtn').onclick = () => { $('settings').close(); Intro.show(introTools); };
 document.querySelectorAll('.openSettings').forEach(b => (b.onclick = () => openSettings()));
 
 $('playBtn').onclick = () => play('puzzles');

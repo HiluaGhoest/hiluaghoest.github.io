@@ -32,17 +32,17 @@ const modes = () => [['shuffle', tr('Shuffle')], ...Object.entries(P.THEMES)];
 export const modeName = () => (modes().find(m => m[0] === app.store.mode) || modes()[0])[1];
 
 export function chips() {
-  const s = app.store, lv = P.level(s.xp);
+  const s = app.store;
   let test = false;
   try { test = !!localStorage.getItem('mate2-real'); } catch {}
   for (const el of document.querySelectorAll('.stats')) {
     el.innerHTML = `${test ? `<span class="chip test" title="${tr('Test mode is on')}">${tr('Test')}</span>` : ''}<span class="chip" title="${tr('Day streak')}">${A.icon('flame', s.dayStreak ? '' : 'off')}<b>${s.dayStreak}</b></span>
-      <span class="chip" title="${tr('Experience points')}">${A.icon('xp')}<b>${s.xp}</b></span>
-      <span class="chip lvl" title="${tr('Level {level}, {into} of {need} XP', { level: lv.level, into: lv.into, need: lv.need })}" style="--p:${lv.into / lv.need * 100}"><b>${lv.level}</b></span>`;
+      <span class="chip" title="${tr('Experience points')}">${A.icon('xp')}<b>${s.xp}</b></span>`;
   }
 }
 
 /* ---------- home ---------- */
+export const SHOW = { quests: 10, gauntlet: 30 };
 let greeting = {};
 export const newGreeting = () => (greeting = {});
 // Today's goal, in the shape that suits the place: from nothing on the left to the goal on the right.
@@ -115,9 +115,10 @@ export function home(message) {
   const quests = R.quests(s, P.dayOf()), left2 = quests.filter(q => !q.done).length;
   tile('quests', A.chest(!left2), '', tr('Quests'), left2 ? `${left2}` : '✓', tr('{n} left', { n: left2 }));
   $('quests').onclick = questSheet;
-  const spot = E.event(s);
-  tile('weekCard', A.topic(spot.theme), `t-${spot.theme}`, tr('{theme} week', { theme: P.THEMES[spot.theme] }), spot.paid ? '✓' : '');
-  $('weekCard').onclick = () => weekSheet(spot);
+  // the events arrive as you play, so the first day is just the board
+  $('quests').hidden = $('dailyCard').hidden = s.solved < SHOW.quests;
+  $('mistakeCard').hidden = !Object.keys(s.mistakes).length;
+  $('gauntletCard').hidden = s.solved < SHOW.gauntlet;
   const foe = M.nemesis(s);
   $('nemesisCard').hidden = !foe;
   if (foe) {
@@ -155,18 +156,25 @@ function goalSheet() {
     app.ready() ? [tr('Play'), () => app.play('puzzles')] : null);
   $('detailBody').onclick = e => { if (e.target.closest('[data-plan]')) { $('detail').close(); setTimeout(() => askPlan()); } };
 }
-function questSheet() {
-  const quests = R.quests(app.store, P.dayOf());
-  sheet(A.chest(quests.every(q => q.done)), tr('Daily quests'), tr('{n} of {total} done. New ones tomorrow.', { n: quests.filter(q => q.done).length, total: quests.length }),
-    quests.map(q => `<div class="quest${q.done ? ' done' : ''}">${A.chest(q.done)}<div><p>${q.text}</p>${meter(q.n / q.goal)}</div>
-      <b>${q.done ? A.icon('check') : `+${q.xp} XP`}</b></div>`).join(''),
-    [tr('Play'), () => app.play('puzzles')]);
+// First try over the last seven days against the seven before: a plain sign of getting better.
+function weekLine(s) {
+  const all = P.days(s, 14), part = list => { const n = list.reduce((t, d) => t + d.n, 0); return n >= 10 ? Math.round(list.reduce((t, d) => t + Math.min(d.clean, d.n), 0) / n * 100) : null; };
+  const before = part(all.slice(0, 7)), now = part(all.slice(7));
+  if (now === null) return '';
+  return `<p class="weekline">${before === null ? tr('Right first time this week: {n}%', { n: now }) : tr('Right first time this week: {n}%, the week before: {b}%', { n: now, b: before })}</p>`;
 }
-function weekSheet(spot) {
-  const s = app.store, name = P.THEMES[spot.theme];
-  sheet(`<span class="art t-${spot.theme}">${A.topic(spot.theme)}</span>`, tr('{theme} week', { theme: name }),
-    spot.paid ? tr('Badge earned. Keep playing the topic if you like.') : tr('{n} of {total} clean solves for a badge.', { n: spot.n, total: E.eventGoal(s) }),
-    meter(spot.paid ? 1 : spot.n / E.eventGoal(s)), [tr('Play {theme} puzzles', { theme: name.toLowerCase() }), () => app.chooseTopic(spot.theme)]);
+// Everything with a goal and an end lives here: today's quests, the week, and the week's topic.
+function questSheet() {
+  const s = app.store, quests = R.quests(s, P.dayOf()), spot = E.event(s), name = P.THEMES[spot.theme];
+  const inWeek = E.weekCount(s), weekly = E.weekGoal(s);
+  const row = (done, art, text, part, right) => `<div class="quest${done ? ' done' : ''}">${art}<div><p>${text}</p>${meter(part)}</div><b>${done ? A.icon('check') : right}</b></div>`;
+  sheet(A.chest(quests.every(q => q.done)), tr('Quests'), tr('{n} of {total} done. New ones tomorrow.', { n: quests.filter(q => q.done).length, total: quests.length }),
+    quests.map(q => row(q.done, A.chest(q.done), q.text, q.n / q.goal, `+${q.xp} XP`)).join('')
+    + row(inWeek >= weekly, A.icon('flame'), tr('This week: <b>{n} of {total}</b>', { n: Math.min(inWeek, weekly), total: weekly }), inWeek / weekly, `+${E.WEEK_XP} XP`)
+    + row(spot.paid, `<span class="art t-${spot.theme}">${A.topic(spot.theme)}</span>`, tr('{theme} week', { theme: name }) + (spot.paid ? '' : ` · ${spot.n} / ${E.eventGoal(s)}`), spot.paid ? 1 : spot.n / E.eventGoal(s), `+${E.EVENT_XP} XP`)
+    + weekLine(s) + `<button type="button" class="change" data-topic>${tr('Play {theme} puzzles', { theme: name.toLowerCase() })}</button>`,
+    [tr('Play'), () => app.play('puzzles')]);
+  $('detailBody').onclick = e => { if (e.target.closest('[data-topic]')) { $('detail').close(); app.chooseTopic(spot.theme); } };
 }
 function nemesisSheet(foe) {
   sheet(`<span class="art t-${foe.theme}">${A.topic(foe.theme)}</span>`, tr('Nemesis: {theme}', { theme: P.THEMES[foe.theme] }), tr('Solve it cleanly to wear it down.'),
@@ -317,7 +325,7 @@ export function path() {
       const [type, key] = (taken || '').split(':');
       art = taken ? swatch(type, key, s) : A.icon('star');
       name = taken ? tr('Your pick') : tr('Pick 1 of 3');
-      sub = taken ? tr('Chosen') : ready ? tr('Choose now!') : s.xp >= p.xp ? tr('All yours already') : `${p.xp} XP`;
+      sub = taken ? tr('Chosen') : ready ? tr('Choose now!') : s.xp >= p.xp ? tr('All yours already') : R.eta(s, p.xp);
       isNext = !!ready;
       cls = `n-choice ${ready ? 'next' : taken || s.xp >= p.xp ? 'open' : 'locked'}`;
     }
@@ -333,19 +341,19 @@ export function path() {
       isNext = p.item === next || ready;
       art = swatch(p.item.type, p.item.key, s);
       name = p.item.name;
-      sub = !shut ? (inUse(s, p.item) ? tr('In use') : tr('Unlocked')) : foe ? (ready ? tr('Challenge!') : tr('Rival · {n} XP', { n: foe.xp })) : `${p.item.xp} XP`;
+      sub = !shut ? (inUse(s, p.item) ? tr('In use') : tr('Unlocked')) : foe ? (ready ? tr('Challenge!') : tr('Rival · {eta}', { eta: R.eta(s, foe.xp) })) : R.eta(s, p.item.xp);
       cls = `n-${p.type === 'coach' ? 'coach' : 'milestone'} ${shut ? (isNext ? 'next' : 'locked') : 'open'}${foe ? ' n-rival' : ''}`;
       if (shut && !ready) pin = `<span class="pin">${A.icon('lock')}</span>`;
     }
     html += `<li class="stop ${x > nx ? 'right' : 'left'}${p.type === 'coach' ? ' landmark' : ''}" style="--x:${x}%">${road}
       <button class="node ${cls}" data-i="${i}" aria-label="${name}, ${sub}"><span class="face">${art}</span>${pin}</button>
       <div class="stopname"><strong>${name}</strong><small>${sub}</small>${isNext && s.xp < p.xp ? meter(s.xp / p.xp) : ''}</div>
-      ${isNext && next && s.xp < p.xp ? `<span class="here">${A.mascot('idle', 'bob')}<em>${tr('{n} XP to go', { n: next.xp - s.xp })}</em></span>` : ''}</li>`;
+      ${isNext && next && s.xp < p.xp ? `<span class="here">${A.mascot('idle', 'bob')}<em>${R.eta(s, next.xp)}</em></span>` : ''}</li>`;
   });
   $('pathBody').innerHTML = `<ol class="trail">${html}</ol>`;
   const prev = [...R.PATH].reverse().find(p => p.xp <= s.xp)?.xp || 0;
   $('nextCard').innerHTML = next
-    ? `<span class="art">${swatch(next.type, next.key, s)}</span><span><strong>${tr('Next reward: {name}', { name: next.name })}</strong><small>${tr('{n} XP to go', { n: next.xp - s.xp })}</small>${meter((s.xp - prev) / (next.xp - prev))}</span>`
+    ? `<span class="art">${swatch(next.type, next.key, s)}</span><span><strong>${tr('Next reward: {name}', { name: next.name })}</strong><small>${R.eta(s, next.xp)}</small>${meter((s.xp - prev) / (next.xp - prev))}</span>`
     : `<span class="art a-gold">${A.icon('crown')}</span><span><strong>${tr('Every look unlocked')}</strong><small>${tr('You finished the skill path')}</small></span>`;
   $('pathBody').onclick = e => {
     const b = e.target.closest('.node');
@@ -358,10 +366,10 @@ export function path() {
     if (foe && shut) {
       const ready = s.xp >= foe.xp;
       return detail(art, tr('Rival: {name}', { name: foe.name }), `“${foe.intro}” ` + tr('Solve {n} puzzles before you lose 3 lives, and this coach joins you.', { n: foe.hp }),
-        ready ? '' : meter(s.xp / foe.xp) + `<p class="small">${tr('The match opens at {n} XP.', { n: foe.xp })}</p>`,
+        ready ? '' : meter(s.xp / foe.xp) + `<p class="small">${tr('The match opens in {eta}.', { eta: R.eta(s, foe.xp) })}</p>`,
         ready ? [tr('Start match'), () => app.startMode.rival(foe.key)] : [tr('Earn XP now'), () => app.play('puzzles')]);
     }
-    detail(art, item.name, `${KINDS[item.type]}. ${shut ? tr('Unlocks at {n} XP, {left} to go.', { n: item.xp, left: item.xp - s.xp }) : tr('Unlocked.')}`,
+    detail(art, item.name, `${KINDS[item.type]}. ${shut ? tr('Unlocks in {eta}.', { eta: R.eta(s, item.xp) }) : tr('Unlocked.')}`,
       shut ? meter(s.xp / item.xp) : '',
       shut ? [tr('Earn XP now'), () => app.play('puzzles')] : inUse(s, item) ? null : [tr('Use it'), () => { use(item); path(); }]);
   };
@@ -377,7 +385,7 @@ function openChoice(stop) {
   if (!three.length) return detail(A.icon('star'), tr('Pick 1 of 3'), tr('You have everything this stop could offer.'));
   const rows = three.map((item, i) => `<li>${swatch(item.type, item.key, s)}<span><strong>${item.name}</strong><small>${KINDS[item.type]}</small></span>
     ${ready ? `<button type="button" class="opt" data-take="${i}">${tr('Take')}</button>` : A.icon('lock')}</li>`).join('');
-  detail(A.icon('star'), tr('Pick 1 of 3'), ready ? tr('Take one now. The others still unlock further along.') : tr('At {n} XP you take one of these early.', { n: stop }), `<ul class="chestlist">${rows}</ul>`);
+  detail(A.icon('star'), tr('Pick 1 of 3'), ready ? tr('Take one now. The others still unlock further along.') : tr('In {eta} you take one of these early.', { eta: R.eta(s, stop) }), `<ul class="chestlist">${rows}</ul>`);
   $('detailBody').onclick = e => {
     const b = e.target.closest('[data-take]');
     if (!b || !E.choose(s, stop, three[b.dataset.take])) return;
@@ -390,7 +398,7 @@ function openChest(items) {
   const s = app.store;
   const rows = items.map((item, i) => {
     const shut = R.lockedAt(s, item.type, item.key);
-    return `<li class="${shut ? 'shut' : ''}">${swatch(item.type, item.key, s)}<span><strong>${item.name}</strong><small>${shut ? `${item.xp} XP` : KINDS[item.type]}</small></span>
+    return `<li class="${shut ? 'shut' : ''}">${swatch(item.type, item.key, s)}<span><strong>${item.name}</strong><small>${shut ? R.eta(s, item.xp) : KINDS[item.type]}</small></span>
       ${shut ? A.icon('lock') : inUse(s, item) ? `<em>${tr('In use')}</em>` : `<button type="button" class="opt" data-use="${i}">${tr('Use')}</button>`}</li>`;
   }).join('');
   detail(A.chest(items.every(q => !R.lockedAt(s, q.type, q.key))), tr('Chest'), tr('What is inside:'), `<ul class="chestlist">${rows}</ul>`);

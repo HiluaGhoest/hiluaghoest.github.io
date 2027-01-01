@@ -8,7 +8,7 @@ export const DEFAULTS = {
   theme: 'system', board: 'lavender', light: '#e9e8f8', dark: '#8f88c9', texture: 'none', pieces: 'cburnett', mascot: 'classic',
   aura: 'none', finisher: 'shatter', swap: 'none', trail: 'off', slide: 'normal', trailSpeed: 'normal', respawn: true, arrowUser: 'orange', arrowGood: 'green', arrowBad: 'red',
   sounds: {}, title: 'newcomer', frame: 'plain', cardbg: 'none', statue: 'none', finish: 'none', glow: 'none', glowColors: ['#6a4cf0', '#59d9ff', '#ff6fd8'], glowMove: 'flow', showcase: [], backdrop: 'auto', chatter: true, seenItems: null,
-  freezes: 0, frozen: [], recentBy: {}, misses: [], nemesis: null, spared: {}, beaten: {}, rivalsSeeded: false, lessons: {}, welcomed: false, daily: {}, dailyMissed: '', best: 0,
+  gentle: false, freezes: 0, frozen: [], recentBy: {}, misses: [], nemesis: null, spared: {}, beaten: {}, rivalsSeeded: false, lessons: {}, welcomed: false, daily: {}, dailyMissed: '', best: 0,
   weekPaid: '', week: null, badges: [], months: {}, picked: [], chosen: {}, sets: {}, moments: {}, name: '', vibrate: true, vibrateMs: 35, vibrateUi: true,
   log: {}, awardsSeen: null, pathSeen: null, seen: [], mistakes: {}, stats: {}, awards: {}, count: {}, quests: null, bestStreak: 0, kept: null,
 };
@@ -99,6 +99,15 @@ export const level = xp => {
   while (left >= need) { left -= need; n++; need += 50; }
   return { level: n, into: left, need };
 };
+
+/* ---------- rank: what the rating is called ---------- */
+const RANKS = [[400, tr('Pawn')], [700, tr('Knight')], [1000, tr('Bishop')], [1300, tr('Rook')], [1600, tr('Queen')]];
+export function rank(rating) {
+  let i = RANKS.length - 1;
+  while (i > 0 && rating < RANKS[i][0]) i--;
+  const next = RANKS[i + 1]?.[0];
+  return { name: RANKS[i][1], step: i, part: next ? Math.max(0, (rating - RANKS[i][0]) / (next - RANKS[i][0])) : 1 };
+}
 
 /* ---------- mistakes come back ---------- */
 const GAPS = [1, 3, 7];   // days until the next visit after each clean solve
