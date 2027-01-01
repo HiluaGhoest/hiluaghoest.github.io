@@ -151,13 +151,29 @@ function sheet(...args) {
 const weekFlames = s => `<ul id="week">${P.days(s, 7).map((d, i) =>
   `<li class="${d.played ? 'on' : ''}${d.frozen ? ' frozen' : ''}${i === 6 ? ' today' : ''}"><span>${fmt(d.day, { weekday: 'narrow' })}</span><i>${d.played ? A.icon('flame') : d.frozen ? '❄' : ''}</i></li>`).join('')}</ul>`;
 
+// How to get the next shard, and what each kind of puzzle is filling right now.
+function shardHint(s) {
+  const got = Shards.todays(s, P.dayOf()), quarter = Math.floor(Math.min(s.today, s.goal) * Shards.DAILY / s.goal);
+  const left = Math.ceil((quarter + 1) * s.goal / Shards.DAILY) - s.today;
+  const rows = Object.keys(Shards.GROUPS).map(g => [g, Shards.openIn(s, g)]).filter(([, c]) => c).map(([g, c]) => {
+    const n = Shards.count(s, c.id), more = Shards.REWARDS.find(r => r.need > n).need - n;
+    return `<li>${Shards.gem(c.color)}<span><strong>${Shards.GROUPS[g].name}</strong><small>${tr('{name} shard', { name: c.name })} · ${tr('prize in {n}', { n: more })}</small></span><b>${n} / ${Shards.FULL}</b></li>`;
+  });
+  if (!rows.length) return '';
+  const next = Shards.held(s, P.dayOf()) ? tr('A shard is waiting. Solve a few of another kind to get it.')
+    : quarter < Shards.DAILY ? trn(left, 'Next shard in {n} puzzle.', 'Next shard in {n} puzzles.') : tr('No more shards today.');
+  return `<div class="shardhint"><p><b>${tr('Shards today: {n} of {total}', { n: got.length, total: Shards.DAILY })}</b><br>${next}</p>
+    <p class="small">${tr('The kind of puzzle you solve decides which shard you get:')}</p><ul>${rows.join('')}</ul>
+    <button type="button" class="change" data-shards>${tr('All collections')}</button></div>`;
+}
+const toShards = e => { if (!e.target.closest('[data-shards]')) return false; $('detail').close(); setTimeout(() => app.openStyle('shards')); return true; };
 function goalSheet() {
   const s = app.store, inWeek = E.weekCount(s), weekly = E.weekGoal(s);
   sheet(A.icon('flame'), tr('Daily goal'), s.today < s.goal ? tr('{n} of {total} puzzles. Finish for <b>+{xp} XP</b>.', { n: s.today, total: s.goal, xp: GOAL_XP }) : tr('{n} puzzles today. Goal bonus earned, and extra puzzles still pay.', { n: s.today }),
     `${meter(s.today / s.goal)}${weekFlames(s)}<div class="weekgoal"><span>${tr('This week: <b>{n} of {total}</b>', { n: Math.min(inWeek, weekly), total: weekly })}${inWeek >= weekly ? ' · ' + tr('done') : ''}</span>${meter(inWeek / weekly)}</div>
-     ${s.freezes ? `<p class="small">❄ ${trn(s.freezes, '{n} streak freeze saved', '{n} streak freezes saved')}</p>` : ''}<button type="button" class="change" data-plan>${tr('Change plan')}</button>`,
+     ${s.freezes ? `<p class="small">❄ ${trn(s.freezes, '{n} streak freeze saved', '{n} streak freezes saved')}</p>` : ''}${shardHint(s)}<button type="button" class="change" data-plan>${tr('Change plan')}</button>`,
     app.ready() ? [tr('Play'), () => app.play('puzzles')] : null);
-  $('detailBody').onclick = e => { if (e.target.closest('[data-plan]')) { $('detail').close(); setTimeout(() => askPlan()); } };
+  $('detailBody').onclick = e => { if (toShards(e)) return; if (e.target.closest('[data-plan]')) { $('detail').close(); setTimeout(() => askPlan()); } };
 }
 // First try over the last seven days against the seven before: a plain sign of getting better.
 function weekLine(s) {
@@ -175,9 +191,9 @@ function questSheet() {
     quests.map(q => row(q.done, A.chest(q.done), q.text, q.n / q.goal, `+${q.xp} XP`)).join('')
     + row(inWeek >= weekly, A.icon('flame'), tr('This week: <b>{n} of {total}</b>', { n: Math.min(inWeek, weekly), total: weekly }), inWeek / weekly, `+${E.WEEK_XP} XP`)
     + row(spot.paid, `<span class="art t-${spot.theme}">${A.topic(spot.theme)}</span>`, tr('{theme} week', { theme: name }) + (spot.paid ? '' : ` · ${spot.n} / ${E.eventGoal(s)}`), spot.paid ? 1 : spot.n / E.eventGoal(s), `+${E.EVENT_XP} XP`)
-    + weekLine(s) + `<button type="button" class="change" data-topic>${tr('Play {theme} puzzles', { theme: name.toLowerCase() })}</button>`,
+    + weekLine(s) + shardHint(s) + `<button type="button" class="change" data-topic>${tr('Play {theme} puzzles', { theme: name.toLowerCase() })}</button>`,
     [tr('Play'), () => app.play('puzzles')]);
-  $('detailBody').onclick = e => { if (e.target.closest('[data-topic]')) { $('detail').close(); app.chooseTopic(spot.theme); } };
+  $('detailBody').onclick = e => { if (toShards(e)) return; if (e.target.closest('[data-topic]')) { $('detail').close(); app.chooseTopic(spot.theme); } };
 }
 function nemesisSheet(foe) {
   sheet(`<span class="art t-${foe.theme}">${A.topic(foe.theme)}</span>`, tr('Nemesis: {theme}', { theme: P.THEMES[foe.theme] }), tr('Solve it cleanly to wear it down.'),

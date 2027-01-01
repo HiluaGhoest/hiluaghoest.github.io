@@ -375,4 +375,13 @@ export default {
   'Test mode is on. Your real progress is kept aside, and anything you do now is thrown away when you leave.': 'Modo de teste ligado. Seu progresso real está guardado à parte, e o que você fizer agora é descartado ao sair.',
   'Iron heart': 'Coração de ferro',
   'Finish 3 Three hearts blocks without losing a heart': 'Termine 3 blocos de Três corações sem perder um coração',
+  '{name} shard': 'Fragmento {name}',
+  'prize in {n}': 'prêmio em {n}',
+  'A shard is waiting. Solve a few of another kind to get it.': 'Um fragmento está esperando. Resolva alguns de outro tipo para recebê-lo.',
+  'Next shard in {n} puzzle.': 'Próximo fragmento em {n} problema.',
+  'Next shard in {n} puzzles.': 'Próximo fragmento em {n} problemas.',
+  'No more shards today.': 'Acabaram os fragmentos de hoje.',
+  'Shards today: {n} of {total}': 'Fragmentos hoje: {n} de {total}',
+  'The kind of puzzle you solve decides which shard you get:': 'O tipo de problema que você resolve decide qual fragmento vem:',
+  'All collections': 'Todas as coleções',
 };

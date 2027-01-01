@@ -1396,7 +1396,7 @@ for (const [type, c] of Object.entries(CATALOG)) if (type !== 'sound' && R.lockI
 for (const k of Object.keys(CATEGORIES)) if (R.lockInfo(store, 'sound', setup(store, k).pack)) store.sounds[k] = { ...setup(store, k), pack: 'classic' };
 // Trophy rewards already earned show up as new; what was there before does not.
 store.seenItems ||= R.earned(store).filter(id => !R.TROPHY_REWARDS.some(r => `${r.type}:${r.key}` === id));
-V.init({ store, save, play, go, startMode, setGoal, setName, newSet: theme => { delete store.sets[theme]; startMode.set(theme); }, ready: () => !!pack, chooseTopic, equip, openSettings, openStyle: type => openStyle(type === 'sound' ? 'sound' : { mascot: 'coach', aura: 'coach', pieces: 'board', texture: 'board', finish: 'board', glow: 'board', backdrop: 'places', title: 'card', frame: 'card', trail: 'effects', finisher: 'finisher', board: 'board', statue: 'places', cardbg: 'card' }[type]) });
+V.init({ store, save, play, go, startMode, setGoal, setName, newSet: theme => { delete store.sets[theme]; startMode.set(theme); }, ready: () => !!pack, chooseTopic, equip, openSettings, openStyle: type => openStyle(type === 'sound' ? 'sound' : { mascot: 'coach', aura: 'coach', pieces: 'board', texture: 'board', finish: 'board', glow: 'board', backdrop: 'places', title: 'card', frame: 'card', trail: 'effects', finisher: 'finisher', board: 'board', statue: 'places', cardbg: 'card', shards: 'shards' }[type]) });
 Style.init({ store, save, equip });
 board.init({ store });
 haptics.init(store);
