@@ -145,6 +145,7 @@ export function arrows(flip, list) {
     return [(flip ? 7 - c : c) + .5, (flip ? 7 - r : r) + .5];
   };
   $('arrows').innerHTML = list.map(([[a, b], kind]) => {
+    if (!b) { const [x, y] = pt(a); return `<g class="${kind}"><circle cx="${x}" cy="${y}" r=".45"/></g>`; }
     const [x1, y1] = pt(a), [x2, y2] = pt(b), dx = Math.abs(x2 - x1), dy = Math.abs(y2 - y1);
     // knight moves bend: the long leg first, then the short one
     const corner = dx * dy === 2 ? (dx > dy ? [x2, y1] : [x1, y2]) : null;

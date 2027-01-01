@@ -14,6 +14,7 @@ export function fill() {
   const { store } = app;
   V.settingChoices(speech.voices().map(v => [speech.keyOf(v), `${v.name} (${v.lang})`]));
   $('autoNext').checked = store.autoNext;
+  $('autoExplain').checked = store.autoExplain;
   $('vibrate').checked = store.vibrate;
   $('vibrateUi').checked = store.vibrateUi;
   $('vibrateMs').value = store.vibrateMs;
@@ -121,6 +122,7 @@ export function init(context) {
   app = context;
   if (speech.supported()) speechSynthesis.addEventListener?.('voiceschanged', fill);
   setting('autoNext', 'autoNext', checked);
+  setting('autoExplain', 'autoExplain', checked);
   // the whole app is drawn in one language, so changing it starts it again
   const restart = () => { app.save(); location.reload(); };
   setting('vibrate', 'vibrate', checked, () => app.store.vibrate && navigator.vibrate?.(150));

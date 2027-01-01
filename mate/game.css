@@ -33,7 +33,7 @@ h2 .badge{position:static;display:inline-grid;width:24px;vertical-align:-4px;mar
 .coord.r{left:3px;top:3px}.coord.f{right:3px;bottom:3px}
 #arrows{position:absolute;inset:0;z-index:3;pointer-events:none;width:100%;height:100%}
 #arrows polyline{fill:none;stroke:var(--a);stroke-width:.16;stroke-linecap:round;stroke-linejoin:round}
-#arrows g{opacity:.85;--a:var(--violet)}#arrows polygon{fill:var(--a)}
+#arrows g{opacity:.85;--a:var(--violet)}#arrows polygon{fill:var(--a)}#arrows circle{fill:none;stroke:var(--a);stroke-width:.11}
 #arrows g.good{--a:var(--good)}#arrows g.bad{--a:var(--bad)}#arrows g.user{--a:#f08a14}
 #promo{position:absolute;inset:0;z-index:4;background:rgba(36,33,73,.55);display:grid;grid-auto-flow:column;place-content:center;gap:8px;border-radius:14px}
 #promo button{width:64px;height:64px;background:var(--card);border-radius:14px;border-bottom:4px solid var(--line)}
@@ -78,6 +78,14 @@ footer .btn{padding:11px 12px}footer .btn .ic{width:20px;height:20px}
 /* one bar of actions that follows the situation */
 #game footer [hidden],#game footer[data-state=done] :is(#hint,#reset),#game footer[data-state=review] :is(#hint,#reset),#game footer:has(#whyBtn:not([hidden])) #reset{display:none}
 #game footer .btn{white-space:nowrap;min-width:0}
+#game footer:not([data-replay]) :is(#rBack,#rPlay,#rNext){display:none}
+#game footer[data-replay] :is(#hint,#reset,#whyBtn,#answerBtn,#lineBtn,#punishBtn){display:none}
+#game footer[data-replay]{gap:6px;padding-inline:8px}#game footer[data-replay] .btn{flex:1;padding-inline:4px;font-size:14px;letter-spacing:0}
+#eval{width:100%;display:flex;flex-direction:column;gap:3px;text-align:center;font-weight:800;font-size:12px;color:var(--soft)}#eval[hidden]{display:none}
+#game:has(#eval:not([hidden])) #say{font-size:14.5px}
+#eval .track{height:7px;border-radius:4px;background:#2b2944;overflow:hidden}
+#eval i{display:block;height:100%;background:#fff;box-shadow:inset 0 0 0 1px #c9c6e8;transition:width .4s}
+#readBtn[aria-pressed=true]{background:var(--violet);color:#fff}
 /* four buttons, after a mistake, have to share a phone's width */
 #game footer:has(#whyBtn:not([hidden])):has(#answerBtn:not([hidden])){gap:6px;padding-inline:8px}
 #game footer:has(#whyBtn:not([hidden])):has(#answerBtn:not([hidden])) .btn{padding-inline:9px;font-size:14px;letter-spacing:0}

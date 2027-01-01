@@ -90,10 +90,18 @@ const v = X.sharpen({ kind: 'miss', line: ['a7a6'], sentences: ["Black's best an
 assert.match(v.sentences.join(' '), /right move threatens checkmate/);
 const i = X.sharpen({ kind: 'miss', line: ['d1d8'], sentences: ['Rd8.'] }, { ignored: mate });
 assert.match(i.sentences[1], /already threatening/);
-const steps = X.walk(quiet, ['d1d8'], 'w');
-assert.equal(steps[0].text, 'Rd8# is checkmate.');
-const two = X.walk('r5k1/5ppp/8/8/8/8/5PPP/3R2K1 w - - 0 1', ['h2h3', 'a8a2'], 'w');
-assert.match(two[0].text, /^You play h3\./); assert.match(two[1].text, /Black/);
+// replay of a solved line
+const steps = X.replay({ fen: quiet, ucis: ['d1d8'], me: 'w' });
+assert.equal(steps[0].say, 'Your rook moves. Checkmate.'); assert.equal(steps[0].bar, 96); assert.equal(steps[0].rings.length, 1);
+// replay of a queen thrown away: why first, then the move, then what it cost
+const before = 'r1bqkbnr/pppp1ppp/2n5/4p2Q/4P3/8/PPPP1PPP/RNB1KBNR w KQkq - 2 3';
+const g2 = new Chess(before); g2.move('Qxe5+');
+const bad = X.replay({ fen: g2.fen(), ucis: ['c6e5'], me: 'w', before, uci: 'h5e5', sentences: ['Black plays Nxe5, taking your queen.', 'You end up giving a queen for only a pawn.'] });
+assert.deepEqual(bad.map(x => x.say), ['Look: your queen can now be taken.', 'Their knight takes your queen.', 'You end up giving a queen for only a pawn.']);
+assert.deepEqual(bad[0].arrows, [['c6', 'e5', 'bad']]);
+assert.equal(bad[0].words, 'You have won a pawn.'); assert.equal(bad[1].words, 'You have lost a queen for a pawn.');
+assert(bad[1].bar < bad[0].bar); assert.deepEqual(bad[2].rings, ['e5']);
+for (const x of bad) assert.doesNotMatch(x.say + x.words, /[a-h][1-8]|O-O/);
 console.log('extras ok');
 const spotRun = M.spot(fresh(), pack);
 assert(spotRun.next()[0]); assert.equal(spotRun.hud(), 'Threat 1 of 5');

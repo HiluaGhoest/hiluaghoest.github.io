@@ -66,6 +66,7 @@
       <div id="promo" hidden></div>
       <div id="fx" aria-hidden="true"></div>
     </div>
+    <div id="eval" hidden><div class="track" aria-hidden="true"><i id="evalFill"></i></div><span id="evalWords"></span></div>
     <div class="coach" aria-live="polite">
       <div class="coachside">
         <div id="mascot"></div>
@@ -95,7 +96,9 @@
     <button id="answerBtn" class="btn ghost" type="button" hidden>Answer</button>
     <button id="lineBtn" class="btn ghost" type="button" hidden>Show me</button>
     <button id="punishBtn" class="btn ghost" type="button" hidden>Punish it</button>
-    <button id="stepBtn" class="btn ghost" type="button" hidden>Step by step</button>
+    <button id="rBack" class="btn ghost" type="button">Back</button>
+    <button id="rPlay" class="btn ghost" type="button">Pause</button>
+    <button id="rNext" class="btn ghost" type="button">Next</button>
     <button id="main" class="btn primary" disabled>Skip puzzle</button>
   </footer>
 </section>
@@ -142,6 +145,7 @@
   <div class="dialoghead"><h3>Settings</h3><form method="dialog"><button class="icon" data-icon="close" aria-label="Close settings"></button></form></div>
   <h4 class="first">Game</h4>
   <label class="row"><span>Go to the next puzzle automatically</span><input type="checkbox" class="switch" id="autoNext"></label>
+      <label class="row"><span>Auto explain after a wrong move</span><input type="checkbox" class="switch" id="autoExplain"></label>
   <p class="label" id="langLabel">Language</p><div id="lang" class="opts three" role="radiogroup" aria-labelledby="langLabel"></div>
   <p class="label" id="themeLabel">Theme</p><div id="theme" class="opts three" role="radiogroup" aria-labelledby="themeLabel"></div>
   <h4>Sound and vibration</h4>

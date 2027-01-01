@@ -108,7 +108,7 @@ const EN = {
 
   stalemate: side => `Stalemate. ${SIDE(side)} has no legal move but is not in check, so the game is a draw.`,
   draw: 'That move ends the game in a draw.',
-  letsMate: (side, line) => `This lets ${SIDE(side)} force checkmate against you: ${moves(line)}.`,
+  letsMate: side => `This lets ${SIDE(side)} force checkmate against you.`,
   asFast: 'That mates just as fast. Well found.',
   slower: (total, mateIn) => `That still forces mate, but in ${total} moves. There is a way to do it in ${mateIn}. Look again.`,
   alsoStrong: 'That is a strong move too, but this puzzle has a sharper one. No penalty, try again.',
@@ -124,8 +124,19 @@ const EN = {
   alreadyThreat: 'They were already threatening that, and this does not stop it.',
   rightThreatens: (mate, gain) => `The right move threatens ${mate ? 'checkmate' : `to win ${gain}`}. Yours leaves them free to do what they like.`,
 
-  isMate: move => `${san(move)} is checkmate.`,
-  youPlay: (move, why) => `You play ${san(move)}. ${why}`.trim(),
+  // the replay says each move in words, never in notation
+  spoken: ({ mine, piece, cap, back, castle, promo, check, mate, target, escape, block }) => {
+    if (castle) return mine ? 'You castle.' : 'They castle.';
+    const who = `${mine ? 'Your' : 'Their'} ${NAME[piece]}`, of = t => `${mine ? 'their' : 'your'} ${NAME[t]}`;
+    const did = back ? 'takes back' : cap ? `takes ${of(cap)}` : escape ? 'steps out of check' : block ? 'blocks the check'
+      : target ? `moves and attacks ${of(target)}` : 'moves';
+    return `${who} ${did}${promo ? ` and becomes a ${NAME[promo]}` : ''}${mate ? '. Checkmate' : check ? ', giving check' : ''}.`;
+  },
+  open: type => `Look: your ${NAME[type]} can now be taken.`,
+  watch: 'Watch their answer.',
+  tally: (won, lost) => (lost && won ? `You have lost ${lost} for ${won}.` : lost ? `You have lost ${lost}.`
+    : won ? `You have won ${won}.` : 'Nothing has been captured yet.'),
+  matedWords: mine => (mine ? 'That is checkmate. You win.' : 'That is checkmate against you.'),
 
   ideas: {
     fork: ['fork', 'Look for one piece that can attack two things at once.'],
@@ -263,7 +274,7 @@ const PT = {
 
   stalemate: side => `Afogamento. ${Maius(LADO(side))} não têm lance legal, mas não estão em xeque, então é empate.`,
   draw: 'Esse lance termina o jogo em empate.',
-  letsMate: (side, line) => `Isso permite que ${LADO(side)} forcem xeque-mate contra você: ${moves(line)}.`,
+  letsMate: side => `Isso permite que ${LADO(side)} forcem xeque-mate contra você.`,
   asFast: 'Esse dá mate tão rápido quanto. Bem visto.',
   slower: (total, mateIn) => `Ainda força o mate, mas em ${lances(total)}. Dá para fazer em ${mateIn}. Olhe de novo.`,
   alsoStrong: 'Esse também é um lance forte, mas o problema tem um melhor. Sem penalidade, tente de novo.',
@@ -279,8 +290,19 @@ const PT = {
   alreadyThreat: 'O adversário já estava ameaçando isso, e este lance não impede.',
   rightThreatens: (mate, gain) => `O lance certo ameaça ${mate ? 'xeque-mate' : `ganhar ${gain}`}. O seu deixa o adversário livre para fazer o que quiser.`,
 
-  isMate: move => `${san(move)} é xeque-mate.`,
-  youPlay: (move, why) => `Você joga ${san(move)}. ${why}`.trim(),
+  spoken: ({ mine, piece, cap, back, castle, promo, check, mate, target, escape, block }) => {
+    if (castle) return mine ? 'Você faz o roque.' : 'Eles fazem o roque.';
+    const who = mine ? Maius(`${seu(piece)}`) : Maius(`${o(piece)} deles`);
+    const of = t => (mine ? `${o(t)} deles` : seu(t));
+    const did = back ? 'toma de volta' : cap ? `toma ${of(cap)}` : escape ? 'sai do xeque' : block ? 'bloqueia o xeque'
+      : target ? `se move e ataca ${of(target)}` : 'se move';
+    return `${who} ${did}${promo ? ` e vira ${um(promo)}` : ''}${mate ? '. Xeque-mate' : check ? ', dando xeque' : ''}.`;
+  },
+  open: type => `Olhe: ${seu(type)} agora pode ser ${g(type, 'capturado', 'capturada')}.`,
+  watch: 'Veja a resposta deles.',
+  tally: (won, lost) => (lost && won ? `Você perdeu ${lost} por ${won}.` : lost ? `Você perdeu ${lost}.`
+    : won ? `Você ganhou ${won}.` : 'Nada foi capturado até agora.'),
+  matedWords: mine => (mine ? 'Xeque-mate. Você venceu.' : 'Xeque-mate contra você.'),
 
   ideas: {
     fork: ['garfo', 'Procure uma peça que ataque duas coisas ao mesmo tempo.'],

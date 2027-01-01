@@ -139,6 +139,7 @@ function act(kind) {
   if (kind) { void svg.getBoundingClientRect(); svg.dataset.act = kind; }
 }
 function say(title, sentences, { mood = 'idle', voice = false, label = null, event = null, chance = 1 } = {}) {
+  stopReplay();
   const short = setText(sentences);
   $('title').innerHTML = (label ? board.badgeHtml(label) : '') + '<span></span>';
   $('title').lastChild.textContent = title;
@@ -150,7 +151,7 @@ function say(title, sentences, { mood = 'idle', voice = false, label = null, eve
   // the coach moves first, then the words arrive
   $('bubble').className = 'bubble';
   if (mood === 'good' || mood === 'bad') { void $('bubble').offsetWidth; $('bubble').className = `bubble ${mood} react`; }
-  for (const id of ['lineBtn', 'answerBtn', 'punishBtn', 'stepBtn']) $(id).hidden = true;
+  for (const id of ['lineBtn', 'answerBtn', 'punishBtn']) $(id).hidden = true;
   showWhy(short);
   $('sheet').hidden = true;
   speech.stop();
@@ -167,13 +168,14 @@ function setText(sentences) {
 function showWhy(short) { $('whyBtn').hidden = !memo && short === full.join(' '); }
 function note(text) { $('note').textContent = text; $('note').hidden = !text; }
 function after(text) { $('after').textContent = text; $('after').hidden = false; }
+const offerReplay = (on, label) => { $('lineBtn').hidden = !on; $('lineBtn').textContent = label; };
 const read = text => speech.speak(text, { voice: store.voiceName, rate: store.rate, onProblem: speechProblem });
 function speechProblem(text) {
   note(text);
   $('speechNote').textContent = text;
   $('speechNote').hidden = false;
 }
-$('readBtn').onclick = () => read([$('title').lastChild.textContent + '.', ...full, $('after').hidden ? '' : $('after').textContent].join(' '));
+$('readBtn').onclick = () => replay ? (replay.voice = !replay.voice, replayButtons(), replay.voice ? read($('say').textContent) : speech.stop()) : read([$('title').lastChild.textContent + '.', ...full, $('after').hidden ? '' : $('after').textContent].join(' '));
 $('whyBtn').onclick = () => {
   autoHeld = true;
   $('sheetTitle').textContent = $('title').lastChild.textContent;
@@ -199,26 +201,75 @@ async function addThreat(info, fen, spoil) {
   if (spoil) { arrows = [...arrows, [t.from, t.to]].slice(0, 5); drawArrows(); }
 }
 
-/* ---------- step by step ---------- */
-function offerSteps(fen, ucis) {
-  puzzle.walk = ucis.length > 1 ? { fen, ucis, at: 0 } : null;
-  $('stepBtn').hidden = !puzzle.walk;
-  $('stepBtn').textContent = tr('Step by step');
+/* ---------- replay: the coach plays a line and talks it through ---------- */
+let replay = null, replayTurn = 0;
+function stopReplay() {
+  if (!replay) return;
+  [$('turn').textContent, $('meta').textContent] = replay.head;
+  replay = null; replayTurn++;
+  delete document.querySelector('#game footer').dataset.replay;
+  $('eval').hidden = true;
+  $('readBtn').removeAttribute('aria-pressed');
+  note(''); speech.stop();
 }
-function stepOn() {
-  const w = puzzle.walk;
-  if (!w) return;
+function startReplay() {
+  if (!puzzle) return;
   gen++; autoHeld = true;
-  w.list ||= X.walk(w.fen, w.ucis, puzzle.solver);
-  const n = w.at % w.list.length, one = w.list[n];
-  game = new Chess(one.fen);
-  lastMove = { from: one.from, to: one.to }; selected = null; badge = null; clearDrawings();
-  arrows = [[one.from, one.to]]; arrowKind = game.turn() === puzzle.solver ? 'bad' : 'good';
-  say(tr('Step {n} of {total}', { n: n + 1, total: w.list.length }), one.text, { event: 'keep' });
-  w.at = n + 1;
-  $('stepBtn').hidden = false;
-  $('stepBtn').textContent = w.at < w.list.length ? tr('Next step') : tr('Start again');
-  render();
+  const wrong = state === 'review', u = puzzle.undo;
+  const beats = wrong
+    ? X.replay({ fen: u.fen, ucis: u.line, me: puzzle.solver, before: u.fenBefore, uci: u.uci, sentences: u.sentences, cp: u.cp })
+    : X.replay({ fen: puzzle.startFen, ucis: line, me: puzzle.solver });
+  if (!beats.length) return;
+  replay = { beats, at: 0, playing: true, voice: store.speak, punish: wrong && u.punishable, head: [$('turn').textContent, $('meta').textContent] };
+  document.querySelector('#game footer').dataset.replay = '';
+  $('quip').hidden = true; $('after').hidden = true; $('whyBtn').hidden = true; $('sheet').hidden = true;
+  clearDrawings(); selected = null; badge = null; hintLevel = 0;
+  $('eval').hidden = false;
+  showBeat();
+}
+function replayButtons() {
+  const r = replay, end = r.at === r.beats.length - 1;
+  $('rBack').disabled = !r.at;
+  $('rPlay').textContent = r.playing ? tr('Pause') : end ? tr('Replay') : tr('Resume');
+  $('rNext').textContent = end && r.punish ? tr('Punish it') : tr('Next');
+  $('rNext').disabled = end && !r.punish;
+  $('readBtn').setAttribute('aria-pressed', r.voice);
+}
+async function showBeat() {
+  const r = replay, mine = ++replayTurn, b = r.beats[r.at], moved = b.fen !== game.fen();
+  game = new Chess(b.fen);
+  lastMove = b.move || null;
+  arrows = []; render();
+  board.arrows(facing() === 'b', [...b.arrows.map(([from, to, kind]) => [[from, to], kind]), ...b.rings.map(sq => [[sq], 'bad'])]);
+  if (moved && r.at && lastMove) sfx.move(lastMove);
+  $('say').textContent = b.say;
+  $('turn').textContent = tr('Step {n} of {total}', { n: r.at + 1, total: r.beats.length });
+  $('meta').textContent = '';
+  note('');
+  $('evalFill').style.width = `${b.bar}%`; $('evalWords').textContent = b.words;
+  if (r.at === r.beats.length - 1) r.playing = false;
+  replayButtons();
+  speech.stop();
+  if (r.voice) read(b.say);
+  if (!r.playing) return;
+  // never move on while the sentence is still being read, or faster than it can be read
+  await wait(r.voice ? 900 : 1200 + 55 * b.say.length);
+  if (r.voice) {
+    for (let i = 0; i < 60 && mine === replayTurn && speech.speaking(); i++) await wait(250);
+    await wait(400);
+  }
+  if (mine !== replayTurn || screen !== 'game') return;
+  r.at++; showBeat();
+}
+function replayGo(step) {
+  replay.at = Math.max(0, Math.min(replay.beats.length - 1, replay.at + step));
+  replay.playing = false; showBeat();
+}
+function replayPlay() {
+  const r = replay;
+  if (r.playing) { r.playing = false; replayTurn++; speech.stop(); return replayButtons(); }
+  if (r.at === r.beats.length - 1) r.at = 0;
+  r.playing = true; showBeat();
 }
 
 function setButtons() {
@@ -269,7 +320,7 @@ function show(name) {
   $('nav').hidden = name === 'game';
   for (const b of $('nav').children) b.toggleAttribute('aria-current', b.dataset.go === name);
   if (name !== 'game') {
-    gen++; speech.stop(); $('sheet').hidden = true; $('promo').hidden = true; hideToast();
+    stopReplay(); gen++; speech.stop(); $('sheet').hidden = true; $('promo').hidden = true; hideToast();
     if (puzzle) setState(state === 'done' ? 'done' : 'busy');
     stopFinisher($('boardwrap'));
     if (name !== 'home') V.newGreeting();
@@ -463,7 +514,7 @@ function reward() {
 
 /* ---------- moving ---------- */
 function punish() {
-  gen++;
+  stopReplay(); gen++;
   game = new Chess(puzzle.undo.fen);
   puzzle.punishing = puzzle.punished = true;
   puzzle.punishMisses = 0;
@@ -538,17 +589,18 @@ async function attempt(mv) {
   if (penalty) { markFailed(verdict.mistake); sfx.bad(); }
   const label = X.judgeWrong(verdict);
   badge = { sq: played.to, key: label };
-  puzzle.undo = { fenBefore, previous, line: verdict.line, fen: game.fen(), arrows: verdict.arrows };
+  puzzle.undo = { fenBefore, previous, uci, cp: verdict.cp, line: verdict.line, fen: game.fen(), arrows: verdict.arrows };
   arrows = verdict.arrows; arrowKind = 'bad';
   say(`${san(verdict.san)}: ${X.BADGES[label][1].toLowerCase()}`, verdict.sentences, { mood: penalty ? 'bad' : 'idle', voice: true, label, event: penalty ? 'mistake' : 'ok' });
-  $('lineBtn').hidden = !verdict.line.length;
+  offerReplay(!!verdict.line.length, tr('Show me'));
   $('answerBtn').hidden = !penalty || !!run?.oneShot;
   puzzle.undo.sentences = verdict.sentences;
   // only when there is one clear punishment to find
   puzzle.undo.punishable = !!(penalty && verdict.line.length && (verdict.mistake === 'material' || verdict.mistake === 'mated'));
-  offerSteps(game.fen(), verdict.line);
-  if (verdict.line.length) $('stepBtn').hidden = true;      // offered once the reply has been watched
   setState('review'); render();
+  if (!penalty || !verdict.line.length || !store.autoExplain) return;
+  await wait(1200);                       // see your own move and its mark first
+  if (mine === gen && state === 'review' && screen === 'game') startReplay();
 }
 
 let autoHeld = false;                    // set when the player is still reading
@@ -583,7 +635,7 @@ async function correct(fenBefore, rest, mine) {
   }
   // the daily goal and every fifth in a row get a flourish of their own
   if (solved && (worth.goal || (!puzzle.failed && store.streak && store.streak % 5 === 0))) buzz('reward');
-  if (solved) offerSteps(puzzle.startFen, line);
+  if (solved) offerReplay(line.length > 1, tr('Replay'));
   if (quiet) addThreat(info, played, solved);
   setButtons(); render();
   const party = mated ? endGame().then(() => screen === 'game' && worth.party()) : Promise.resolve(worth?.party());
@@ -639,27 +691,6 @@ function retry() {
   lastMove = u.previous; arrows = []; selected = null; badge = null; clearDrawings();
   say(tr('Your move'), tr('Have another go. Hint gives you a nudge.'));
   setState('solve'); render();
-}
-// Plays the engine's line on the board, one move at a time.
-async function showLine() {
-  const u = puzzle.undo, mine = ++gen, shown = game, g = new Chess(u.fen);
-  $('lineBtn').disabled = true;
-  game = g; arrows = []; badge = null; clearDrawings(); render();
-  for (const m of u.line) {
-    await wait(850);
-    if (mine !== gen) break;
-    lastMove = g.move(X.toMove(m));
-    sfx.move(lastMove);
-    render();
-  }
-  if (mine === gen) await wait(1400);
-  $('lineBtn').disabled = false;
-  if (mine !== gen) return;
-  if (u.punishable || puzzle.walk) {
-    $('lineBtn').hidden = true;
-    $(u.punishable ? 'punishBtn' : 'stepBtn').hidden = false;
-  }
-  game = shown; lastMove = null; arrows = u.arrows; render();
 }
 function showAnswer() {
   retry();
@@ -742,6 +773,7 @@ const squareAt = e => document.elementFromPoint(e.clientX, e.clientY)?.closest('
 $('board').addEventListener('pointerdown', e => {
   const sq = e.target.closest('.sq')?.dataset.sq;
   if (!sq) return;
+  if (replay && !drawing()) return replayPlay();
   if (drawing()) { drawFrom = { sq, id: e.pointerId }; drawUsed = true; return; }
   if (state !== 'solve' || (drag?.lifted && e.pointerId !== drag.id)) return;
   if (run?.kind === 'spot') return answerSpot(sq);
@@ -809,8 +841,10 @@ $('main').onclick = () => {
   next();
 };
 $('punishBtn').onclick = punish;
-$('stepBtn').onclick = stepOn;
-$('lineBtn').onclick = showLine;
+$('lineBtn').onclick = startReplay;
+$('rBack').onclick = () => replayGo(-1);
+$('rPlay').onclick = replayPlay;
+$('rNext').onclick = () => (replay.at === replay.beats.length - 1 ? punish() : replayGo(1));
 $('answerBtn').onclick = showAnswer;
 
 /* ---------- runs ---------- */

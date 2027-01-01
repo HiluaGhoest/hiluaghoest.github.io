@@ -366,8 +366,7 @@ export function explainWrong({ fen, uci, reply, best, mateIn, solution, themes }
   const pv = reply.pv;
 
   if (mine.mate != null && mine.mate < 0) {
-    const sans = sanLine(after, pv);
-    return out('blunder', [W.letsMate(them, sans)], pv, undefined, 'mated');
+    return out('blunder', [W.letsMate(them)], pv, undefined, 'mated');
   }
   if (mineIsMate()) {
     const total = 1 + mine.mate;
@@ -383,10 +382,8 @@ export function explainWrong({ fen, uci, reply, best, mateIn, solution, themes }
     return out('good', [W.alsoStrong]);
 
   if (s.diff <= -2 && (bestCp == null || userCp < bestCp - 150)) {
-    const sans = sanLine(after, pv.slice(0, 5));
     const sentences = [first];
     sentences.push(s.won.length ? W.giving(aPieces(s.lost), aPieces(s.won)) : W.losing(aPieces(s.lost)));
-    if (sans.length > 1) sentences.push(W.lineRuns(sans));
     return { ...out('blunder', sentences, pv.slice(0, 5), undefined, 'material'), loss: -s.diff };
   }
 
@@ -399,7 +396,7 @@ export function explainWrong({ fen, uci, reply, best, mateIn, solution, themes }
     const after = W.afterThat(W.verdict(userCp), !why);
     sentences.push(why ? after : mark('stronger', after));
   }
-  return out('miss', sentences, pv.slice(0, 3), undefined, mateIn ? 'missedMate' : 'slow');
+  return { ...out('miss', sentences, pv.slice(0, 3), undefined, mateIn ? 'missedMate' : 'slow'), cp: userCp };
 }
 
 /* ---------- threats ---------- */
@@ -450,20 +447,61 @@ export function sharpen(verdict, { ignored, wanted, made }) {
   return verdict;
 }
 
-/* ---------- step by step ---------- */
-// One sentence per half-move. me: the player's colour.
-export function walk(fen, ucis, me) {
-  const g = new Chess(fen), steps = [];
-  for (const uci of ucis) {
-    const before = g.fen(), mine = g.turn() === me, m = g.move(toMove(uci));
-    if (!m) break;
-    let text;
-    if (g.in_checkmate()) text = W.isMate(m.san);
-    else if (mine) text = W.youPlay(m.san, explainCorrect(before, [uci]).sentences[0] || '');
-    else text = replyWords(before, uci);
-    steps.push({ uci, from: m.from, to: m.to, fen: g.fen(), text });
+/* ---------- replay ---------- */
+// A line told move by move: each beat has a position, one short sentence and only the marks it is about.
+// fen: where the replay starts. me: the player's colour. For a wrong try, `before` is the position
+// before it, `uci` the try itself and `sentences` the verdict on it.
+export function replay({ fen, ucis, me, before, uci, sentences = [], cp = null }) {
+  const g = new Chess(fen), beats = [], base = before || fen, them = other(me);
+  const beat = (say, move, arrows = [], rings = []) => {
+    const now = balance(g, me) - balance(new Chess(base), me);
+    const lost = [], won = [], count = (f, c) => Object.values(pieces(new Chess(f))).filter(p => p.color === c).map(p => p.type);
+    for (const [color, out] of [[me, lost], [them, won]]) {
+      const left = count(g.fen(), color);
+      for (const t of count(base, color)) { const i = left.indexOf(t); if (i >= 0) left.splice(i, 1); else out.push(t); }
+    }
+    const mated = g.in_checkmate() ? (g.turn() === me ? -1 : 1) : 0;
+    beats.push({
+      fen: g.fen(), move: move && { from: move.from, to: move.to, flags: move.flags, captured: move.captured, san: move.san }, say, arrows, rings, diff: now,
+      words: mated ? W.matedWords(mated > 0) : W.tally(won.length ? aPieces(won) : '', lost.length ? aPieces(lost) : ''),
+      bar: mated ? (mated > 0 ? 96 : 4) : Math.max(6, Math.min(94, 50 + 5 * balance(g, me))),
+    });
+  };
+  const king = color => kingOf(pieces(g), color);
+  if (uci) {
+    const m = new Chess(before).move(toMove(uci));
+    const next = ucis[0] && new Chess(fen).move(toMove(ucis[0]));
+    if (sentences.length === 1) beat(sentences[0], m);
+    else if (next?.captured) beat(W.open(next.captured), m, [[next.from, next.to, 'bad']]);
+    else beat(sentences.length > 2 ? sentences[1] : W.watch, m, next ? [[next.from, next.to, 'bad']] : []);
   }
-  return steps;
+  let last = null, lastLoss = null;
+  for (const u of ucis) {
+    const prior = g.fen(), checked = g.in_check(), mine = g.turn() === me, m = g.move(toMove(u));
+    if (!m) break;
+    const map = pieces(g), check = g.in_check(), mate = g.in_checkmate();
+    const target = check ? null : Object.keys(map).filter(s => map[s].color !== m.color && !'pk'.includes(map[s].type) && hits(map, m.to, s) && inDanger(map, s))
+      .sort((a, b) => VAL[map[b].type] - VAL[map[a].type])[0];
+    const back = !!(m.captured && last?.captured && last.to === m.to);
+    let say = W.spoken({
+      mine, piece: m.piece, cap: m.captured, back, castle: /^O/.test(m.san), promo: m.promotion, check, mate,
+      target: target && map[target].type, escape: checked && m.piece === 'k' && !m.captured, block: checked && m.piece !== 'k' && !m.captured,
+    });
+    // on a solved line, say why your own move is good
+    if (mine && !uci && !mate) say = `${say} ${explainCorrect(prior, [u]).sentences[0] || ''}`.trim();
+    const kind = mine ? 'good' : 'bad', arrows = [[m.from, m.to, kind]];
+    if (target) arrows.push([m.to, target, kind]);
+    if (check && !mate) arrows.push([m.to, king(g.turn()), kind]);
+    if (m.captured && !mine) lastLoss = m.to;
+    beat(say, m, arrows, mate ? [king(g.turn())] : []);
+    last = m;
+  }
+  if (uci && sentences.length > 1) {
+    const ring = g.in_checkmate() ? king(g.turn()) : lastLoss;
+    beat(sentences[sentences.length - 1], last, [], ring ? [ring] : []);
+    if (cp != null && Math.abs(cp) < 10000) beats[beats.length - 1].bar = Math.round(50 + 44 * Math.tanh(cp / 400));
+  }
+  return beats;
 }
 
 /* ---------- hints ---------- */
