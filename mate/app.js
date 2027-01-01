@@ -101,7 +101,7 @@ let onBoard = false;                      // a puzzle is on screen, so the next 
 // "Punish it" turns the board round so the player sits where the opponent does.
 const facing = () => (puzzle.punished ? (puzzle.solver === 'w' ? 'b' : 'w') : puzzle.solver);
 function render() {
-  board.draw({ game, flip: facing() === 'b', selected, lastMove, marks, badge, gone, hint: hintLevel >= 2 && state === 'solve' && !puzzle.punishing ? line[step].slice(0, 2) : null });
+  board.draw({ game, flip: facing() === 'b', selected, lastMove, marks, badge, gone: replay ? null : gone, hint: hintLevel >= 2 && state === 'solve' && !puzzle.punishing ? line[step].slice(0, 2) : null });
   drawArrows();
 }
 function drawArrows() {
@@ -222,6 +222,7 @@ function startReplay() {
     ? X.replay({ fen: u.fen, ucis: u.line, me: puzzle.solver, before: u.fenBefore, uci: u.uci, sentences: u.sentences, cp: u.cp })
     : X.replay({ fen: puzzle.startFen, ucis: line, me: puzzle.solver, themes: puzzle.themes });
   if (!beats.length) return;
+  stopFinisher($('boardwrap'));             // the replay shows every piece again, the finished-off king too
   replay = { beats, at: 0, playing: true, voice: store.replayVoice ?? store.speak, punish: wrong && u.punishable, head: [$('turn').textContent, $('meta').textContent] };
   document.querySelector('#game footer').dataset.replay = '';
   $('quip').hidden = true; $('after').hidden = true; $('whyBtn').hidden = true; $('sheet').hidden = true;
