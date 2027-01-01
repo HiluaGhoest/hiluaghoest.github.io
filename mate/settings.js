@@ -133,7 +133,7 @@ export function init(context) {
   });
   setting('sound', 'sound', checked, () => app.sfx.good());
   setting('volume', 'volume', number, () => app.sfx.good());
-  setting('speak', 'speak', checked, () => (app.store.speak ? app.read(tr('I will read my explanations out loud.')) : speech.stop()));
+  setting('speak', 'speak', checked, () => (app.store.replayVoice = null, app.save(), app.store.speak ? app.read(tr('I will read my explanations out loud.')) : speech.stop()));
   setting('rate', 'rate', number);
   $('testVoice').onclick = testVoice;
   $('voiceOpen').onclick = () => page(true);

@@ -175,7 +175,7 @@ function speechProblem(text) {
   $('speechNote').textContent = text;
   $('speechNote').hidden = false;
 }
-$('readBtn').onclick = () => replay ? (replay.voice = !replay.voice, replayButtons(), replay.voice ? read($('say').textContent) : speech.stop()) : read([$('title').lastChild.textContent + '.', ...full, $('after').hidden ? '' : $('after').textContent].join(' '));
+$('readBtn').onclick = () => replay ? (replay.voice = store.replayVoice = !replay.voice, save(), replayButtons(), replay.voice ? read($('say').textContent) : speech.stop()) : read([$('title').lastChild.textContent + '.', ...full, $('after').hidden ? '' : $('after').textContent].join(' '));
 $('whyBtn').onclick = () => {
   autoHeld = true;
   $('sheetTitle').textContent = $('title').lastChild.textContent;
@@ -220,7 +220,7 @@ function startReplay() {
     ? X.replay({ fen: u.fen, ucis: u.line, me: puzzle.solver, before: u.fenBefore, uci: u.uci, sentences: u.sentences, cp: u.cp })
     : X.replay({ fen: puzzle.startFen, ucis: line, me: puzzle.solver });
   if (!beats.length) return;
-  replay = { beats, at: 0, playing: true, voice: store.speak, punish: wrong && u.punishable, head: [$('turn').textContent, $('meta').textContent] };
+  replay = { beats, at: 0, playing: true, voice: store.replayVoice ?? store.speak, punish: wrong && u.punishable, head: [$('turn').textContent, $('meta').textContent] };
   document.querySelector('#game footer').dataset.replay = '';
   $('quip').hidden = true; $('after').hidden = true; $('whyBtn').hidden = true; $('sheet').hidden = true;
   clearDrawings(); selected = null; badge = null; hintLevel = 0;
