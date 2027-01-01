@@ -109,27 +109,28 @@ i.mtrail.t-arc{box-shadow:0 0 8px 3px #9c86ff}
 @keyframes ponder { 25% { rotate: -5deg; } 75% { rotate: 5deg; } }
 @media (prefers-reduced-motion: reduce) { .aura, .aura *, .mascot[data-react] .m-body, .rx * { animation: none !important; } .rx-bit { display: none; } }
 
-/* Animated parts of the coach are inside one drawing, so every frame of them is painted again. During a puzzle they
-   play for a few seconds and rest (Home and Style keep looping), and they hold still while the board changes.
-   Even counts end an "alternate" animation where it began. */
-#game .mascot .aura-embers path { animation-iteration-count: 4; }
-#game .mascot .aura-storm path { animation-iteration-count: 3; }
-#game .mascot :is(.aura-petals, .aura-frost) > * { animation-iteration-count: 2; }
-#game .mascot :is(.aura-fireflies, .aura-shadow, .aura-pieces) > * { animation-iteration-count: 2; }
-#game .mascot .aura-ring { animation-iteration-count: 4; }
-#game .mascot .aura-sigil { animation-iteration-count: 3; }
-#game .mascot .aura-orbit { animation-iteration-count: 1; }
-/* the rays repeat every 45 degrees, so three small turns at the same speed end unnoticed */
-#game .mascot .aura-rays { animation: turnray 1.75s linear 3; }
-@keyframes turnray { to { rotate: 45deg; } }
-#game:has(.swapping) .mascot :is(.aura, .aura *, .m-glint, .m-sweep, .m-flame, .rx-dot) { animation-play-state: paused; }
-@media (prefers-reduced-motion: reduce) { #game .mascot .aura-rays { animation: none; } }
-
-/* ---------- board swaps ---------- */
-.swapcanvas{position:absolute;left:-12.5%;top:-37.5%;width:125%;height:175%;pointer-events:none;z-index:4}
-.swapping .sq img{visibility:hidden}
-/* its own layer, so the screen shake moves the board instead of painting it again */
-.swapping{will-change:transform}
+/* its own layer for good, so a screen shake moves the board instead of painting it again */
+#game #boardwrap{will-change:transform}
+/* the puzzle screen's coach: moving parts as separate layers */
+#mascot{position:relative;isolation:isolate}
+.al{position:absolute;left:0;top:0;width:100%;height:auto;overflow:visible;pointer-events:none;will-change:transform,opacity}
+.al.behind{z-index:-1}
+.al-embers{animation:al-ember 1.3s ease-in-out infinite alternate}
+.al-storm{animation:flash 1.7s steps(1) infinite}
+.al-petals{animation:al-drift 2.8s ease-in-out infinite}
+.al-frost{animation:al-drift 3.4s ease-in-out infinite}
+.al-fireflies{animation:al-wander 2.6s ease-in-out infinite alternate}
+.al-pieces{animation:al-wander 2.2s ease-in-out infinite alternate}
+.al-ring{animation:al-wander 1.8s ease-in-out infinite alternate}
+.al-shadow{animation:al-smoke 2.4s ease-in-out infinite alternate}
+.al-sigil{animation:glowpulse 1.8s ease-in-out infinite alternate}
+.al-rays{animation:turn 14s linear infinite}
+.al-orbit{animation:turn 9s linear infinite;transform-origin:50% 51.6%}
+@keyframes al-ember{to{transform:translateY(-5.5%);opacity:.5}}
+@keyframes al-drift{0%{transform:translateY(-6%);opacity:0}30%,70%{opacity:1}100%{transform:translate(4%,11%);opacity:0}}
+@keyframes al-wander{to{transform:translate(2.5%,-5.5%)}}
+@keyframes al-smoke{to{transform:translateY(-8%) scale(1.25);opacity:.5}}
+@media (prefers-reduced-motion: reduce){.al{animation:none}}
 .swapping>:first-child{background:#1d1a3d}
 .swapping .aglow,.swapping .asheen{animation-play-state:paused}.swapping .aglow i,.swapping .asheen i{animation-play-state:paused}
 #game{overflow-x:clip}

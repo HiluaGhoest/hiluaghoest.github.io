@@ -68,19 +68,22 @@ export function lift(from, touch) {
   drop();
   const home = square(from), img = home?.querySelector('img');
   if (!img) return;
-  const size = home.offsetWidth, ghost = img.cloneNode(), ring = document.createElement('i');
+  const size = home.offsetWidth, ghost = document.createElement('div'), ring = document.createElement('i');
+  ghost.append(img.cloneNode());
   ghost.className = 'lifted'; ring.className = 'dropzone';
   ghost.style.width = ghost.style.height = `${size * .94}px`;
   ring.style.width = ring.style.height = `${size}px`;
   $('boardwrap').append(ring, ghost);
   img.style.opacity = '0';
   // a finger hides what is under it, so on touch screens the piece rides above
-  held = { from, img, ghost, ring, size, raise: touch ? size * .75 : 0, at: '' };
+  held = { from, img, ghost, ring, size, raise: touch ? size * .75 : 0, at: '', box: $('boardwrap').getBoundingClientRect(), over: null };
 }
 export function carry(x, y, over) {
   if (!held) return;
-  const box = $('boardwrap').getBoundingClientRect(), { ghost, ring, size, raise } = held;
+  const { box, ghost, ring, size, raise } = held;
   ghost.style.transform = held.at = `translate(${x - box.left - size * .47}px, ${y - box.top - size * .47 - raise}px) scale(1.6)`;
+  if (over === held.over) return;
+  held.over = over;
   const el = over && square(over);
   ring.hidden = !el;
   if (el) ring.style.transform = `translate(${el.offsetLeft}px, ${el.offsetTop}px)`;

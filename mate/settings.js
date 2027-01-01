@@ -1,4 +1,5 @@
 // The settings dialog, including the reading voice and test mode.
+import * as Perf from './perf.js';
 import { tr } from './i18n.js';
 import * as P from './progress.js';
 import * as R from './rewards.js';
@@ -60,6 +61,7 @@ function swapSave(write) {
 }
 function applyCode() {
   const code = $('testCode').value.trim().toLowerCase();
+  if (code === 'perf') return Perf.toggle();
   if (code !== 'unlockall') return showTestMode(code ? tr('That code does nothing.') : '');
   app.save();
   swapSave(() => {

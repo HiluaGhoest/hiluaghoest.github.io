@@ -307,3 +307,32 @@ export function medal(id) {
   return svg(64, `<path d="${SHAPE[r]}" fill="${dark}"/><path d="${SHAPE[r]}" fill="${main}" transform="translate(32 30) scale(.86) translate(-32 -32)"/>
     <path d="M14 20Q22 9 35 9" fill="none" stroke="#fff" stroke-opacity=".45" stroke-width="3.500" stroke-linecap="round"/><g transform="translate(32 31) scale(.82) translate(-32 -32)">${EMBLEM[id] || ''}</g>`, 'medal');
 }
+
+/* On the puzzle screen each moving part of an aura gets a layer of its own. Inside one drawing every frame
+   would be painted again; as separate layers the phone only has to move them, so they can loop for free. */
+export function layerAura(host) {
+  const coach = host.firstElementChild;
+  for (const group of coach?.querySelectorAll(':scope > .aura, :scope > .aura-ring, :scope > .aura-sigil') || []) {
+    const kind = group.getAttribute('class').match(/aura-(\w+)/)[1];
+    const whole = ['rays', 'orbit', 'sigil', 'ring'].includes(kind);
+    const behind = !!(group.compareDocumentPosition(coach.querySelector('.m-body')) & Node.DOCUMENT_POSITION_FOLLOWING);
+    (whole ? [group] : [...group.children]).forEach((part, i) => {
+      const layer = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+      layer.setAttribute('viewBox', coach.getAttribute('viewBox'));
+      layer.setAttribute('aria-hidden', 'true');
+      layer.setAttribute('class', `al al-${kind}${behind ? ' behind' : ''}`);
+      layer.style.animationDelay = `${(i + 1) % 3 === 0 ? -1.7 : (i + 1) % 2 === 0 ? -.9 : 0}s`;
+      if (kind === 'shadow') {                    // soft edges drawn in, instead of a blur filter
+        const x = part.getAttribute('cx'), y = part.getAttribute('cy'), r = +part.getAttribute('r') + 3;
+        layer.style.transformOrigin = `${x / 1.2}% ${y / 1.28}%`;
+        layer.innerHTML = `<radialGradient id="al-smoke"><stop offset=".4" stop-color="#2a2350" stop-opacity=".55"/><stop offset="1" stop-color="#2a2350" stop-opacity="0"/></radialGradient><circle cx="${x}" cy="${y}" r="${r}" fill="url(#al-smoke)"/>`;
+        part.remove();
+      } else {
+        part.removeAttribute('class');
+        layer.append(part);
+      }
+      host.append(layer);
+    });
+    if (group.isConnected && !group.children.length) group.remove();
+  }
+}

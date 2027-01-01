@@ -18,6 +18,7 @@ import * as Style from './style.js';
 import { sound, setup, voicer, finisherSound, combo, CATEGORIES } from './sound.js';
 import { finisher, stop as stopFinisher } from './effects.js';
 import * as Swap from './swap.js';
+import * as Perf from './perf.js';
 import { say as quipFor } from './persona.js';
 
 const Chess = window.Chess;
@@ -473,7 +474,7 @@ async function start(p) {
   if (swap === 'none') { render(); Swap.prepare($('boardwrap'), $('board'), store.swap); }
   else await Swap.play($('boardwrap'), $('board'), swap, render, voicer(store));
   if (mine !== gen) return;
-  await wait(swap === 'none' ? 300 : 200);
+  await wait(swap === 'none' ? 300 : 0);
   if (mine !== gen) return;
   lastMove = game.move(X.toMove(setup));
   puzzle.startFen = game.fen();
@@ -1172,7 +1173,7 @@ function applyLook() {
   Object.assign($('boardwrap').dataset, { board: store.board, glow: store.glow, move: store.glowMove });
   store.glowColors.forEach((c, i) => root.style.setProperty(`--g${i + 1}`, c));
   const skin = A.setSkin(store.mascot), aura = A.setAura(store.aura), coach = $('mascot').firstElementChild;
-  if (coach?.dataset.skin !== skin || coach.dataset.aura !== aura) $('mascot').innerHTML = A.mascot(coach?.dataset.mood);
+  if (coach?.dataset.skin !== skin || coach.dataset.aura !== aura) { $('mascot').innerHTML = A.mascot(coach?.dataset.mood); A.layerAura($('mascot')); }
   paintBars();
 }
 function paintBars() {
@@ -1234,6 +1235,7 @@ V.init({ store, save, play, go, startMode, setGoal, setName, newSet: theme => { 
 Style.init({ store, save, equip });
 board.init({ store });
 haptics.init(store);
+Perf.watch(() => Object.fromEntries(['mascot', 'aura', 'board', 'texture', 'pieces', 'finish', 'glow', 'finisher', 'swap', 'trail', 'slide', 'sound', 'speak', 'autoNext', 'autoExplain', 'autoExplainSolved'].map(k => [k, store[k]])));
 settings.init({ store, save: saveNow, changed, read, sfx, paintBars, freeze: () => (frozen = true) });
 Style.bind();
 // A new version installs behind the running one. Offer the restart once it has taken over.
