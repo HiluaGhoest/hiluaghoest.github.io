@@ -2,6 +2,8 @@
 import { SWAPS } from './swap.js';
 import { tr } from './i18n.js';
 import PIECES from './pieces.js';
+import * as Shards from './shards.js';
+import { finishSVG, statueURL, cardArt } from './collections.js';
 import { mascot, scenery, AURAS, PLACES, SKINS, icon } from './art.js';
 import { TRAILS, FINISHERS } from './effects.js';
 export { FINISHERS };
@@ -17,7 +19,7 @@ const METAL = {
   neon: { w: ['#00e5ff', '#ffffff', '#e6fdff', 'rgba(0,200,255,.15)'], b: ['#ff4fd8', '#3a1650', '#1c0b2e', 'rgba(255,60,200,.15)'] },
   ember: { w: ['#7a1d1d', '#fff3d6', '#ffd9a0', 'rgba(200,60,20,.2)'], b: ['#ff7a2f', '#3a2a3a', '#14101c', 'rgba(255,90,20,.15)'] },
 };
-export const FINISHES = { none: tr('No finish'), gold: tr('Gold and Silver'), crystal: tr('Crystal'), neon: tr('Neon'), ember: tr('Obsidian and Ember') };
+export const FINISHES = { none: tr('No finish'), gold: tr('Gold and Silver'), crystal: tr('Crystal'), neon: tr('Neon'), ember: tr('Obsidian and Ember'), ...Shards.named(c => c.name) };
 export const GLOWS = { none: tr('No glow'), custom: tr('Your own glow') };
 function finished(source, [dark, light, mid, shade]) {
   let piece = source.slice(source.indexOf('<svg'));
@@ -107,6 +109,11 @@ export const ARROWS = { orange: [tr('Orange'), '#f08a14'], green: [tr('Green'), 
 export const TITLES = { newcomer: tr('Newcomer'), challenger: tr('Challenger'), strategist: tr('Strategist'), relentless: tr('Relentless'),
   unstoppable: tr('Unstoppable'), grandmaster: tr('Grandmaster'), eternal: tr('Eternal Flame') };
 export const FRAMES = { plain: tr('Plain'), bronze: tr('Bronze'), silver: tr('Silver'), gold: tr('Gold'), royal: tr('Royal'), foil: tr('Gold foil'), holo: tr('Holographic'), galaxy: tr('Galaxy'), velvet: tr('Royal velvet') };
+export const STATUES = { none: tr('No statue'), ...Shards.named(c => c.name) };
+export const CARDBGS = { none: tr('No background'), ...Shards.named(c => c.name) };
+const art = key => key.slice(Shards.PREFIX.length);
+export const statueImg = key => (STATUES[key] && key !== 'none' ? `<img class="statue" src="${statueURL(art(key))}" alt="" draggable="false">` : '');
+export const cardStyle = key => (CARDBGS[key] && key !== 'none' ? ` style="--art:url('${cardArt(art(key)).replaceAll("'", '%27')}');--c:${Shards.COLLECTIONS.find(c => c.id === art(key)).color}"` : '');
 export const BACKDROPS = { auto: tr('Follow my stage'), ...PLACES };
 // Every kind of cosmetic, its choices, and what "nothing special" is.
 export const CATALOG = {
@@ -116,7 +123,8 @@ export const CATALOG = {
   finish: { kind: tr('Piece finish'), items: FINISHES, base: 'none' }, glow: { kind: tr('Board glow'), items: GLOWS, base: 'none' },
   finisher: { kind: tr('Checkmate finisher'), items: FINISHERS, base: 'shatter' }, swap: { kind: tr('Board swap'), items: SWAPS, base: 'none' }, trail: { kind: tr('Move trail'), items: TRAILS, base: 'off' },
   sound: { kind: tr('Sound pack'), items: PACKS, base: 'classic' }, title: { kind: tr('Player title'), items: TITLES, base: 'newcomer' },
-  frame: { kind: tr('Card frame'), items: FRAMES, base: 'plain' }, backdrop: { kind: tr('Home backdrop'), items: BACKDROPS, base: 'auto' },
+  frame: { kind: tr('Card frame'), items: FRAMES, base: 'plain' }, cardbg: { kind: tr('Card background'), items: CARDBGS, base: 'none' },
+  statue: { kind: tr('Arena statue'), items: STATUES, base: 'none' }, backdrop: { kind: tr('Home backdrop'), items: BACKDROPS, base: 'auto' },
 };
 export const KINDS = Object.fromEntries(Object.entries(CATALOG).map(([k, c]) => [k, c.kind]));
 const FINISHER_ICON = { none: 'close', shatter: 'shards', inferno: 'flame', lightning: 'bolt', frozen: 'snow', blade: 'slash', meteor: 'meteor',
@@ -142,9 +150,10 @@ function bake(key, filtered) {
 export function pieceImg(set, color, type, finish) {
   const name = PIECES[set] ? set : 'cburnett', piece = color + type.toUpperCase();
   const metal = METAL[finish]?.[color];
-  const key = name + piece + (metal ? finish : '');
+  const theme = finish?.startsWith(Shards.PREFIX) ? finish.slice(Shards.PREFIX.length) : null;
+  const key = name + piece + (metal || theme ? finish : '');
   if (!urls[key]) {
-    urls[key] = URL.createObjectURL(new Blob([metal ? finished(PIECES[name][piece], metal) : PIECES[name][piece]], { type: 'image/svg+xml' }));
+    urls[key] = URL.createObjectURL(new Blob([theme ? finishSVG(theme, PIECES[name][piece], piece) : metal ? finished(PIECES[name][piece], metal) : PIECES[name][piece]], { type: 'image/svg+xml' }));
     bake(key, urls[key]);
   }
   const src = urls[key];
@@ -156,11 +165,15 @@ export function swatch(type, key, store) {
   if (type === 'aura') return `<span class="sw sw-mascot">${mascot('idle', '', store.mascot, key)}</span>`;
   if (type === 'finisher') return `<span class="sw sw-fx f-${key}">${icon(FINISHER_ICON[key])}</span>`;
   if (type === 'swap') return `<span class="sw sw-fx">${icon(SWAP_ICON[key])}</span>`;
+  const set = Shards.rewardOf(type, key)?.set;
+  if (set && (type === 'trail' || type === 'sound')) return `<span class="sw sw-fx" style="color:${set.color}">${type === 'sound' ? icon('speaker') : Shards.gem(set.color)}</span>`;
   if (type === 'trail') return `<span class="sw sw-trail t-${key}"><i></i><i></i><i></i></span>`;
   if (type === 'sound') return `<span class="sw sw-fx s-${key}">${icon('speaker')}</span>`;
   if (type === 'title') return `<span class="sw sw-title">${icon('crown')}</span>`;
   if (type === 'frame') return `<span class="sw sw-frame fr-${key}"><i></i></span>`;
   if (type === 'backdrop') return `<span class="sw sw-place">${scenery(key === 'auto' ? 'classic' : key, '50 10 260 260')}${key === 'auto' ? icon('path') : ''}</span>`;
+  if (type === 'statue') return `<span class="sw sw-statue">${statueImg(key) || icon('close')}</span>`;
+  if (type === 'cardbg') return key === 'none' ? `<span class="sw sw-fx">${icon('close')}</span>` : `<span class="sw sw-cardbg"${cardStyle(key)}></span>`;
   if (type === 'finish') return `<span class="sw sw-pieces">${pieceImg(store.pieces, 'w', 'n', key)}</span>`;
   if (type === 'glow') return `<span class="sw sw-glow ${key}" style="--g1:${store.glowColors[0]};--g2:${store.glowColors[1]};--g3:${store.glowColors[2]}"><i></i></span>`;
   if (type === 'pieces') return `<span class="sw sw-pieces">${pieceImg(key, 'w', 'n')}</span>`;

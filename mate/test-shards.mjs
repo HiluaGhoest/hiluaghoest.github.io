@@ -25,3 +25,18 @@ s = fresh(20);
 for (let d = 0; d < 80; d++) { s.today = 0; for (let i = 0; i < 40; i++) solve(s, [mates, fork, ['sacrifice'], ['endgame']][i % 4], 'd' + d); }
 for (const c of S.COLLECTIONS) assert.equal(S.count(s, c.id), S.FULL, c.id);
 console.log('shards ok');
+
+// collection rewards: locked until the shards are in, and all open in the test mode
+{
+  const R = await import('./rewards.js'), S = await import('./shards.js');
+  const base = { shards: { have: { frost: 6 } }, xp: 0, awards: {}, count: {}, daily: {}, mistakes: {}, beaten: {}, solved: 0 };
+  const key = S.keyOf('frost');
+  const open = type => !R.lockInfo(base, type, key);
+  if (!(open('trail') && open('sound') && !open('finish') && !open('statue') && !open('cardbg'))) throw new Error('shard thresholds');
+  const max = R.maxed(base, '2027-01-01');
+  for (const c of S.COLLECTIONS) for (const r of S.REWARDS) {
+    if (R.lockInfo(max, r.type, S.keyOf(c.id))) throw new Error(`locked in test mode: ${c.id} ${r.type}`);
+    if (!max.seenItems.includes(`${r.type}:${S.keyOf(c.id)}`)) throw new Error(`not listed: ${c.id} ${r.type}`);
+  }
+  console.log('collection rewards ok');
+}

@@ -86,6 +86,15 @@
 #homeCard .pcard .face { width: 48px; height: 48px; }
 #homeCard .pcard .face .mascot { width: 44px; }
 .hero.arena #scene { bottom: auto; }
+.pcard.painted { border-color: var(--c); background: var(--art) center / cover; color: #fff; text-shadow: 0 1px 4px #000, 0 0 3px #000; }
+.pcard.painted small { color: #fff; }
+.sw-statue .statue { height: 100%; width: auto; }
+.sw-cardbg { background: var(--art) right / cover; border-radius: 10px; }
+.shardset li button { all: unset; display: flex; flex-direction: column; align-items: center; gap: 3px; width: 100%; cursor: pointer; }
+.shardset li button:focus-visible { outline: 2px solid var(--c); }
+.shardset li button b { font-size: 10px; opacity: .75; }
+.arena #heroMascot .statue { position: absolute; right: calc(100% - 4px); bottom: -6px; height: 66%; width: auto; pointer-events: none; }
+#stage .place .statue { position: absolute; left: 4px; bottom: 2px; height: 70px; width: auto; }
 .hero.arena #scene .scenery { overflow: visible; }
 .arena #heroMascot { position: relative; }
 .arena #heroMascot svg.goalarc, .arena #heroMascot svg.prop { position: absolute; inset: 0; overflow: visible; pointer-events: none; }

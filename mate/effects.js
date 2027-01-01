@@ -1,5 +1,7 @@
 // Checkmate finishers and move trails. Drawing only: nothing here knows or changes the game.
 import { tr } from './i18n.js';
+import { PREFIX, named } from './shards.js';
+import { trailArt } from './collections.js';
 const running = new Map();                 // host element -> stop function
 export function stop(host) { running.get(host)?.(); }
 
@@ -359,7 +361,7 @@ export function finisher(host, kind, box, king, { still = false, respawn = true 
 /* ---------- move trails ---------- */
 export const TRAILS = { off: tr('No trail'), comet: tr('Comet'), ember: tr('Embers'), sparkle: tr('Stardust'), royal: tr('Royal'), frost: tr('Frost'), petals: tr('Petals'),
   bubbles: tr('Bubbles'), hoofprints: tr('Hoofprints'), arc: tr('Electric arc'), ink: tr('Ink brush'), pixels: tr('Pixels'), shadow: tr('Shadow'), notes: tr('Music notes'),
-  constellation: tr('Constellation') };
+  constellation: tr('Constellation'), ...named(c => c.name) };
 export const SPEEDS = { slow: tr('Slow'), normal: tr('Normal'), fast: tr('Fast') };
 const LIFE = { slow: 1.3, normal: .65, fast: .35 };
 // colors, how many marks, how big (share of a square), how far they stray
@@ -381,6 +383,7 @@ const STYLE = {
 };
 // Leaves a short-lived trail along `points` (host pixels). Sits above the board and ignores taps.
 export function trail(host, kind, points, size, { speed = 'normal', img } = {}) {
+  if (kind?.startsWith(PREFIX)) return collectionTrail(host, kind.slice(PREFIX.length), points, size, LIFE[speed] || LIFE.normal);
   const style = STYLE[kind];
   if (!style || points.length < 2) return;
   const lengths = points.slice(1).map((p, i) => Math.hypot(p[0] - points[i][0], p[1] - points[i][1]));
@@ -417,4 +420,18 @@ export function trail(host, kind, points, size, { speed = 'normal', img } = {}) 
     }
     add(svg, n * life * 22);
   }
+}
+
+// A collection's trail is one drawing laid along the whole move, which then fades as a single picture.
+function collectionTrail(host, theme, points, size, life) {
+  if (points.length < 2) return;
+  const k = size / 62, pts = points.map(p => [p[0] / k, p[1] / k]).filter((p, i, all) => !i || Math.hypot(p[0] - all[i - 1][0], p[1] - all[i - 1][1]) > 1);
+  if (pts.length < 2) return;
+  const NS = 'http://www.w3.org/2000/svg', svg = document.createElementNS(NS, 'svg'), ms = life * 1700;
+  svg.setAttribute('class', 'mtrail-art');
+  svg.innerHTML = `<g transform="scale(${k})">${pts.slice(1).map((p, i) => trailArt(theme, pts[i], p, i === pts.length - 2)).join('')}</g>`;
+  svg.style.animationDuration = `${ms}ms`;
+  svg.onanimationend = () => svg.remove();
+  host.append(svg);
+  setTimeout(() => svg.remove(), ms + 400);
 }

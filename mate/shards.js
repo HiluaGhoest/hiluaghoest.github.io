@@ -12,7 +12,7 @@ export const GROUPS = {
 export const COLLECTIONS = [
   { id: 'frost', group: 'mates', name: tr('Frost'), color: '#7fd8ff' },
   { id: 'venom', group: 'tactics', name: tr('Venom'), color: '#8fdc4a' },
-  { id: 'storm', group: 'combos', name: tr('Storm'), color: '#ffd23f' },
+  { id: 'storm', group: 'combos', name: tr('Storm'), color: '#4aa8ff' },
   { id: 'forest', group: 'endgames', name: tr('Forest'), color: '#35b37e' },
   { id: 'blossom', group: 'mates', name: tr('Blossom'), color: '#ff9ac1' },
   { id: 'cosmos', group: 'tactics', name: tr('Cosmos'), color: '#a98bff' },
@@ -30,6 +30,23 @@ export function groupOf(themes) {
   if (has('sacrifice', 'deflection', 'attraction', 'quietMove')) return 'combos';
   return 'tactics';
 }
+// What a collection gives, and how many of its shards each thing takes.
+export const REWARDS = [
+  { type: 'trail', need: 3, name: tr('Trail') },
+  { type: 'sound', need: 6, name: tr('Sound pack') },
+  { type: 'finish', need: 9, name: tr('Piece finish') },
+  { type: 'statue', need: 12, name: tr('Arena statue') },
+  { type: 'cardbg', need: 12, name: tr('Card background') },
+];
+export const PREFIX = 's-';
+// the key a collection's reward goes by among the other cosmetics
+export const keyOf = id => PREFIX + id;
+export const rewardOf = (type, key) => {
+  if (!String(key).startsWith(PREFIX)) return null;
+  const set = COLLECTIONS.find(c => keyOf(c.id) === key), prize = REWARDS.find(r => r.type === type);
+  return set && prize ? { set, ...prize } : null;
+};
+export const named = build => Object.fromEntries(COLLECTIONS.map(c => [keyOf(c.id), build(c)]));
 export const count = (s, id) => s.shards?.have[id] || 0;
 export const openIn = (s, group) => COLLECTIONS.find(c => c.group === group && count(s, c.id) < FULL);
 

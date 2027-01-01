@@ -1,9 +1,10 @@
 // Every sound is synthesized here: nothing to download, so it all works offline.
 import { tr } from './i18n.js';
+import { named } from './shards.js';
 export const CATEGORIES = { move: tr('Piece moves'), capture: tr('Captures'), check: tr('Check and mate'), answer: tr('Right and wrong'),
   ui: tr('Buttons and menus'), trophy: tr('Trophies'), unlock: tr('Reward unlocks') };
 export const PACKS = { classic: tr('Classic'), wood: tr('Wooden'), retro: tr('Retro arcade'), metal: tr('Heavy metal'), marble: tr('Marble'), glass: tr('Glass'),
-  water: tr('Water'), space: tr('Space'), drums: tr('War drums'), crypt: tr('Crypt'), kalimba: tr('Kalimba'), whisper: tr('Whisper') };
+  water: tr('Water'), space: tr('Space'), drums: tr('War drums'), crypt: tr('Crypt'), kalimba: tr('Kalimba'), whisper: tr('Whisper'), ...named(c => c.name) };
 // What a category uses until the player changes it. Buttons stay silent unless switched on.
 export const setup = (store, cat) => ({ pack: 'classic', vol: 1, mute: cat === 'ui', ...store.sounds?.[cat] });
 
@@ -127,6 +128,31 @@ Object.assign(BANK, {
   space: pack(space, [165, 330, 494]), drums: pack(drums, [120, 200, 310]), crypt: pack(crypt, [147, 220, 330]),
   kalimba: pack(kalimba, [262, 392, 587]), whisper: pack(whisper, [400, 750, 1300]),
 });
+// The shard collections' packs. Each has its own instrument, and its own way to move and to capture.
+const collection = (voice, notes, own) => ({ ...pack(voice, notes), ...own });
+const crunch = (v, k = 1) => seq([0, .022, .048], (d, i) => noise(v, 1700 - i * 350, .035, .22 * k, d, 'bandpass', .8));
+const plop = (v, f, k, at) => { tone(v, f, .09 * k, 'sine', .26 * k, at, f * 3.2); noise(v, f * 3, .03, .07 * k, at + .06, 'bandpass', 6); };
+const crack = (v, k, at = 0) => { noise(v, 4000, .05, .42 * k, at, 'highpass'); noise(v, 900, .5 * k, .3 * k, at + .02, 'lowpass', 1, 70); };
+const bird = (v, at) => seq([0, .09, .18], (d, i) => tone(v, 2200 + i * 250, .06, 'sine', .07, at + d, 3100 + i * 200));
+const gong = (v, f, g, dur, at = 0) => seq([1, 1.19, 2.04, 2.71, 3.9], (m, i) => tone(v, f * m, dur / (1 + i * .35), 'sine', g / (1 + i), at));
+const chime = (v, f, k, at) => { tone(v, f, .7 * k, 'sine', .14 * k, at); tone(v, f * 3.01, .3 * k, 'sine', .04 * k, at); };
+const bloom = (v, f, k, at) => { tone(v, f, .5 * k, 'sine', .15 * k, at); tone(v, f * 2, .35 * k, 'triangle', .04 * k, at + .03); };
+const shimmer = (v, f, k, at) => seq([1, 1.005, 1.5, 2.01], (m, i) => tone(v, f * m, .45 * k, i % 2 ? 'triangle' : 'sine', .07 * k, at + i * .02, f * m * 1.04));
+const tick = (v, f, k, at) => { noise(v, f * 8, .012, .3 * k, at, 'bandpass', 9); tone(v, f, .05 * k, 'square', .07 * k, at); };
+const tink = (v, f, k, at) => { seq([1, 2.32, 4.25], (m, i) => tone(v, f * m, (.28 - i * .08) * k, 'sine', (.13 - i * .035) * k, at)); noise(v, 6000, .008, .1 * k, at, 'highpass'); };
+Object.assign(BANK, {
+  's-frost': collection(chime, [523, 880, 1319], { move: v => crunch(v), capture: v => { noise(v, 5000, .06, .4, 0, 'highpass'); crunch(v, 1.3); seq([2600, 3400, 4100], (f, i) => tone(v, f, .14, 'sine', .06, .03 + i * .035)); } }),
+  's-venom': collection(plop, [130, 220, 340], { capture: v => { plop(v, 110, 1.4, 0); plop(v, 240, .9, .09); noise(v, 1800, .3, .1, .05, 'bandpass', 5, 400); } }),
+  's-storm': collection((v, f, k, at) => { tone(v, f, .22 * k, 'sawtooth', .07 * k, at, f * .6); noise(v, f * 5, .09 * k, .12 * k, at, 'bandpass', 3); }, [110, 196, 294],
+    { move: v => { noise(v, 3500, .03, .25, 0, 'highpass'); tone(v, 140, .09, 'sine', .22, 0, 60); }, capture: v => crack(v, 1), mate: v => { crack(v, 1.2); crack(v, .8, .2); tone(v, 55, 1, 'sine', .4, .05, 30); } }),
+  's-forest': collection((v, f, k, at) => wood(v, f, .26 * k, at), [165, 262, 392],
+    { good: v => bird(v, 0), win: v => { seq([262, 330, 392, 523], (f, i) => wood(v, f, .22, i * .1)); bird(v, .35); } }),
+  's-blossom': collection(bloom, [440, 659, 988], {}),
+  's-cosmos': collection(shimmer, [196, 330, 494], { capture: v => { tone(v, 900, .35, 'sine', .14, 0, 90); shimmer(v, 165, 1, .05); } }),
+  's-clockwork': collection(tick, [220, 330, 440], { move: v => { tick(v, 330, 1, 0); tick(v, 260, .6, .06); }, capture: v => { clang(v, 300, .12, .2); tick(v, 180, 1.3, .08); tick(v, 150, 1, .16); } }),
+  's-kintsugi': collection(tink, [587, 880, 1175], { mate: v => { gong(v, 98, .32, 1.6); tink(v, 1175, 1, .25); }, win: v => { seq([587, 740, 880], (f, i) => tink(v, f, 1, i * .1)); gong(v, 131, .22, 1.2, .3); } }),
+});
+
 // Which category each event belongs to.
 const CAT = { move: 'move', capture: 'capture', check: 'check', mate: 'check', good: 'answer', win: 'answer', bad: 'answer', ui: 'ui', trophy: 'trophy', unlock: 'unlock', xp: 'answer' };
 

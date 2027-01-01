@@ -10,6 +10,7 @@ import { buzz } from './haptics.js';
 import * as A from './art.js';
 import { KINDS, swatch } from './looks.js';
 import { playerCard, placeFor } from './style.js';
+import { statueImg } from './looks.js';
 import * as Shards from './shards.js';
 import { say } from './persona.js';
 import { setup, sting, CATEGORIES } from './sound.js';
@@ -99,6 +100,7 @@ export function home(message) {
   $('heroMascot').insertAdjacentHTML('beforeend', goalArc(s, place));
   $('heroMascot').querySelector('.goalpill').onclick = goalSheet;
   markShards(s, $('heroMascot').querySelector('.goalarc'));
+  $('heroMascot').insertAdjacentHTML('beforeend', statueImg(s.statue));
   $('homeCard').innerHTML = playerCard(s);
   $('homeCard').setAttribute('aria-label', tr('Your player card'));
   $('homeCard').onclick = () => app.go('you');

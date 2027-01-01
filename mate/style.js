@@ -3,7 +3,7 @@ import { tr } from './i18n.js';
 import * as P from './progress.js';
 import * as R from './rewards.js';
 import * as A from './art.js';
-import { CATALOG, BOARDS, TEXTURES, ARROWS, TITLES, FRAMES, swatch, pieceImg } from './looks.js';
+import { cardStyle, statueImg, CATALOG, BOARDS, TEXTURES, ARROWS, TITLES, FRAMES, swatch, pieceImg } from './looks.js';
 import * as Swap from './swap.js';
 import * as Shards from './shards.js';
 import { CATEGORIES, PACKS, setup, sample, voicer, finisherSound } from './sound.js';
@@ -17,7 +17,7 @@ export const init = context => (app = context);
 
 const CATS = [['coach', tr('Coach')], ['board', tr('Board')], ['finisher', tr('Animations')], ['effects', tr('Trails')], ['sound', tr('Sound')],
   ['card', tr('Player card')], ['places', tr('Places')], ['shards', tr('Shards')], ['rewards', tr('Rewards')]];
-const HOME = { mascot: 'coach', aura: 'coach', board: 'board', texture: 'board', pieces: 'board', finish: 'board', glow: 'board', finisher: 'finisher', swap: 'finisher', trail: 'effects', sound: 'sound', title: 'card', frame: 'card', backdrop: 'places' };
+const HOME = { mascot: 'coach', aura: 'coach', board: 'board', texture: 'board', pieces: 'board', finish: 'board', glow: 'board', finisher: 'finisher', swap: 'finisher', trail: 'effects', sound: 'sound', title: 'card', frame: 'card', cardbg: 'card', statue: 'places', backdrop: 'places' };
 const names = type => (type === 'texture' ? Object.fromEntries(Object.entries(TEXTURES).map(([k, t]) => [k, t[0]])) : CATALOG[type].items);
 let cat = 'coach', pick = null /* { type, key } being looked at */, soundCat = 'move', fresh = new Set();
 
@@ -35,7 +35,7 @@ export const unseen = s => R.earned(s).filter(id => !s.seenItems.includes(id));
 export function playerCard(s, choice = s) {
   const lv = P.level(s.xp), won = Object.keys(s.awards).length;
   const shown = (s.showcase.length ? s.showcase.filter(id => s.awards[id]) : Object.keys(s.awards).slice(-3)).slice(0, 3);
-  return `<span class="pcard fr-${choice.frame}"><span class="face">${A.mascot('idle', '', choice.mascot, choice.aura)}</span>
+  return `<span class="pcard fr-${choice.frame}${choice.cardbg && choice.cardbg !== 'none' ? ' painted' : ''}"${cardStyle(choice.cardbg || 'none')}><span class="face">${A.mascot('idle', '', choice.mascot, choice.aura)}</span>
     <span class="who"><strong>${s.name ? `${s.name} · ` : ''}${TITLES[choice.title] || TITLES.newcomer}</strong><small>${tr('Level {level} · {n} of {total} trophies', { level: lv.level, n: won, total: R.ACHIEVEMENTS.length })}</small>
     <span class="meter"><i style="width:${lv.into / lv.need * 100}%"></i></span></span>
     <span class="cups">${[0, 1, 2].map(i => `<i>${shown[i] ? A.medal(shown[i]) : ''}</i>`).join('')}</span></span>`;
@@ -84,7 +84,7 @@ function preview(choice) {
   }
   if (cat === 'sound') return `<div class="soundshow">${A.icon('speaker')}<strong>${CATEGORIES[soundCat]}</strong><button class="btn ghost" data-demo>${tr('Listen')}</button></div>`;
   if (cat === 'card') return playerCard(app.store, choice);
-  if (cat === 'places') return `<div class="place">${A.scenery(placeFor(app.store, choice.backdrop))}<div class="talk">${say(choice.mascot, 'home')}</div><div class="who">${A.seated(placeFor(app.store, choice.backdrop), A.mascot('idle', '', choice.mascot, choice.aura))}</div></div>`;
+  if (cat === 'places') return `<div class="place">${A.scenery(placeFor(app.store, choice.backdrop))}<div class="talk">${say(choice.mascot, 'home')}</div><div class="who">${A.seated(placeFor(app.store, choice.backdrop), A.mascot('idle', '', choice.mascot, choice.aura))}</div>${statueImg(choice.statue)}</div>`;
   return '';
 }
 export const placeFor = (s, key) => (key !== 'auto' ? key : s.xp >= R.BACKDROP_XP.throne ? 'throne' : s.xp >= R.BACKDROP_XP.castle ? 'castle' : s.xp >= R.BACKDROP_XP.courtyard ? 'courtyard' : 'stables');
@@ -147,11 +147,11 @@ function body() {
       + tiles('sound', tr('Pack for {name}', { name: CATEGORIES[soundCat].toLowerCase() }))
       + (s.sound ? '' : `<p class="small">${tr('All sound is switched off in Settings.')}</p>`);
   }
-  if (cat === 'card') return tiles('title', tr('Title'), 'two') + tiles('frame') + `<h2 class="group">${tr('Trophies on your card')}</h2>`
+  if (cat === 'card') return tiles('title', tr('Title'), 'two') + tiles('frame') + tiles('cardbg') + `<h2 class="group">${tr('Trophies on your card')}</h2>`
     + (Object.keys(s.awards).length ? `<p class="small">${tr('Pick up to three.')}</p><div class="pickcups">${R.ACHIEVEMENTS.filter(a => s.awards[a.id]).map(a =>
       `<button data-cup="${a.id}" aria-pressed="${s.showcase.includes(a.id)}" aria-label="${a.name}">${A.medal(a.id)}</button>`).join('')}</div>` : `<p class="small">${tr('Earn a trophy and you can show it here.')}</p>`);
   if (cat === 'shards') return shardList(s);
-  if (cat === 'places') return tiles('backdrop', tr('Behind your coach on the home screen'), 'two');
+  if (cat === 'places') return tiles('backdrop', tr('Behind your coach on the home screen'), 'two') + tiles('statue', tr('Statue in the arena'));
   return `<p class="lead">${tr('Trophies unlock these. Tap one to try it.')}</p>` + R.ACHIEVEMENTS.map(a => {
     const prizes = R.TROPHY_REWARDS.filter(r => r.trophy === a.id);
     if (!prizes.length) return '';
@@ -166,20 +166,19 @@ function body() {
 function shardList(s) {
   const today = P.dayOf(), got = Shards.todays(s, today), wait = Shards.held(s, today);
   const color = id => Shards.COLLECTIONS.find(c => c.id === id).color;
-  const slots = [tr('Trail'), tr('Arena decoration'), tr('Card background'), tr('Sound pack'), tr('Piece finish')];
   const card = c => {
     const n = Shards.count(s, c.id), open = Shards.openIn(s, c.group) === c, done = n >= Shards.FULL;
     const before = Shards.COLLECTIONS.filter(o => o.group === c.group && o !== c)[0];
     return `<article class="shardset${open || done ? '' : ' shut'}" style="--c:${c.color}">
       <header>${Shards.gem(c.color)}<div><strong>${c.name}</strong><small>${open || done ? Shards.GROUPS[c.group].name : tr('Opens after {name}', { name: before.name })}</small></div><b>${n} / ${Shards.FULL}</b></header>
       <span class="shardbar">${Array.from({ length: Shards.FULL }, (_, i) => `<i${i < n ? ' class="on"' : ''}></i>`).join('')}</span>
-      <ul>${slots.map((name, i) => { const need = Math.min(i + 1, Shards.SMALL) * Shards.PER_REWARD; return `<li class="${n >= need ? 'on' : ''}${i === Shards.SMALL ? ' big' : ''}">${A.icon(n >= need ? 'check' : 'lock')}<span>${name}</span></li>`; }).join('')}</ul></article>`;
+      <ul>${Shards.REWARDS.map(r => `<li class="${n >= r.need ? 'on' : ''}"><button data-goto="${r.type}" data-key="${Shards.keyOf(c.id)}">${A.icon(n >= r.need ? 'check' : 'lock')}<span>${r.name}</span><b>${r.need}</b></button></li>`).join('')}</ul></article>`;
   };
   return `<p class="lead">${tr('A shard drops at each quarter of your daily goal. Which one depends on the puzzles you solved to earn it.')}</p>
     <div class="shardday"><span>${tr('Today')}</span>${Array.from({ length: Shards.DAILY }, (_, i) => Shards.gem(got[i] ? color(got[i]) : 'currentColor', got[i] ? '' : 'empty')).join('')}</div>
     ${wait ? `<p class="shardwait">${tr('A shard is waiting. No kind gives more than two a day, so solve a few of another kind.')}</p>` : ''}
     ${Shards.COLLECTIONS.map(card).join('')}
-    <p class="small">${tr('The rewards are still being designed. Your shards count, and rewards you have reached unlock when they arrive.')}</p>`;
+    <p class="small">${tr('Tap a reward to see it.')}</p>`;
 }
 
 /* ---------- drawing the screen ---------- */

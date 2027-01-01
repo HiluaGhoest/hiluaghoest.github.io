@@ -6,7 +6,7 @@
 @media (max-width:379px){.chip.test~.chip.lvl{display:none}}
 header:has(.chip.test) .chip.lvl{display:none}
 @media (max-width:379px){header:has(.chip.test) h1{font-size:17px}header:has(.chip.test) .chip[title="Day streak"]{display:none}}
-@media (prefers-reduced-motion:reduce){i.mtrail,.mtrail-line{display:none}}
+@media (prefers-reduced-motion:reduce){i.mtrail,.mtrail-line,.mtrail-art{display:none}}
 
 /* ---------- speeds and finisher tiles ---------- */
 .speed{display:flex;align-items:center;gap:10px;margin-top:10px}.speed>span{width:92px;flex:none;font-weight:800;font-size:13.5px}.speed .seg{flex:1}.speed .seg button{padding:5px}

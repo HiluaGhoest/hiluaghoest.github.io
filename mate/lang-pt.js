@@ -12,13 +12,11 @@ export default {
   '+1 {name} shard': '+1 fragmento de {name}',
   'Shards': 'Fragmentos',
   'Trail': 'Rastro',
-  'Arena decoration': 'Enfeite da arena',
   'Card background': 'Fundo do cartão',
   'Opens after {name}': 'Abre depois de {name}',
   'Today': 'Hoje',
   'A shard drops at each quarter of your daily goal. Which one depends on the puzzles you solved to earn it.': 'Um fragmento cai a cada quarto da sua meta diária. Qual deles depende dos quebra-cabeças que você resolveu para ganhá-lo.',
   'A shard is waiting. No kind gives more than two a day, so solve a few of another kind.': 'Há um fragmento esperando. Nenhum tipo dá mais de dois por dia, então resolva alguns de outro tipo.',
-  'The rewards are still being designed. Your shards count, and rewards you have reached unlock when they arrive.': 'As recompensas ainda estão sendo criadas. Seus fragmentos contam, e as recompensas que você alcançar serão liberadas quando chegarem.',
 
   // puzzle screen
   'Pause': 'Pausar', 'Resume': 'Continuar', 'Replay': 'Rever', 'Next': 'Avançar', 'Step {n} of {total}': 'Passo {n} de {total}', 
@@ -314,4 +312,12 @@ export default {
   'Testing': 'Testes', 'Enter a code': 'Digite um código', 'Test code': 'Código de teste', 'Apply': 'Aplicar', 'Leave test mode': 'Sair do modo de teste', 'Done': 'Pronto',
   'Back': 'Voltar', 'Voice': 'Voz', 'Used by the Read button and by reading aloud.': 'Usada pelo botão Ouvir e pela leitura automática.', 'Voice speed': 'Velocidade da voz', 'Test voice': 'Testar voz',
   'For other voices, open your phone’s Settings, search for “text-to-speech” and choose or download an English voice there.': 'Para ter outras vozes, abra as Configurações do celular, procure “conversão de texto em voz” e escolha ou baixe lá uma voz em português.',
+  'Arena statue': 'Estátua da arena',
+  'No statue': 'Sem estátua',
+  'No background': 'Sem fundo',
+  'Statue in the arena': 'Estátua na arena',
+  'Collect {n} {name} shards': 'Junte {n} fragmentos {name}',
+  '{n} shards': '{n} fragmentos',
+  'Unlocked: {name} {what}': 'Desbloqueado: {what} {name}',
+  'Tap a reward to see it.': 'Toque numa recompensa para vê-la.',
 };

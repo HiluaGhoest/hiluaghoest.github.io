@@ -1092,7 +1092,11 @@ function offerLesson(topic, otherwise) {
 // Resolves once nothing here still needs the player to stay on this puzzle.
 // a gem and its name rise over the board, after the XP
 function flyShards(sets) {
-  for (const set of sets) $('fx').insertAdjacentHTML('beforeend', `<b class="shardfly">${Shards.gem(set.color)}${tr('+1 {name} shard', { name: set.name })}</b>`);
+  for (const set of sets) {
+    const n = Shards.count(store, set.id), prizes = Shards.REWARDS.filter(r => r.need === n);
+    const text = prizes.length ? tr('Unlocked: {name} {what}', { name: set.name, what: prizes.map(r => r.name.toLowerCase()).join(' + ') }) : tr('+1 {name} shard', { name: set.name });
+    $('fx').insertAdjacentHTML('beforeend', `<b class="shardfly">${Shards.gem(set.color)}${text}</b>`);
+  }
   if (sets.length) buzz('reward');
 }
 function celebrate(xp, unlocked, won, news = [], toPath = false) {
@@ -1239,11 +1243,11 @@ for (const [type, c] of Object.entries(CATALOG)) if (type !== 'sound' && R.lockI
 for (const k of Object.keys(CATEGORIES)) if (R.lockInfo(store, 'sound', setup(store, k).pack)) store.sounds[k] = { ...setup(store, k), pack: 'classic' };
 // Trophy rewards already earned show up as new; what was there before does not.
 store.seenItems ||= R.earned(store).filter(id => !R.TROPHY_REWARDS.some(r => `${r.type}:${r.key}` === id));
-V.init({ store, save, play, go, startMode, setGoal, setName, newSet: theme => { delete store.sets[theme]; startMode.set(theme); }, ready: () => !!pack, chooseTopic, equip, openSettings, openStyle: type => openStyle(type === 'sound' ? 'sound' : { mascot: 'coach', aura: 'coach', pieces: 'board', texture: 'board', finish: 'board', glow: 'board', backdrop: 'places', title: 'card', frame: 'card', trail: 'effects', finisher: 'finisher', board: 'board' }[type]) });
+V.init({ store, save, play, go, startMode, setGoal, setName, newSet: theme => { delete store.sets[theme]; startMode.set(theme); }, ready: () => !!pack, chooseTopic, equip, openSettings, openStyle: type => openStyle(type === 'sound' ? 'sound' : { mascot: 'coach', aura: 'coach', pieces: 'board', texture: 'board', finish: 'board', glow: 'board', backdrop: 'places', title: 'card', frame: 'card', trail: 'effects', finisher: 'finisher', board: 'board', statue: 'places', cardbg: 'card' }[type]) });
 Style.init({ store, save, equip });
 board.init({ store });
 haptics.init(store);
-Perf.watch(() => Object.fromEntries(['mascot', 'aura', 'board', 'texture', 'pieces', 'finish', 'glow', 'finisher', 'swap', 'trail', 'slide', 'sound', 'speak', 'autoNext', 'autoExplain', 'autoExplainSolved'].map(k => [k, store[k]])));
+Perf.watch(() => Object.fromEntries(['mascot', 'aura', 'board', 'texture', 'pieces', 'finish', 'glow', 'finisher', 'swap', 'trail', 'statue', 'cardbg', 'slide', 'sound', 'speak', 'autoNext', 'autoExplain', 'autoExplainSolved'].map(k => [k, store[k]])));
 settings.init({ store, save: saveNow, changed, read, sfx, paintBars, freeze: () => (frozen = true) });
 Style.bind();
 // A new version installs behind the running one. Offer the restart once it has taken over.

@@ -1,4 +1,5 @@
 // XP unlocks, daily quests and achievements. No DOM, so node can test it.
+import * as Shards from './shards.js';
 import { tr } from './i18n.js';
 import { rivalOf, crown, LESSONS } from './modes.js';
 import { QUEST_XP } from './economy.js';
@@ -217,6 +218,12 @@ export const TROPHY_REWARDS = [
 
 // null when the player may use it, otherwise how to get it and how far along they are.
 export function lockInfo(s, type, key) {
+  const shard = Shards.rewardOf(type, key);
+  if (shard) {
+    const n = Shards.count(s, shard.set.id), { need } = shard;
+    if (n >= need) return null;
+    return { how: tr('Collect {n} {name} shards', { n: need, name: shard.set.name }), short: tr('{n} shards', { n: need }), part: n / need, progress: tr('{n} of {total}', { n, total: need }) };
+  }
   const prize = TROPHY_REWARDS.find(r => r.type === type && r.key === key);
   if (prize) {
     if (s.awards?.[prize.trophy]) return null;
@@ -240,6 +247,7 @@ export function maxed(s, today) {
   const t = structuredClone(s), most = Math.max(PATH.at(-1).xp + 500, t.xp);
   Object.assign(t, { xp: most, pathSeen: most, solved: Math.max(999, t.solved), bestStreak: 30, bestDayStreak: 60, dayStreak: 60, lastDay: today,
     count: { brilliant: 20, great: 50, fast: 50, learned: 20, mate: 150, quests: 60, spot: 20, nemesis: 1 } });
+  t.shards = { day: '', ...t.shards, have: Object.fromEntries(Shards.COLLECTIONS.map(c => [c.id, Shards.FULL])) };
   t.beaten = { warlord: true, engine: true, revenant: true, onyx: true };
   t.awards = Object.fromEntries(ACHIEVEMENTS.map(a => [a.id, t.awards?.[a.id] || today]));
   t.awardsSeen = Object.keys(t.awards);
@@ -249,6 +257,7 @@ export function maxed(s, today) {
 
 // Everything earned so far, as "type:key".
 export function earned(s) {
-  return [...TROPHY_REWARDS, ...PATH, ...Object.keys(BACKDROP_XP).map(key => ({ type: 'backdrop', key }))]
+  return [...TROPHY_REWARDS, ...PATH, ...Object.keys(BACKDROP_XP).map(key => ({ type: 'backdrop', key })),
+    ...Shards.COLLECTIONS.flatMap(c => Shards.REWARDS.map(r => ({ type: r.type, key: Shards.keyOf(c.id) })))]
     .filter(r => !lockInfo(s, r.type, r.key)).map(r => `${r.type}:${r.key}`);
 }
