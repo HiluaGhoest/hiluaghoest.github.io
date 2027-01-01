@@ -27,7 +27,7 @@ main{flex:1;min-height:0;overflow-y:auto;overflow-x:hidden;width:100%;padding:0 
 h2 .badge{position:static;display:inline-grid;width:24px;vertical-align:-4px;margin-right:6px;font-size:12px}
 .sq.dot::after{content:"";position:absolute;inset:36%;border-radius:50%;background:rgba(36,33,73,.35)}
 .sq.cap::after{content:"";position:absolute;inset:4%;border-radius:50%;border:4px solid rgba(36,33,73,.35)}
-.sq img{position:absolute;inset:3%;width:94%;height:94%;pointer-events:none}
+.sq img{position:absolute;inset:3%;width:94%;height:94%;pointer-events:none;z-index:3}  /* above move trails, which run behind the pieces */
 .coord{position:absolute;font-size:10px;font-weight:800;pointer-events:none;color:var(--sq-d);line-height:1}
 .dark .coord{color:var(--sq-l)}
 .coord.r{left:3px;top:3px}.coord.f{right:3px;bottom:3px}
