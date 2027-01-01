@@ -7,7 +7,7 @@ export const PACKS = { classic: tr('Classic'), wood: tr('Wooden'), retro: tr('Re
 // What a category uses until the player changes it. Buttons stay silent unless switched on.
 export const setup = (store, cat) => ({ pack: 'classic', vol: 1, mute: cat === 'ui', ...store.sounds?.[cat] });
 
-let ctx, out, hiss;
+let ctx, out, hiss, into;                        // `into` lets a show be cut off on its own
 function open() {
   if (ctx) { if (ctx.state === 'suspended') ctx.resume(); return; }
   ctx = new AudioContext();
@@ -21,7 +21,7 @@ function env(node, gain, when, dur, source = node) {
   const g = ctx.createGain(), t = ctx.currentTime + when;
   g.gain.setValueAtTime(Math.max(gain, .0002), t);
   g.gain.exponentialRampToValueAtTime(.0001, t + dur);
-  node.connect(g).connect(out);
+  node.connect(g).connect(into || out);
   source.start(t); source.stop(t + dur + .02);
 }
 let lift = 1;                                   // right answers climb in pitch as a clean run grows
@@ -176,9 +176,15 @@ export const sample = (store, cat, pack) => play(store, cat, (bank, v) => bank[{
 export function voicer(store) {
   const c = setup(store, 'move'), v = store.volume * 1.4 * c.vol;
   if (!store.sound || c.mute) return null;
-  try { open(); } catch { return null; }
-  return (type, from, to, when, dur, gain) => (type === 'noise'
-    ? noise(v, from, dur / 1000, gain, when / 1000, 'lowpass', 1, to)
-    : tone(v, from, dur / 1000, type, gain, when / 1000, to));
+  let gain;
+  try { open(); gain = ctx.createGain(); gain.connect(out); } catch { return null; }
+  const voice = (type, from, to, when, dur, level) => {
+    into = gain;
+    if (type === 'noise') noise(v, from, dur / 1000, level, when / 1000, 'lowpass', 1, to);
+    else tone(v, from, dur / 1000, type, level, when / 1000, to);
+    into = null;
+  };
+  voice.stop = () => gain.disconnect();
+  return voice;
 }
 export const finisherSound = (store, kind, preview) => play(store, 'check', (b, v) => FINISH[kind]?.(v), preview ? 'classic' : null);
