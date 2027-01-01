@@ -21,6 +21,7 @@ import * as Swap from './swap.js';
 import * as Perf from './perf.js';
 import * as Shards from './shards.js';
 import * as Intro from './intro.js';
+import * as B from './blocks.js';
 import { pieceImg } from './looks.js';
 import { say as quipFor } from './persona.js';
 
@@ -100,11 +101,14 @@ const thought = () => (puzzle.think + (since === null ? 0 : performance.now() - 
 const solverMoves = () => Math.ceil(puzzle.solution.length / 2);
 // a beginner's first puzzles have no clock, no speed bonus and no rating on show
 const gentle = () => store.gentle && store.solved < 20;
-const bonusNow = () => (puzzle.failed || puzzle.hinted || puzzle.review || gentle() ? 1 : P.multiplier(thought(), solverMoves()));
+const bonusNow = () => (puzzle.failed || puzzle.hinted || puzzle.review || puzzle.calm || gentle() ? 1 : P.multiplier(thought(), solverMoves()));
+// one try only: some runs, and some block cards
+const oneShot = () => !!(run?.oneShot || puzzle?.oneShot);
+const explainsWrong = () => store.autoExplain || !!puzzle.calm, explainsSolved = () => store.autoExplainSolved || !!puzzle.calm;
 function showTimer() {
   if (!puzzle) return;
   const s = Math.floor(thought()), bonus = bonusNow();
-  const text = gentle() ? '' : `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}${bonus > 1 ? `  ×${bonus}` : ''}`;
+  const text = gentle() || puzzle.calm ? '' : `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}${bonus > 1 ? `  ×${bonus}` : ''}`;
   if ($('timer').textContent !== text) $('timer').textContent = text;
 }
 setInterval(() => { if (screen === 'game' && state === 'solve') showTimer(); }, 250);
@@ -320,15 +324,15 @@ function replayPlay() {
 
 function setButtons() {
   document.querySelector('#game footer').dataset.state = state;
-  const spent = run?.oneShot && puzzle?.failed, punishing = puzzle?.punishing;
-  $('hint').disabled = state !== 'solve' || punishing || run?.hints === false;
-  $('reset').disabled = state === 'loading' || !!run?.oneShot || run?.kind === 'spot';
+  const spent = oneShot() && puzzle?.failed, punishing = puzzle?.punishing;
+  $('hint').disabled = state !== 'solve' || punishing || run?.hints === false || !!puzzle?.oneShot;
+  $('reset').disabled = state === 'loading' || oneShot() || run?.kind === 'spot';
   $('main').disabled = state === 'loading' || (run?.kind === 'spot' && state === 'busy');
   const onwardText = run?.over() ? tr('See result') : session === 'mistakes' ? tr('Next mistake') : tr('Next puzzle');
   const judging = state === 'busy' && puzzle?.judging;
-  if (judging && run?.oneShot) $('main').disabled = true;      // there is no second try, and nothing to skip yet
-  $('main').textContent = judging && !run?.oneShot ? tr('Try again') : punishing ? tr('Back to puzzle') : state === 'review' ? (spent ? onwardText : tr('Try again')) : state === 'done' ? onwardText
-    : run?.kind === 'spot' ? tr('Show me') : run?.oneShot ? (run.kind === 'placement' ? tr('I do not know') : tr('Give up')) : run?.kind === 'daily' ? tr('Leave') : tr('Skip puzzle');
+  if (judging && oneShot()) $('main').disabled = true;      // there is no second try, and nothing to skip yet
+  $('main').textContent = judging && !oneShot() ? tr('Try again') : punishing ? tr('Back to puzzle') : state === 'review' ? (spent ? onwardText : tr('Try again')) : state === 'done' ? onwardText
+    : run?.kind === 'spot' ? tr('Show me') : oneShot() ? (run?.kind === 'placement' ? tr('I do not know') : tr('Give up')) : run?.kind === 'daily' ? tr('Leave') : tr('Skip puzzle');
 }
 function stats() {
   P.rollDay(store);
@@ -339,6 +343,9 @@ function stats() {
   $('goalText').textContent = store.today >= store.goal ? tr('Goal done ({n})', { n: store.today }) : tr('{n} of {total}', { n, total: store.goal });
   $('goal').setAttribute('aria-label', tr('Daily goal: {text}', { text: $('goalText').textContent }));
   $('goal').classList.toggle('run', !!run);
+  const block = !run && session === 'puzzles' && B.active(store, P.dayOf());
+  if (block) $('goalText').textContent = `${B.CARDS[block.card].name} ${Math.min(block.at + 1, block.length)}/${block.length}`
+    + (block.card === 'hearts' ? ` ${'♥'.repeat(Math.max(0, block.lives))}` : block.card === 'combo' ? ` ${'●'.repeat(block.row % 3)}${'○'.repeat(3 - block.row % 3)}` : '');
   if (run) {
     $('goalFill').style.width = '0';
     $('goalText').textContent = run.hud();
@@ -411,13 +418,14 @@ function byRatingOf(pool) {
   }
   return r;
 }
-function pick() {
-  const pool = store.mode === 'shuffle' ? (all ||= Object.values(pack).flat()) : pack[store.mode];
+function pick(mode = store.mode, offset = 0) {
+  const pool = mode === 'shuffle' ? (all ||= Object.values(pack).flat()) : pack[mode];
+  const rating = store.rating + offset;
   const { list, at } = byRatingOf(pool);
   const short = gentle() && store.rating <= 650;   // one move at first
   const open = p => !seen.has(p[0]) && !store.mistakes[p[0]] && (!short || p[2].split(' ').length === 2);
   for (const width of [100, 250, 600, 4000]) {
-    const from = at(Math.ceil(store.rating - width)), size = at(Math.floor(store.rating + width) + 1) - from;
+    const from = at(Math.ceil(rating - width)), size = at(Math.floor(rating + width) + 1) - from;
     let found = 0;
     for (let i = 0; i < size && found < 5; i++) if (open(list[from + i])) found++;
     if (found < 5) continue;
@@ -433,8 +441,71 @@ function pick() {
   return pool[Math.floor(Math.random() * pool.length)];
 }
 const fresh = (raw, review, returning) => ({ raw, review, returning, session, failed: false, hinted: false, solvedOnce: false, think: 0 });
+
+/* ---------- blocks ---------- */
+const blocksOn = () => !store.plain && !gentle() && !(store.block?.day === P.dayOf() && store.block.off);
+// one puzzle of the block is settled, cleanly or not
+function tallyBlock(clean) {
+  if (!puzzle?.block || puzzle.tallied || B.active(store, P.dayOf())?.id !== puzzle.block) return null;
+  puzzle.tallied = true;
+  const paid = B.tally(store, P.dayOf(), clean);
+  save(); stats();
+  return paid;
+}
+// What the last block gave, today so far, and the next two cards.
+function offerCards() {
+  const day = P.dayOf(), b = B.today(store, day), cards = B.deal(store, day, Object.keys(P.THEMES)), last = b.last, blocks = B.total(store.goal);
+  save();
+  const result = last ? tr('{card}: {n} of {total} clean', { card: B.CARDS[last.card].name, n: last.clean, total: last.length })
+    + (last.xp ? ` · +${last.xp} XP` : '') + (last.beaten ? ` · ${tr('Boss beaten')}` : '') : tr('Pick how the next puzzles play.');
+  const past = b.past.length ? `<p class="small">${tr('Today: {names}', { names: b.past.map(k => B.CARDS[k].name).join(', ') })}</p>` : '';
+  const html = `<div class="cards">${cards.map((c, i) => `<button type="button" class="bcard${c.boss ? ' boss' : ''}" data-card="${i}">${A.icon(B.CARDS[c.card].icon)}
+    <strong>${B.CARDS[c.card].name}</strong><small>${c.theme ? `${P.THEMES[c.theme]}. ` : ''}${B.CARDS[c.card].text}</small></button>`).join('')}</div>${past}`;
+  let taken = false;
+  const take = i => {
+    if (taken || !b.offer) return;
+    taken = true;
+    const now = B.start(store, day, i);
+    save();
+    if ($('detail').open) $('detail').close();
+    if (screen === 'game') next(); else stats();
+    return now;
+  };
+  const free = store.today >= store.goal;
+  V.detail(A.icon(cards[0].boss ? 'crown' : 'star'), cards[0].boss ? tr('Boss block') : store.today >= store.goal ? tr('One more?') : tr('Block {n} of {total}', { n: Math.min(b.done + 1, blocks), total: blocks }),
+    result, html, null, free ? [tr('Just play')] : null);
+  $('detailOther').hidden = !free;
+  // chosen before the dialog says it has closed, or closing would pick a card
+  if (free) $('detailOther').onclick = () => { taken = true; b.off = true; save(); setTimeout(next); };
+  $('detailBody').onclick = e => { const el = e.target.closest('[data-card]'); if (el) take(+el.dataset.card); };
+  // a close from the sheet this one replaced can arrive late, so wait for the one that leaves it shut
+  const shut = () => { if ($('detail').open) return; $('detail').removeEventListener('close', shut); take(0); };
+  $('detail').addEventListener('close', shut);
+}
+// The next puzzle of the block, by its card's rules.
+function blockPuzzle(now) {
+  const card = B.CARDS[now.card], lastId = puzzle?.id;
+  let raw, review = false;
+  if (now.card === 'revenge') {
+    const m = Object.values(store.mistakes).filter(m => !now.used.includes(m.raw[0])).sort((a, b) => a.due.localeCompare(b.due))[0];
+    if (m) { raw = m.raw; review = true; }
+  }
+  raw ||= pick(now.theme || store.mode, B.offset(now));
+  now.used.push(raw[0]);
+  if (!review) seen.add(raw[0]);
+  save();
+  return Object.assign(fresh(raw, review, false), { block: now.id, oneShot: !!card.oneShot, calm: now.card === 'calm', revenge: review, lastId });
+}
+
 function next() {
   if (run) return run.over() ? finishRun() : start(fresh(run.next(), false, false));
+  if (session === 'puzzles') {
+    if (puzzle?.block && !puzzle.tallied) tallyBlock(false);       // skipped
+    const day = P.dayOf(), now = B.active(store, day);
+    if (now?.card === 'spot') return startRun(Object.assign(M.spot(store, pack), { block: now.id, count: now.at }));
+    if (now) return start(blockPuzzle(now));
+    if (blocksOn()) { stats(); return offerCards(); }
+  }
   const lastId = puzzle?.id, waiting = P.due(store).filter(m => m.raw[0] !== lastId);
   let p;
   if (session === 'mistakes') {
@@ -538,6 +609,7 @@ function markFailed(kind) {
     M.outcome(store, puzzle.themes, false);
   }
   if (run?.oneShot) run.result(false);
+  if (puzzle.oneShot) tallyBlock(false);
   if (run?.kind === 'daily') store.dailyMissed = run.day;   // leaving and coming back is not a first try
   if (run?.kind === 'set') run.lap = E.setAnswer(store, run.theme, false, thought());
   else if (!run || counted()) E.noteMonth(store, puzzle, false);
@@ -583,7 +655,7 @@ function reward() {
     P.record(store, puzzle.themes, null);
     news = M.outcome(store, puzzle.themes, true);
   } else if (puzzle.failed) { if (run?.kind !== 'lesson') chip(tr('Comes back tomorrow.'), 'note'); }
-  else if (puzzle.review && store.mistakes[puzzle.id]?.due <= P.dayOf()) {
+  else if (puzzle.review && (puzzle.revenge && store.mistakes[puzzle.id] || store.mistakes[puzzle.id]?.due <= P.dayOf())) {
     const result = P.passMistake(store, puzzle.id);
     if (result === 'learned') store.count.learned = (store.count.learned || 0) + 1;
     chip(result === 'learned' ? tr('Learned: it leaves your mistake list.') : tr('Next check on {date} (month/day).', { date: lang === 'pt' ? result.slice(5).split('-').reverse().join('/') : result.slice(5).replace('-', '/') }), 'note');
@@ -599,6 +671,8 @@ function reward() {
   if (news?.beaten) chip(tr('Nemesis beaten: {theme} +{n} XP', { theme: P.THEMES[news.beaten], n: news.xp }), 'news');
   if (paid.reached) chip(tr('Daily goal reached, {n} XP bonus included', { n: GOAL_XP }), 'big');
   store.bestStreak = Math.max(store.bestStreak, store.streak);
+  const block = tallyBlock(clean);
+  if (block?.bar) chip(tr('Combo! +{n} XP', { n: block.xp }), 'big');
   if (bonus === 1.5) store.count.fast = (store.count.fast || 0) + 1;
   for (const q of R.advance(store, P.dayOf(), { clean, bonus, themes: puzzle.themes, hinted: puzzle.hinted, review: puzzle.review, row: clean ? store.streak : 0 }))
     chip(tr('Quest done +{n} XP', { n: q.xp }), 'news');
@@ -618,7 +692,6 @@ function reward() {
   const rank = P.rank(store.rating);
   if (rank.step > startRank) chip(tr('New rank: {name}', { name: rank.name }), 'big');
   if (store.solved === V.SHOW.quests) chip(tr('New on Home: Quests and the Daily puzzle'), 'big');
-  if (store.solved === V.SHOW.gauntlet) chip(tr('New on Home: Gauntlet'), 'big');
   const today = P.entry(store);
   if (clean) today.clean++;
   today.xp += store.xp - startXp; today.rating = store.rating;
@@ -717,10 +790,10 @@ async function judgeMove({ mine, fenBefore, previous, played, uci }) {
   puzzle.undo = { fenBefore, previous, uci, cp: verdict.cp, line: verdict.line, fen: game.fen(), arrows: verdict.arrows };
   arrows = verdict.arrows; arrowKind = 'bad';
   // when the explanation is about to play by itself, nothing else speaks first
-  const explaining = penalty && !!verdict.line.length && store.autoExplain && !job.wantsRetry;
+  const explaining = penalty && !!verdict.line.length && explainsWrong() && !job.wantsRetry;
   say(`${san(verdict.san)}: ${X.BADGES[label][1].toLowerCase()}`, X.keyFirst(verdict), { mood: penalty ? 'bad' : 'idle', voice: !explaining, label, event: explaining ? null : penalty ? 'mistake' : 'ok' });
   offerReplay(!!verdict.line.length, tr('Show me'));
-  $('answerBtn').hidden = !penalty || !!run?.oneShot;
+  $('answerBtn').hidden = !penalty || oneShot();
   puzzle.undo.sentences = verdict.sentences;
   // only when there is one clear punishment to find
   puzzle.undo.punishable = !!(penalty && verdict.line.length && (verdict.mistake === 'material' || verdict.mistake === 'mated'));
@@ -754,7 +827,7 @@ async function correct(fenBefore, rest, mine) {
       : puzzle.failed || puzzle.hinted ? 'scrappy' : bonus === 1.5 ? 'fast' : event === 'great' ? 'great' : 'win';
     if (!mated) sfx.win();
   } else sfx.good();
-  const explaining = solved && store.autoExplainSolved && run?.kind !== 'placement';
+  const explaining = solved && explainsSolved() && run?.kind !== 'placement';
   say(solved ? tr('{move}: solved', { move: san(info.san) }) : `${san(info.san)}: ${X.BADGES[label][1].toLowerCase()}`, info.sentences,
     { mood: 'good', voice: !explaining, label, event: explaining ? null : event, chance: solved || event === 'great' ? 1 : .4 });
   if (worth?.note) { memo = worth.note; $('whyBtn').hidden = false; }
@@ -1002,10 +1075,10 @@ $('main').onclick = () => {
   if (run?.kind === 'spot' && state === 'solve') return answerSpot(null);
   if (puzzle.punishing) return retry();
   if (state === 'busy' && puzzle.judging) return takeBack();
-  if (state === 'review') return run?.oneShot && puzzle.failed ? onward() : retry();
+  if (state === 'review') return oneShot() && puzzle.failed ? onward() : retry();
   if (state === 'done') return onward();
   if (performance.now() - retriedAt < 800) return;
-  if (run?.oneShot) return giveUp();
+  if (oneShot()) return giveUp();
   if (run?.kind === 'daily') return history.back();
   next();
 };
@@ -1021,7 +1094,7 @@ function giveUp() {
   markFailed('gaveUp');
   const m = new Chess(game.fen()).move(X.toMove(line[step]));
   arrows = [[m.from, m.to]]; arrowKind = '';
-  say(tr('The move was {move}', { move: san(m.san) }), run.over() ? tr('That is the end of this one.') : tr('On to the next when you are ready.'), { event: 'answer' });
+  say(tr('The move was {move}', { move: san(m.san) }), run?.over() ? tr('That is the end of this one.') : tr('On to the next when you are ready.'), { event: 'answer' });
   setState('review'); render();
 }
 function startRun(next) {
@@ -1066,10 +1139,17 @@ function answerSpot(sq) {
   const t = puzzle.threat, ok = sq === t.to || (!!t.mate && sq === puzzle.king);
   run.result(ok);
   arrows = [[t.from, t.to]]; arrowKind = ok ? 'good' : 'bad';
-  if (ok) { sfx.good(); store.xp += 4; store.count.spot = (store.count.spot || 0) + 1; R.award(store, P.dayOf()); } else if (sq) sfx.bad();
+  let gain = 4;
+  if (ok && run.block) {           // inside a block a threat found is worth a puzzle solved
+    P.countSolve(store);
+    gain = solveXP(store, { clean: true, bonus: 1 }, P.dayOf()).xp;
+    flyShards(Shards.solved(store, puzzle.themes, P.dayOf()));
+  } else if (ok) store.xp += 4;
+  if (run.block) B.tally(store, P.dayOf(), ok);
+  if (ok) { sfx.good(); store.count.spot = (store.count.spot || 0) + 1; R.award(store, P.dayOf()); } else if (sq) sfx.bad();
   save();
   say(ok ? tr('You saw it') : sq ? tr('Not quite') : tr('Here it is'), X.threatWords(t), { mood: ok ? 'good' : 'bad' });
-  if (ok) celebrate(4, [], []);
+  if (ok) celebrate(gain, [], []);
   setState('done'); render(); stats();
 }
 
@@ -1094,6 +1174,7 @@ function finishRun() {
   const r = run;
   run = null; session = 'puzzles'; $('topicsBtn').hidden = false; buzz('done'); $('topicName').textContent = V.modeName();
   stats(); setButtons();
+  if (r.block) { puzzle = null; return next(); }
   if (r.kind === 'placement') {
     store.welcomed = true; save();
     V.detail(A.mascot('good'), tr('You are set'), tr('Your starting rating is {rating}. {n} of {total} solved. It will keep adjusting as you play.', { rating: store.rating, n: r.clean, total: r.count }), '', [tr('Continue'), () => onboard(next)]);

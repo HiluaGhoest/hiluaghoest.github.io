@@ -15,6 +15,7 @@ export function fill() {
   const { store } = app;
   V.settingChoices(speech.voices().map(v => [speech.keyOf(v), `${v.name} (${v.lang})`]));
   $('autoNext').checked = store.autoNext;
+  $('plain').checked = store.plain;
   $('autoExplain').checked = store.autoExplain;
   $('autoExplainSolved').checked = store.autoExplainSolved;
   $('vibrate').checked = store.vibrate;
@@ -52,7 +53,7 @@ function showTestMode(message) {
   const on = testing();
   $('testEntry').hidden = on;
   $('testLeave').hidden = !on;
-  $('testNote').textContent = message || (on ? tr('Test mode is on: everything is unlocked. Your real progress is kept aside, and anything you do now is thrown away when you leave.') : '');
+  $('testNote').textContent = message || (on ? tr('Test mode is on. Your real progress is kept aside, and anything you do now is thrown away when you leave.') : '');
 }
 function swapSave(write) {
   try { write(); } catch { return showTestMode(tr('This browser would not store the copy, so nothing changed.')); }
@@ -62,11 +63,14 @@ function swapSave(write) {
 function applyCode() {
   const code = $('testCode').value.trim().toLowerCase();
   if (code === 'perf') return Perf.toggle();
-  if (code !== 'unlockall') return showTestMode(code ? tr('That code does nothing.') : '');
+  if (code !== 'unlockall' && code !== 'startfresh') return showTestMode(code ? tr('That code does nothing.') : '');
   app.save();
+  const { lang, theme, economy } = app.store;
+  const copy = code === 'startfresh' ? { lang, theme, economy } : R.maxed(app.store, P.dayOf());
   swapSave(() => {
-    localStorage.setItem(BACKUP, JSON.stringify(app.store));
-    localStorage.setItem('mate2', JSON.stringify(R.maxed(app.store, P.dayOf())));
+    // already in test mode: the real save is the one set aside, never this copy
+    if (!testing()) localStorage.setItem(BACKUP, JSON.stringify(app.store));
+    localStorage.setItem('mate2', JSON.stringify(copy));
   });
 }
 
@@ -125,6 +129,7 @@ export function init(context) {
   app = context;
   if (speech.supported()) speechSynthesis.addEventListener?.('voiceschanged', fill);
   setting('autoNext', 'autoNext', checked);
+  setting('plain', 'plain', checked);
   setting('autoExplain', 'autoExplain', checked);
   setting('autoExplainSolved', 'autoExplainSolved', checked);
   // the whole app is drawn in one language, so changing it starts it again

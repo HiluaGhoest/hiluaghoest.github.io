@@ -235,3 +235,13 @@
 @media (prefers-reduced-motion:reduce){.isq *,.isq::before{animation:none!important}}
 .shardwear{justify-self:start}
 .weekline{font-weight:800;color:var(--soft);margin-top:8px}
+
+.blockdot{fill:#242149;stroke:#fff;stroke-width:1}.blockdot.on{fill:#ffb300}
+.cards{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:8px}
+.bcard{display:grid;justify-items:center;align-content:start;gap:6px;padding:14px 8px;border-radius:18px;border:2px solid var(--line);border-bottom-width:5px;background:var(--card);color:var(--ink);text-align:center}
+.bcard:active{translate:0 3px;border-bottom-width:2px}
+.bcard .ic{width:34px;height:34px}.bcard strong{font-size:17px;font-weight:900}.bcard small{font-size:13px;color:var(--soft);font-weight:700}
+.bcard.boss{border-color:#c0392b;background:linear-gradient(#3a1030,#1c0a20);color:#fff}.bcard.boss small{color:#ffd9d9}
+.cards .bcard{animation:dealt .35s both}.cards .bcard+.bcard{animation-delay:.08s}
+@keyframes dealt{from{opacity:0;translate:0 24px;rotate:3deg}}
+@media (prefers-reduced-motion:reduce){.cards .bcard{animation:none}}

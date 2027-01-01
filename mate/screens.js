@@ -12,6 +12,7 @@ import { KINDS, swatch } from './looks.js';
 import { playerCard, placeFor } from './style.js';
 import { statueImg } from './looks.js';
 import * as Shards from './shards.js';
+import * as B from './blocks.js';
 import { say } from './persona.js';
 import { setup, sting, CATEGORIES } from './sound.js';
 
@@ -42,7 +43,7 @@ export function chips() {
 }
 
 /* ---------- home ---------- */
-export const SHOW = { quests: 10, gauntlet: 30 };
+export const SHOW = { quests: 10 };
 let greeting = {};
 export const newGreeting = () => (greeting = {});
 // Today's goal, in the shape that suits the place: from nothing on the left to the goal on the right.
@@ -55,6 +56,11 @@ function goalArc(s, place) {
 // A gem at each quarter of the arc, lit in the color of the shard it gave today.
 function markShards(s, arc) {
   const path = arc.querySelector('.track'), length = path.getTotalLength(), got = Shards.todays(s, P.dayOf());
+  const done = s.block?.day === P.dayOf() ? s.block.done : 0, blocks = B.total(s.goal);
+  for (let i = 0; !s.plain && i < blocks; i++) {
+    const { x, y } = path.getPointAtLength(length * (i + .5) / blocks);
+    arc.insertAdjacentHTML('beforeend', `<circle class="blockdot${i < done ? ' on' : ''}" cx="${x}" cy="${y}" r="2.8"/>`);
+  }
   for (let i = 0; i < Shards.DAILY; i++) {
     const { x, y } = path.getPointAtLength(length * (i + 1) / Shards.DAILY), set = Shards.COLLECTIONS.find(c => c.id === got[i]);
     arc.insertAdjacentHTML('beforeend', `<path class="notch${set ? ' on' : ''}" d="M${x} ${y - 6}l4.5 6-4.5 6-4.5-6z"${set ? ` fill="${set.color}"` : ''}/>`);
@@ -118,7 +124,6 @@ export function home(message) {
   // the events arrive as you play, so the first day is just the board
   $('quests').hidden = $('dailyCard').hidden = s.solved < SHOW.quests;
   $('mistakeCard').hidden = !Object.keys(s.mistakes).length;
-  $('gauntletCard').hidden = s.solved < SHOW.gauntlet;
   const foe = M.nemesis(s);
   $('nemesisCard').hidden = !foe;
   if (foe) {
@@ -134,8 +139,6 @@ export function home(message) {
   $('dailyCard').onclick = dailySheet;
   tile('mistakeCard', A.icon('retry'), 'a-gold', tr('Mistakes'), back ? `${back}` : '', tr('{n} due', { n: back }));
   $('mistakeCard').onclick = mistakeSheet;
-  tile('gauntletCard', A.icon('flame'), 'a-gold', tr('Gauntlet'));
-  $('gauntletCard').onclick = gauntletSheet;
   app.save();
 }
 
@@ -191,9 +194,6 @@ function mistakeSheet() {
   const s = app.store, back = P.due(s).length, saved = Object.keys(s.mistakes).length;
   sheet(A.icon('retry'), tr('Retry your mistakes'), saved ? tr('{due} due today, {saved} saved.', { due: back, saved }) : tr('Puzzles you miss are saved here.'), '',
     saved ? [tr('Retry'), () => app.play('mistakes')] : null);
-}
-function gauntletSheet() {
-  sheet(A.icon('flame'), tr('Gauntlet'), tr('Three lives, harder each time. Your best: {n}.', { n: app.store.best }), '', [tr('Start'), () => app.startMode.gauntlet()]);
 }
 
 /* ---------- practice ---------- */

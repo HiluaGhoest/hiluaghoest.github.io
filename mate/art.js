@@ -263,7 +263,7 @@ const EMBLEM = {
 Object.assign(EMBLEM, {
   rival1: '<path d="M18 16l28 32M46 16L18 48" stroke="#fff" stroke-width="6" stroke-linecap="round"/><path d="M15 40l10 10M49 40L39 50" stroke="#ffc53d" stroke-width="5" stroke-linecap="round"/>',
   rival4: '<path d="M16 24l9 8 7-15 7 15 9-8-4 20H20z" fill="#fff"/><path d="M19 48h26" stroke="#ffc53d" stroke-width="5" stroke-linecap="round"/>' + [18, 27, 36, 45].map(x => `<circle cx="${x + 1}" cy="55" r="3" fill="#ffc53d"/>`).join(''),
-  gauntlet15: flame + txt('15', 57, 11),
+  gauntlet15: flame + txt('3', 57, 11),
   daily7: '<rect x="14" y="17" width="36" height="32" rx="5" fill="#fff"/><path d="M14 27h36" stroke="#ffc53d" stroke-width="5"/>' + txt('7', 45, 17).replace('#fff', '#4a31bd'),
   crowned: '<path d="M14 26l10 9 8-17 8 17 10-9-4 24H18z" fill="#ffc53d"/>' + txt('5', 45, 14).replace('#fff', '#4a31bd'),
   lessons: '<path d="M32 16l24 10-24 10L8 26z" fill="#fff"/><path d="M19 33v11q13 10 26 0V33l-13 5z" fill="#fff"/><path d="M52 28v16" stroke="#ffc53d" stroke-width="4" stroke-linecap="round"/>',

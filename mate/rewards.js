@@ -172,7 +172,7 @@ export const ACHIEVEMENTS = [
   ['collector', 'Collector', 'Unlock the whole path', PATH.at(-1).xp, s => s.xp],
   ['rival1', 'Challenger beaten', 'Beat a rival coach', 1, beatenRivals],
   ['rival4', 'Champion', 'Beat all four rival coaches', 4, beatenRivals],
-  ['gauntlet15', 'Gauntlet runner', 'Solve 15 puzzles in one gauntlet', 15, s => s.best || 0],
+  ['gauntlet15', 'Iron heart', 'Finish 3 Three hearts blocks without losing a heart', 3, count('hearts')],
   ['daily7', 'Daily habit', 'Solve 7 daily puzzles', 7, s => Object.keys(s.daily || {}).length],
   ['crowned', 'Crowned', 'Earn a crown in 5 topics', 5, s => Object.keys(s.stats || {}).filter(t => crown(s, t)).length],
   ['lessons', 'Top of the class', 'Finish every lesson', Object.keys(LESSONS).length, s => Object.values(s.lessons || {}).filter(v => v === true).length],
@@ -253,7 +253,7 @@ export const BACKDROP_XP = { courtyard: 9060, castle: 19940, throne: 29980 };
 export function maxed(s, today) {
   const t = structuredClone(s), most = Math.max(PATH.at(-1).xp + 500, t.xp);
   Object.assign(t, { xp: most, pathSeen: most, solved: Math.max(999, t.solved), bestStreak: 30, bestDayStreak: 60, dayStreak: 60, lastDay: today,
-    count: { brilliant: 20, great: 50, fast: 50, learned: 20, mate: 150, quests: 60, spot: 20, nemesis: 1 } });
+    count: { brilliant: 20, great: 50, fast: 50, learned: 20, mate: 150, quests: 60, spot: 20, nemesis: 1, hearts: 3 } });
   t.shards = { day: '', ...t.shards, have: Object.fromEntries(Shards.COLLECTIONS.map(c => [c.id, Shards.FULL])) };
   t.beaten = { warlord: true, engine: true, revenant: true, onyx: true };
   t.awards = Object.fromEntries(ACHIEVEMENTS.map(a => [a.id, t.awards?.[a.id] || today]));
