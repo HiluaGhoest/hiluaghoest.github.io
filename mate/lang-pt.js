@@ -284,7 +284,7 @@ export default {
   'Full explanation': 'Explicação completa', 'Hint': 'Dica', 'Restart': 'Reiniciar', 'Why?': 'Por quê?', 'Answer': 'Resposta', 'Skill path': 'Trilha', 'You': 'Você', 'Show': 'Mostrar',
   'Your progress': 'Seu progresso', 'Progress lives only in this browser. Save a copy now and then, or before changing phone.': 'O progresso fica só neste navegador. Salve uma cópia de vez em quando, ou antes de trocar de celular.',
   'Save backup': 'Salvar backup', 'Style': 'Estilo', 'Main': 'Principal', 'Path': 'Trilha', 'Choose what to practice': 'Escolha o que treinar', 'New coach': 'Novo mascote',
-  'Close settings': 'Fechar configurações', 'Game': 'Jogo', 'Go to the next puzzle automatically': 'Ir para o próximo problema automaticamente', 'Auto explain after a wrong move': 'Explicar sozinho depois de um lance errado', 'Language': 'Idioma', 'Theme': 'Tema',
+  'Close settings': 'Fechar configurações', 'Game': 'Jogo', 'Go to the next puzzle automatically': 'Ir para o próximo problema automaticamente', 'Auto explain after solving': 'Explicar sozinho depois de resolver', 'Auto explain after a wrong move': 'Explicar sozinho depois de um lance errado', 'Language': 'Idioma', 'Theme': 'Tema',
   'Sound and vibration': 'Som e vibração', 'Sound effects': 'Efeitos sonoros', 'Effects volume': 'Volume dos efeitos', 'Vibration': 'Vibração',
   'Also on buttons and menus': 'Também em botões e menus', 'Vibration length': 'Duração da vibração',
   'Your phone may block this while it is on silent or Do Not Disturb.': 'O celular pode bloquear isso no silencioso ou no Não Perturbe.',

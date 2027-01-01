@@ -92,7 +92,15 @@ const i = X.sharpen({ kind: 'miss', line: ['d1d8'], sentences: ['Rd8.'] }, { ign
 assert.match(i.sentences[1], /already threatening/);
 // replay of a solved line
 const steps = X.replay({ fen: quiet, ucis: ['d1d8'], me: 'w' });
-assert.equal(steps[0].say, 'Your rook moves. Checkmate.'); assert.equal(steps[0].bar, 96); assert.equal(steps[0].rings.length, 1);
+assert.match(steps[0].say, /checkmate in one move/); assert.equal(steps[1].say, 'Your rook moves. Checkmate.'); assert.equal(steps[1].bar, 96); assert.equal(steps[1].rings.length, 1);
+assert(steps.length >= 4); assert.match(steps[2].say, /^Checkmate/);
+for (const [, fen, moves] of Object.values(pack).flatMap(l => l.filter((_, i) => i % 40 === 0))) {
+  const [setup, ...sol] = moves.split(' '), g0 = new Chess(fen);
+  g0.move(X.toMove(setup));
+  const beats = X.replay({ fen: g0.fen(), ucis: sol, me: g0.turn(), themes: [] });
+  assert(beats.length > sol.length);
+  for (const b of beats) { assert(b.say && !/undefined|\[object|[KQRBN]x?[a-h][1-8]|O-O/.test(b.say), b.say); assert(b.arrows.every(a => a[0] && a[1]) && b.rings.every(Boolean)); }
+}
 // replay of a queen thrown away: why first, then the move, then what it cost
 const before = 'r1bqkbnr/pppp1ppp/2n5/4p2Q/4P3/8/PPPP1PPP/RNB1KBNR w KQkq - 2 3';
 const g2 = new Chess(before); g2.move('Qxe5+');

@@ -134,6 +134,11 @@ const EN = {
   },
   open: type => `Look: your ${NAME[type]} can now be taken.`,
   watch: 'Watch their answer.',
+  onlyMove: 'It was their only legal move.',
+  fewWays: n => `They had only ${n} ways out of check.`,
+  pictureMate: n => (n === 1 ? 'Here is the whole picture. You had checkmate in one move.' : `Here is the whole picture. You could force checkmate in ${n} moves.`),
+  pictureWins: (won, lost) => `Here is the whole picture. This line wins you ${won}${lost ? ' for ' + lost : ''}.`,
+  picturePosition: 'Here is the whole picture. This one is about position more than material.',
   tally: (won, lost) => (lost && won ? `You have lost ${lost} for ${won}.` : lost ? `You have lost ${lost}.`
     : won ? `You have won ${won}.` : 'Nothing has been captured yet.'),
   matedWords: mine => (mine ? 'That is checkmate. You win.' : 'That is checkmate against you.'),
@@ -300,6 +305,11 @@ const PT = {
   },
   open: type => `Olhe: ${seu(type)} agora pode ser ${g(type, 'capturado', 'capturada')}.`,
   watch: 'Veja a resposta deles.',
+  onlyMove: 'Era o único lance legal deles.',
+  fewWays: n => `Eles só tinham ${n} maneiras de sair do xeque.`,
+  pictureMate: n => (n === 1 ? 'Veja o quadro completo. Você tinha xeque-mate em um lance.' : `Veja o quadro completo. Você podia forçar xeque-mate em ${n} lances.`),
+  pictureWins: (won, lost) => `Veja o quadro completo. Esta linha ganha para você ${won}${lost ? ' por ' + lost : ''}.`,
+  picturePosition: 'Veja o quadro completo. Este é mais sobre posição do que material.',
   tally: (won, lost) => (lost && won ? `Você perdeu ${lost} por ${won}.` : lost ? `Você perdeu ${lost}.`
     : won ? `Você ganhou ${won}.` : 'Nada foi capturado até agora.'),
   matedWords: mine => (mine ? 'Xeque-mate. Você venceu.' : 'Xeque-mate contra você.'),

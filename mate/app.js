@@ -218,7 +218,7 @@ function startReplay() {
   const wrong = state === 'review', u = puzzle.undo;
   const beats = wrong
     ? X.replay({ fen: u.fen, ucis: u.line, me: puzzle.solver, before: u.fenBefore, uci: u.uci, sentences: u.sentences, cp: u.cp })
-    : X.replay({ fen: puzzle.startFen, ucis: line, me: puzzle.solver });
+    : X.replay({ fen: puzzle.startFen, ucis: line, me: puzzle.solver, themes: puzzle.themes });
   if (!beats.length) return;
   replay = { beats, at: 0, playing: true, voice: store.replayVoice ?? store.speak, punish: wrong && u.punishable, head: [$('turn').textContent, $('meta').textContent] };
   document.querySelector('#game footer').dataset.replay = '';
@@ -247,7 +247,8 @@ async function showBeat() {
   $('meta').textContent = '';
   note('');
   $('evalFill').style.width = `${b.bar}%`; $('evalWords').textContent = b.words;
-  if (r.at === r.beats.length - 1) r.playing = false;
+  const last = r.at === r.beats.length - 1;
+  if (last && !r.thenNext) r.playing = false;
   replayButtons();
   speech.stop();
   if (r.voice) read(b.say);
@@ -259,14 +260,20 @@ async function showBeat() {
     await wait(400);
   }
   if (mine !== replayTurn || screen !== 'game') return;
-  r.at++; showBeat();
+  if (!last) { r.at++; return showBeat(); }
+  // with both auto settings on, the explanation finishes and then the next puzzle comes
+  r.playing = false; replayButtons();
+  await wait(1500);
+  if (mine === replayTurn && screen === 'game' && !document.querySelector('dialog[open]')) onward();
 }
 function replayGo(step) {
+  replay.thenNext = false;
   replay.at = Math.max(0, Math.min(replay.beats.length - 1, replay.at + step));
   replay.playing = false; showBeat();
 }
 function replayPlay() {
   const r = replay;
+  r.thenNext = false;
   if (r.playing) { r.playing = false; replayTurn++; speech.stop(); return replayButtons(); }
   if (r.at === r.beats.length - 1) r.at = 0;
   r.playing = true; showBeat();
@@ -635,7 +642,7 @@ async function correct(fenBefore, rest, mine) {
   }
   // the daily goal and every fifth in a row get a flourish of their own
   if (solved && (worth.goal || (!puzzle.failed && store.streak && store.streak % 5 === 0))) buzz('reward');
-  if (solved) offerReplay(line.length > 1, tr('Replay'));
+  if (solved) offerReplay(true, tr('Replay'));
   if (quiet) addThreat(info, played, solved);
   setButtons(); render();
   const party = mated ? endGame().then(() => screen === 'game' && worth.party()) : Promise.resolve(worth?.party());
@@ -647,6 +654,13 @@ async function correct(fenBefore, rest, mine) {
     sfx.move(lastMove);
     after(tr('They answered {move}. Your move.', { move: san(lastMove.san) }));
     setState('solve'); render();
+  } else if (store.autoExplainSolved && run?.kind !== 'placement') {
+    // after the finisher, the rewards and the voice
+    await Promise.all([party, wait(1500)]);
+    await voiceDone();
+    if (mine !== gen || autoHeld || screen !== 'game' || document.querySelector('dialog[open]')) return;
+    startReplay();
+    if (replay) replay.thenNext = store.autoNext;
   } else if (store.autoNext) {
     // time to read, and never before the finisher, the rewards and the voice are done
     await Promise.all([party, wait(3000)]);

@@ -134,7 +134,14 @@ function mateFacts(game) {
   }
   if (own.length) out.push(W.ownBlock(own));
   out.push(checkers.length > 1 ? W.doubleAttack : W.noDefence);
-  return { sentences: out, arrows: [...checkers.map(s => [s, king]), ...covered.filter(c => !checkers.includes(c.by)).slice(0, 4).map(c => [c.by, c.s])] };
+  // the same facts, each with only the marks it talks about (for the replay)
+  const escapes = covered.filter(c => !checkers.includes(c.by));
+  let i = 0;
+  const facts = [{ say: out[i++], arrows: checkers.map(s => [s, king]), rings: [king] }];
+  if (covered.length) facts.push({ say: out[i++], arrows: escapes.map(c => [c.by, c.s]), rings: covered.map(c => c.s) });
+  if (own.length) facts.push({ say: out[i++], arrows: [], rings: own });
+  facts.push({ say: out[i], arrows: checkers.map(s => [s, king]), rings: [] });
+  return { facts, sentences: out, arrows: [...checkers.map(s => [s, king]), ...covered.filter(c => !checkers.includes(c.by)).slice(0, 4).map(c => [c.by, c.s])] };
 }
 
 /* ---------- what a good move does ---------- */
@@ -207,7 +214,7 @@ function motifs(fen, uci, spoil = true) {
     const mate = t.moves({ verbose: true }).find(x => { t.move(x); const c = t.in_checkmate(); t.undo(); return c; });
     if (mate && !spoil) sentences.push(mark('serious', W.serious));
     else if (mate) {
-      sentences.push(W.threatensMate(san(mate.san)));
+      sentences.push(mark('mateThreat', W.threatensMate(san(mate.san))));
       arrows.push([mate.from, mate.to]);
     }
   }
@@ -451,7 +458,7 @@ export function sharpen(verdict, { ignored, wanted, made }) {
 // A line told move by move: each beat has a position, one short sentence and only the marks it is about.
 // fen: where the replay starts. me: the player's colour. For a wrong try, `before` is the position
 // before it, `uci` the try itself and `sentences` the verdict on it.
-export function replay({ fen, ucis, me, before, uci, sentences = [], cp = null }) {
+export function replay({ fen, ucis, me, before, uci, sentences = [], cp = null, themes = [] }) {
   const g = new Chess(fen), beats = [], base = before || fen, them = other(me);
   const beat = (say, move, arrows = [], rings = []) => {
     const now = balance(g, me) - balance(new Chess(base), me);
@@ -475,6 +482,17 @@ export function replay({ fen, ucis, me, before, uci, sentences = [], cp = null }
     else if (next?.captured) beat(W.open(next.captured), m, [[next.from, next.to, 'bad']]);
     else beat(sentences.length > 2 ? sentences[1] : W.watch, m, next ? [[next.from, next.to, 'bad']] : []);
   }
+  // a solved line starts with what it was all about
+  if (!uci && ucis.length) {
+    const end = new Chess(fen);
+    ucis.forEach(u => end.move(toMove(u)));
+    const s = swing(fen, ucis, me, ucis.length), value = a => a.reduce((t, x) => t + VAL[x], 0);
+    const goal = end.in_checkmate() ? W.pictureMate(Math.ceil(ucis.length / 2))
+      : value(s.won) > value(s.lost) ? W.pictureWins(aPieces(s.won), s.lost.length ? aPieces(s.lost) : '') : W.picturePosition;
+    const idea = about(themes);
+    beat(goal, null);
+    if (idea) beat(idea, null);          // its own step, so the bubble never overflows
+  }
   let last = null, lastLoss = null;
   for (const u of ucis) {
     const prior = g.fen(), checked = g.in_check(), mine = g.turn() === me, m = g.move(toMove(u));
@@ -487,14 +505,34 @@ export function replay({ fen, ucis, me, before, uci, sentences = [], cp = null }
       mine, piece: m.piece, cap: m.captured, back, castle: /^O/.test(m.san), promo: m.promotion, check, mate,
       target: target && map[target].type, escape: checked && m.piece === 'k' && !m.captured, block: checked && m.piece !== 'k' && !m.captured,
     });
-    // on a solved line, say why your own move is good
-    if (mine && !uci && !mate) say = `${say} ${explainCorrect(prior, [u]).sentences[0] || ''}`.trim();
+    const extra = [];
+    // on a solved line: why your move works, and how little choice they had
+    if (!uci && !mate) {
+      if (mine) {
+        const found = motifs(prior, u);
+        const why = found.sentences.filter(x => !isKind(x, 'check'))
+          .map(x => (isKind(x, 'mateThreat') ? W.threatMate('') : x))[0] || deeds(prior, u)[0];
+        if (why) { say = `${say} ${why}`; extra.push(...found.arrows.map(a => [...a, 'good'])); }
+      } else {
+        const ways = new Chess(prior).moves().length;
+        if (ways === 1) say = `${say} ${W.onlyMove}`;
+        else if (checked && ways <= 3) say = `${say} ${W.fewWays(ways)}`;
+      }
+    }
     const kind = mine ? 'good' : 'bad', arrows = [[m.from, m.to, kind]];
     if (target) arrows.push([m.to, target, kind]);
     if (check && !mate) arrows.push([m.to, king(g.turn()), kind]);
+    for (const a of extra) if (!arrows.some(x => x[0] === a[0] && x[1] === a[1])) arrows.push(a);
     if (m.captured && !mine) lastLoss = m.to;
     beat(say, m, arrows, mate ? [king(g.turn())] : []);
     last = m;
+  }
+  if (!uci && last) {
+    if (g.in_checkmate()) {
+      // why it is mate, one fact at a time
+      const color = g.turn() === me ? 'bad' : 'good';
+      for (const f of mateFacts(g).facts) beat(f.say, last, f.arrows.map(a => [...a, color]), f.rings);
+    }
   }
   if (uci && sentences.length > 1) {
     const ring = g.in_checkmate() ? king(g.turn()) : lastLoss;
