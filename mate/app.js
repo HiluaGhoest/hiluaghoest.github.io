@@ -13,7 +13,7 @@ import { buzz } from './haptics.js';
 import { solveXP, setPlan, GOAL_XP } from './economy.js';
 import * as board from './board.js';
 import * as settings from './settings.js';
-import { BOARDS, TEXTURES, CATALOG, ARROWS } from './looks.js';
+import { BOARDS, TEXTURES, CATALOG, ARROWS, bakeTexture } from './looks.js';
 import * as Style from './style.js';
 import { sound, setup, voicer, finisherSound, combo, CATEGORIES } from './sound.js';
 import { finisher, stop as stopFinisher } from './effects.js';
@@ -1165,6 +1165,7 @@ function applyLook() {
   root.style.setProperty('--sq-l', light || store.light);
   root.style.setProperty('--sq-d', deep || store.dark);
   root.style.setProperty('--tex', (TEXTURES[store.texture] || TEXTURES.none)[1]);
+  bakeTexture(store.texture, applyLook);
   root.style.setProperty('--arrow-user', (ARROWS[store.arrowUser] || ARROWS.orange)[1]);
   root.style.setProperty('--arrow-good', (ARROWS[store.arrowGood] || ARROWS.green)[1]);
   root.style.setProperty('--arrow-bad', (ARROWS[store.arrowBad] || ARROWS.red)[1]);

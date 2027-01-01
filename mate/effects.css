@@ -131,6 +131,12 @@ i.mtrail.t-arc{box-shadow:0 0 8px 3px #9c86ff}
 @keyframes al-wander{to{transform:translate(2.5%,-5.5%)}}
 @keyframes al-smoke{to{transform:translateY(-8%) scale(1.25);opacity:.5}}
 @media (prefers-reduced-motion: reduce){.al{animation:none}}
+/* ---------- board swaps ---------- */
+.swapcanvas{position:absolute;left:-12.5%;top:-37.5%;width:125%;height:175%;pointer-events:none;z-index:4}
+.swapping .sq img,.swapping .badge{visibility:hidden}
+/* the next position's marks wait until its pieces have landed */
+.swapping .sq{--hl:linear-gradient(transparent,transparent)!important}
+.swapping{will-change:transform}
 .swapping>:first-child{background:#1d1a3d}
 .swapping .aglow,.swapping .asheen{animation-play-state:paused}.swapping .aglow i,.swapping .asheen i{animation-play-state:paused}
 #game{overflow-x:clip}

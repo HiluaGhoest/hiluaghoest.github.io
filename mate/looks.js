@@ -85,6 +85,23 @@ export const TEXTURES = {
   starry: [tr('Starry'), stars],
 };
 
+// A noise texture is a live SVG filter, which a phone may work out again whenever a square is redrawn.
+// This draws it once into a picture and puts that in its place.
+const baking = new Set();
+export function bakeTexture(key, ready) {
+  const live = TEXTURES[key]?.[1];
+  if (!live?.includes('feTurbulence') || baking.has(key)) return;
+  baking.add(key);
+  const image = new Image();
+  image.onload = () => {
+    const side = Math.round(Math.min(1200, Math.max(320, Math.min(innerWidth, 520) * Math.min(3, devicePixelRatio || 1) / 2)));
+    const canvas = Object.assign(document.createElement('canvas'), { width: side, height: side });
+    canvas.getContext('2d').drawImage(image, 0, 0, side, side);
+    canvas.toBlob(blob => { if (!blob) return; TEXTURES[key][1] = `url("${URL.createObjectURL(blob)}")`; ready(); });
+  };
+  image.src = live.slice(5, -2);
+}
+
 export const ARROWS = { orange: [tr('Orange'), '#f08a14'], green: [tr('Green'), '#1f9d57'], red: [tr('Red'), '#d84232'], blue: [tr('Blue'), '#1d7fe0'],
   violet: [tr('Violet'), '#6a4cf0'], pink: [tr('Pink'), '#e0368f'], yellow: [tr('Yellow'), '#e8b400'], teal: [tr('Teal'), '#0f9d9a'] };
 export const TITLES = { newcomer: tr('Newcomer'), challenger: tr('Challenger'), strategist: tr('Strategist'), relentless: tr('Relentless'),
