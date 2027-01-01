@@ -96,6 +96,7 @@
 .hero.arena #scene .scenery { overflow: visible; }
 .arena #heroMascot { position: relative; }
 .arena #heroMascot svg.goalarc, .arena #heroMascot svg.prop { position: absolute; inset: 0; overflow: visible; pointer-events: none; }
+.arena #heroMascot svg.goaldisc { position: absolute; inset: 0; overflow: visible; pointer-events: none; z-index: 0; fill: rgba(0, 0, 0, .35); }
 .arena #heroMascot svg.prop.under { z-index: 0; }
 .arena #heroMascot > .mascot { position: relative; z-index: 1; }
 .arena #heroMascot svg.prop.over { z-index: 2; }

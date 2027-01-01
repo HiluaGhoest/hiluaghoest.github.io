@@ -95,6 +95,8 @@ export function home(message) {
   $('playBtn').disabled = !app.ready();
   $('playBtn').classList.toggle('loading', !app.ready());
 
+  // a shade in the shape of the arc, behind the coach and what the coach sits on
+  $('heroMascot').insertAdjacentHTML('afterbegin', `<svg class="goaldisc" viewBox="0 0 120 120" aria-hidden="true"><path d="${A.goalShape(place).d}Z"/></svg>`);
   // today's goal runs around the coach, from nothing on the left to the goal on the right
   $('heroMascot').insertAdjacentHTML('beforeend', goalArc(s, place));
   $('heroMascot').querySelector('.goalpill').onclick = goalSheet;
