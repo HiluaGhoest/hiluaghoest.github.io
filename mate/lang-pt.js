@@ -319,5 +319,5 @@ export default {
   'Collect {n} {name} shards': 'Junte {n} fragmentos {name}',
   '{n} shards': '{n} fragmentos',
   'Unlocked: {name} {what}': 'Desbloqueado: {what} {name}',
-  'Tap a reward to see it.': 'Toque numa recompensa para vê-la.',
+  'Every three shards open a surprise.': 'A cada três fragmentos, uma surpresa.',
 };

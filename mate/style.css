@@ -97,10 +97,6 @@
 .shardset.shut{opacity:.55}
 .shardset header{display:flex;align-items:center;gap:10px}.shardset header .gem{width:30px;height:30px}.shardset header div{flex:1;min-width:0}
 .shardset strong{display:block;font-weight:900}.shardset small{display:block;font-size:12px;color:var(--soft);font-weight:700}.shardset header b{font-weight:900;font-size:14px}
-.shardbar{display:grid;grid-template-columns:repeat(12,1fr);gap:3px;margin:8px 0}.shardbar i{height:8px;border-radius:4px;background:var(--line)}.shardbar i:nth-child(3n):not(:last-child){margin-right:4px}.shardbar i.on{background:var(--c)}
-.shardset ul{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:5px}
-.shardset li{display:flex;flex-direction:column;align-items:center;gap:3px;text-align:center;font-size:11px;font-weight:800;line-height:1.15;color:var(--soft);padding:6px 2px;border-radius:10px;background:color-mix(in srgb,var(--line) 45%,transparent)}
-.shardset li .ic{width:14px;height:14px}.shardset li.on{color:inherit;background:color-mix(in srgb,var(--c) 35%,transparent)}
 .goalarc .notch{stroke:#fff;stroke-width:1.2}.goalarc .notch:not(.on){fill:#242149}
 .shardfly{position:absolute;left:50%;top:62%;translate:-50% 0;display:flex;align-items:center;gap:6px;white-space:nowrap;background:#242149;color:#fff;border:2px solid #fff;border-radius:99px;padding:5px 14px 5px 10px;font-weight:900;font-size:15px;animation:shardfly 2.2s ease-out .35s both}
 @keyframes shardfly{0%{opacity:0;transform:translateY(24px) scale(.6)}18%{opacity:1;transform:none}80%{opacity:1}100%{opacity:0;transform:translateY(-16px)}}

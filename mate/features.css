@@ -90,9 +90,6 @@
 .pcard.painted small { color: #fff; }
 .sw-statue .statue { height: 100%; width: auto; }
 .sw-cardbg { background: var(--art) right / cover; border-radius: 10px; }
-.shardset li button { all: unset; display: flex; flex-direction: column; align-items: center; gap: 3px; width: 100%; cursor: pointer; }
-.shardset li button:focus-visible { outline: 2px solid var(--c); }
-.shardset li button b { font-size: 10px; opacity: .75; }
 .arena #heroMascot .statue { position: absolute; right: calc(100% - 4px); bottom: -6px; height: 66%; width: auto; pointer-events: none; }
 #stage .place .statue { position: absolute; left: 4px; bottom: 2px; height: 70px; width: auto; }
 .hero.arena #scene .scenery { overflow: visible; }
@@ -178,3 +175,10 @@
 }
 
 .change{position:relative}.change::after{content:'';position:absolute;inset:-11px -8px}
+.shardtrack { display: flex; align-items: center; justify-content: space-between; margin-top: 10px; }
+.shardtrack i { width: 9px; height: 9px; border-radius: 50%; background: var(--line); flex: none; }
+.shardtrack i.on { background: var(--c); box-shadow: 0 0 0 1px rgba(0,0,0,.25); }
+.shardtrack .gem.prize { width: 30px; height: 30px; flex: none; }
+.shardtrack .gem.prize.dim { opacity: .3; filter: grayscale(1); }
+.shardwon { display: flex; flex-wrap: wrap; gap: 6px; margin: 10px 0 0; }
+.shardwon button { font: inherit; font-size: 12px; font-weight: 800; color: inherit; border: 0; border-radius: 999px; padding: 4px 10px; background: color-mix(in srgb, var(--c) 35%, transparent); }

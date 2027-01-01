@@ -171,14 +171,16 @@ function shardList(s) {
     const before = Shards.COLLECTIONS.filter(o => o.group === c.group && o !== c)[0];
     return `<article class="shardset${open || done ? '' : ' shut'}" style="--c:${c.color}">
       <header>${Shards.gem(c.color)}<div><strong>${c.name}</strong><small>${open || done ? Shards.GROUPS[c.group].name : tr('Opens after {name}', { name: before.name })}</small></div><b>${n} / ${Shards.FULL}</b></header>
-      <span class="shardbar">${Array.from({ length: Shards.FULL }, (_, i) => `<i${i < n ? ' class="on"' : ''}></i>`).join('')}</span>
-      <ul>${Shards.REWARDS.map(r => `<li class="${n >= r.need ? 'on' : ''}"><button data-goto="${r.type}" data-key="${Shards.keyOf(c.id)}">${A.icon(n >= r.need ? 'check' : 'lock')}<span>${r.name}</span><b>${r.need}</b></button></li>`).join('')}</ul></article>`;
+      <div class="shardtrack" role="img" aria-label="${tr('{n} of {total}', { n, total: Shards.FULL })}">${Array.from({ length: Shards.FULL / Shards.PER_REWARD }, (_, g) => {
+        const need = (g + 1) * Shards.PER_REWARD;
+        return Array.from({ length: Shards.PER_REWARD }, (_, i) => `<i class="${need - Shards.PER_REWARD + i < n ? 'on' : ''}"></i>`).join('') + Shards.gem(c.color, n >= need ? 'prize' : 'prize dim');
+      }).join('')}</div>
+      ${n >= Shards.PER_REWARD ? `<p class="shardwon">${Shards.REWARDS.filter(r => n >= r.need).map(r => `<button data-goto="${r.type}" data-key="${Shards.keyOf(c.id)}">${r.name}</button>`).join('')}</p>` : ''}</article>`;
   };
-  return `<p class="lead">${tr('A shard drops at each quarter of your daily goal. Which one depends on the puzzles you solved to earn it.')}</p>
+  return `<p class="lead">${tr('A shard drops at each quarter of your daily goal. Which one depends on the puzzles you solved to earn it.')} ${tr('Every three shards open a surprise.')}</p>
     <div class="shardday"><span>${tr('Today')}</span>${Array.from({ length: Shards.DAILY }, (_, i) => Shards.gem(got[i] ? color(got[i]) : 'currentColor', got[i] ? '' : 'empty')).join('')}</div>
     ${wait ? `<p class="shardwait">${tr('A shard is waiting. No kind gives more than two a day, so solve a few of another kind.')}</p>` : ''}
-    ${Shards.COLLECTIONS.map(card).join('')}
-    <p class="small">${tr('Tap a reward to see it.')}</p>`;
+    ${Shards.COLLECTIONS.map(card).join('')}`;
 }
 
 /* ---------- drawing the screen ---------- */
