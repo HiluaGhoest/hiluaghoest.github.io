@@ -325,7 +325,7 @@ export function path() {
       const [type, key] = (taken || '').split(':');
       art = taken ? swatch(type, key, s) : A.icon('star');
       name = taken ? tr('Your pick') : tr('Pick 1 of 3');
-      sub = taken ? tr('Chosen') : ready ? tr('Choose now!') : s.xp >= p.xp ? tr('All yours already') : R.eta(s, p.xp);
+      sub = taken ? tr('Chosen') : ready ? tr('Choose now!') : s.xp >= p.xp ? tr('All yours already') : `${p.xp} XP`;
       isNext = !!ready;
       cls = `n-choice ${ready ? 'next' : taken || s.xp >= p.xp ? 'open' : 'locked'}`;
     }
@@ -341,19 +341,19 @@ export function path() {
       isNext = p.item === next || ready;
       art = swatch(p.item.type, p.item.key, s);
       name = p.item.name;
-      sub = !shut ? (inUse(s, p.item) ? tr('In use') : tr('Unlocked')) : foe ? (ready ? tr('Challenge!') : tr('Rival · {eta}', { eta: R.eta(s, foe.xp) })) : R.eta(s, p.item.xp);
+      sub = !shut ? (inUse(s, p.item) ? tr('In use') : tr('Unlocked')) : foe ? (ready ? tr('Challenge!') : tr('Rival · {n} XP', { n: foe.xp })) : `${p.item.xp} XP`;
       cls = `n-${p.type === 'coach' ? 'coach' : 'milestone'} ${shut ? (isNext ? 'next' : 'locked') : 'open'}${foe ? ' n-rival' : ''}`;
       if (shut && !ready) pin = `<span class="pin">${A.icon('lock')}</span>`;
     }
     html += `<li class="stop ${x > nx ? 'right' : 'left'}${p.type === 'coach' ? ' landmark' : ''}" style="--x:${x}%">${road}
       <button class="node ${cls}" data-i="${i}" aria-label="${name}, ${sub}"><span class="face">${art}</span>${pin}</button>
       <div class="stopname"><strong>${name}</strong><small>${sub}</small>${isNext && s.xp < p.xp ? meter(s.xp / p.xp) : ''}</div>
-      ${isNext && next && s.xp < p.xp ? `<span class="here">${A.mascot('idle', 'bob')}<em>${R.eta(s, next.xp)}</em></span>` : ''}</li>`;
+      ${isNext && next && s.xp < p.xp ? `<span class="here">${A.mascot('idle', 'bob')}<em>${tr('{n} XP to go', { n: next.xp - s.xp })}</em></span>` : ''}</li>`;
   });
   $('pathBody').innerHTML = `<ol class="trail">${html}</ol>`;
   const prev = [...R.PATH].reverse().find(p => p.xp <= s.xp)?.xp || 0;
   $('nextCard').innerHTML = next
-    ? `<span class="art">${swatch(next.type, next.key, s)}</span><span><strong>${tr('Next reward: {name}', { name: next.name })}</strong><small>${R.eta(s, next.xp)}</small>${meter((s.xp - prev) / (next.xp - prev))}</span>`
+    ? `<span class="art">${swatch(next.type, next.key, s)}</span><span><strong>${tr('Next reward: {name}', { name: next.name })}</strong><small>${tr('{n} XP to go', { n: next.xp - s.xp })}</small>${meter((s.xp - prev) / (next.xp - prev))}</span>`
     : `<span class="art a-gold">${A.icon('crown')}</span><span><strong>${tr('Every look unlocked')}</strong><small>${tr('You finished the skill path')}</small></span>`;
   $('pathBody').onclick = e => {
     const b = e.target.closest('.node');
@@ -366,10 +366,10 @@ export function path() {
     if (foe && shut) {
       const ready = s.xp >= foe.xp;
       return detail(art, tr('Rival: {name}', { name: foe.name }), `“${foe.intro}” ` + tr('Solve {n} puzzles before you lose 3 lives, and this coach joins you.', { n: foe.hp }),
-        ready ? '' : meter(s.xp / foe.xp) + `<p class="small">${tr('The match opens in {eta}.', { eta: R.eta(s, foe.xp) })}</p>`,
+        ready ? '' : meter(s.xp / foe.xp) + `<p class="small">${tr('The match opens at {n} XP.', { n: foe.xp })}</p>`,
         ready ? [tr('Start match'), () => app.startMode.rival(foe.key)] : [tr('Earn XP now'), () => app.play('puzzles')]);
     }
-    detail(art, item.name, `${KINDS[item.type]}. ${shut ? tr('Unlocks in {eta}.', { eta: R.eta(s, item.xp) }) : tr('Unlocked.')}`,
+    detail(art, item.name, `${KINDS[item.type]}. ${shut ? tr('Unlocks at {n} XP, {left} to go.', { n: item.xp, left: item.xp - s.xp }) : tr('Unlocked.')}`,
       shut ? meter(s.xp / item.xp) : '',
       shut ? [tr('Earn XP now'), () => app.play('puzzles')] : inUse(s, item) ? null : [tr('Use it'), () => { use(item); path(); }]);
   };
@@ -385,7 +385,7 @@ function openChoice(stop) {
   if (!three.length) return detail(A.icon('star'), tr('Pick 1 of 3'), tr('You have everything this stop could offer.'));
   const rows = three.map((item, i) => `<li>${swatch(item.type, item.key, s)}<span><strong>${item.name}</strong><small>${KINDS[item.type]}</small></span>
     ${ready ? `<button type="button" class="opt" data-take="${i}">${tr('Take')}</button>` : A.icon('lock')}</li>`).join('');
-  detail(A.icon('star'), tr('Pick 1 of 3'), ready ? tr('Take one now. The others still unlock further along.') : tr('In {eta} you take one of these early.', { eta: R.eta(s, stop) }), `<ul class="chestlist">${rows}</ul>`);
+  detail(A.icon('star'), tr('Pick 1 of 3'), ready ? tr('Take one now. The others still unlock further along.') : tr('At {n} XP you take one of these early.', { n: stop }), `<ul class="chestlist">${rows}</ul>`);
   $('detailBody').onclick = e => {
     const b = e.target.closest('[data-take]');
     if (!b || !E.choose(s, stop, three[b.dataset.take])) return;
@@ -398,7 +398,7 @@ function openChest(items) {
   const s = app.store;
   const rows = items.map((item, i) => {
     const shut = R.lockedAt(s, item.type, item.key);
-    return `<li class="${shut ? 'shut' : ''}">${swatch(item.type, item.key, s)}<span><strong>${item.name}</strong><small>${shut ? R.eta(s, item.xp) : KINDS[item.type]}</small></span>
+    return `<li class="${shut ? 'shut' : ''}">${swatch(item.type, item.key, s)}<span><strong>${item.name}</strong><small>${shut ? `${item.xp} XP` : KINDS[item.type]}</small></span>
       ${shut ? A.icon('lock') : inUse(s, item) ? `<em>${tr('In use')}</em>` : `<button type="button" class="opt" data-use="${i}">${tr('Use')}</button>`}</li>`;
   }).join('');
   detail(A.chest(items.every(q => !R.lockedAt(s, q.type, q.key))), tr('Chest'), tr('What is inside:'), `<ul class="chestlist">${rows}</ul>`);

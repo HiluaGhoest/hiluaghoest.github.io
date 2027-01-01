@@ -2,7 +2,7 @@
 import * as Shards from './shards.js';
 import { tr } from './i18n.js';
 import { rivalOf, crown, LESSONS } from './modes.js';
-import { questXP, planFor, PLANS, GOAL_XP } from './economy.js';
+import { questXP } from './economy.js';
 // The path only unlocks looks. Puzzle topics are all open.
 export const PATH = [
   [200, 'board', 'midnight', 'Midnight board'],
@@ -216,13 +216,6 @@ export const TROPHY_REWARDS = [
   ['redeemed', 'swap', 'sweep', 'Table sweep board swap'], ['lookout', 'swap', 'beam', 'Warp beam board swap'], ['lessons', 'swap', 'puppet', 'Puppet master board swap'],
 ].map(([trophy, type, key, name]) => ({ trophy, type, key, name: tr(name) }));
 
-export function eta(s, xp, today = s.day) {
-  const past = Object.entries(s.log || {}).filter(([d, e]) => d < today && e.xp > 0).slice(-7);
-  const usual = PLANS[planFor(s.goal)].pool + GOAL_XP + 3 * questXP(s.goal);
-  const each = past.length ? Math.max(usual / 4, past.reduce((n, [, e]) => n + e.xp, 0) / past.length) : usual;
-  const n = Math.max(1, Math.ceil((xp - s.xp) / each));
-  return n === 1 ? tr('≈ 1 day') : tr('≈ {n} days', { n });
-}
 // null when the player may use it, otherwise how to get it and how far along they are.
 export function lockInfo(s, type, key) {
   const shard = Shards.rewardOf(type, key);
@@ -240,11 +233,11 @@ export function lockInfo(s, type, key) {
   const foe = type === 'mascot' && rivalOf(key);
   if (foe) {
     if (!lockedAt(s, type, key)) return null;
-    return { how: tr('Beat {name} on the skill path', { name: foe.name }), short: tr('Rival match'), part: Math.min(1, s.xp / foe.xp), progress: s.xp >= foe.xp ? tr('The match is open') : eta(s, foe.xp) };
+    return { how: tr('Beat {name} on the skill path', { name: foe.name }), short: tr('Rival match'), part: Math.min(1, s.xp / foe.xp), progress: s.xp >= foe.xp ? tr('The match is open') : tr('Opens at {n} XP', { n: foe.xp }) };
   }
   const xp = type === 'backdrop' ? BACKDROP_XP[key] || 0 : lockedAt(s, type, key);
   if (!xp || s.xp >= xp) return null;
-  return { how: tr('On the skill path'), short: eta(s, xp), part: s.xp / xp, progress: eta(s, xp) };
+  return { how: tr('On the skill path'), short: `${xp} XP`, part: s.xp / xp, progress: tr('{n} of {total} XP', { n: s.xp, total: xp }) };
 }
 // Home-screen places open with the same milestones as the path's four stages.
 export const BACKDROP_XP = { courtyard: 9060, castle: 19940, throne: 29980 };
