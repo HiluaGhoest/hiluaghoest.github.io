@@ -93,7 +93,7 @@
 .arena #heroMascot > .mascot { position: relative; z-index: 1; }
 .arena #heroMascot svg.prop.over { z-index: 2; }
 .arena #heroMascot svg.goalarc { z-index: 3; fill: none; }
-.goalarc path { stroke-width: 7; stroke-linecap: round; stroke-linejoin: round; }
+.goalarc path.track, .goalarc path.fill { stroke-width: 7; stroke-linecap: round; stroke-linejoin: round; }
 .goalarc .track { stroke: rgba(255, 255, 255, .3); }
 .goalarc .fill { stroke: #ffad1f; }
 .goalarc.done .fill { stroke: #35c774; }

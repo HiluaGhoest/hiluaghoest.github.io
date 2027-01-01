@@ -10,6 +10,7 @@ import { buzz } from './haptics.js';
 import * as A from './art.js';
 import { KINDS, swatch } from './looks.js';
 import { playerCard, placeFor } from './style.js';
+import * as Shards from './shards.js';
 import { say } from './persona.js';
 import { setup, sting, CATEGORIES } from './sound.js';
 
@@ -50,6 +51,14 @@ function goalArc(s, place) {
   return `<svg class="goalarc${done ? ' done' : ''}" viewBox="0 0 120 120" aria-hidden="true"><path class="track" d="${d}"/>${part ? `<path class="fill" d="${d}" pathLength="100" stroke-dasharray="${part} 100"/>` : ''}${label(ends[0], 0)}${label(ends[1], s.goal)}</svg>
     <button type="button" class="goalpill${done ? ' full' : ''}" style="top:${top / 1.2}%" aria-label="${tr('Daily goal')}: ${s.today} / ${s.goal}">${done ? A.icon('check') : ''}<b>${s.today}</b> / ${s.goal}</button>`;
 }
+// A gem at each quarter of the arc, lit in the color of the shard it gave today.
+function markShards(s, arc) {
+  const path = arc.querySelector('.track'), length = path.getTotalLength(), got = Shards.todays(s, P.dayOf());
+  for (let i = 0; i < Shards.DAILY; i++) {
+    const { x, y } = path.getPointAtLength(length * (i + 1) / Shards.DAILY), set = Shards.COLLECTIONS.find(c => c.id === got[i]);
+    arc.insertAdjacentHTML('beforeend', `<path class="notch${set ? ' on' : ''}" d="M${x} ${y - 6}l4.5 6-4.5 6-4.5-6z"${set ? ` fill="${set.color}"` : ''}/>`);
+  }
+}
 // The backdrop reaches down to just under the coach's feet, wherever the layout has put them.
 let watching = null;
 function standScene() {
@@ -89,6 +98,7 @@ export function home(message) {
   // today's goal runs around the coach, from nothing on the left to the goal on the right
   $('heroMascot').insertAdjacentHTML('beforeend', goalArc(s, place));
   $('heroMascot').querySelector('.goalpill').onclick = goalSheet;
+  markShards(s, $('heroMascot').querySelector('.goalarc'));
   $('homeCard').innerHTML = playerCard(s);
   $('homeCard').setAttribute('aria-label', tr('Your player card'));
   $('homeCard').onclick = () => app.go('you');

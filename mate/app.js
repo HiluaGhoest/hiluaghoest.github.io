@@ -19,6 +19,7 @@ import { sound, setup, voicer, finisherSound, combo, CATEGORIES } from './sound.
 import { finisher, stop as stopFinisher } from './effects.js';
 import * as Swap from './swap.js';
 import * as Perf from './perf.js';
+import * as Shards from './shards.js';
 import { say as quipFor } from './persona.js';
 
 const Chess = window.Chess;
@@ -546,6 +547,7 @@ function reward() {
   const chips = [];
   const chip = (text, kind = '', onPath = false) => chips.push({ text, kind, onPath });
   if (xp) chip(paid.extra ? `+${xp} XP` : tr('+{n} XP goal boost', { n: xp }), 'xp');
+  const shards = Shards.solved(store, puzzle.themes, P.dayOf());
   let news = null;
   if (helped) {
     // solved with a hint: no rating, the clean run is not extended, and it is asked again
@@ -599,7 +601,7 @@ function reward() {
   if (goal && !run) puzzle.recap = true;
   const note = chips.find(c => c.kind === 'note')?.text || '', also = chips.filter(c => c.kind === 'news').map(c => c.text);
   const toPath = chips.some(c => c.kind === 'news' && c.onPath);
-  return { note, memory, won, unlocked, goal, party: () => celebrate(gained, unlocked, won, also, toPath) };
+  return { note, memory, won, unlocked, goal, party: () => { const shown = celebrate(gained, unlocked, won, also, toPath); flyShards(shards); return shown; } };
 }
 
 /* ---------- moving ---------- */
@@ -1088,6 +1090,11 @@ function offerLesson(topic, otherwise) {
 
 /* ---------- celebrating ---------- */
 // Resolves once nothing here still needs the player to stay on this puzzle.
+// a gem and its name rise over the board, after the XP
+function flyShards(sets) {
+  for (const set of sets) $('fx').insertAdjacentHTML('beforeend', `<b class="shardfly">${Shards.gem(set.color)}${tr('+1 {name} shard', { name: set.name })}</b>`);
+  if (sets.length) buzz('reward');
+}
 function celebrate(xp, unlocked, won, news = [], toPath = false) {
   if (xp) setTimeout(() => sound(store, 'xp'), 550);     // after the winning notes, as the number flies up
   const colors = ['#6a4cf0', '#ffad1f', '#1f9d57', '#8f88c9', '#ff6a5a'];

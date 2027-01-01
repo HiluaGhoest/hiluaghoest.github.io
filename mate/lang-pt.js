@@ -1,5 +1,25 @@
 // Brazilian Portuguese. The English text in the code is the key; anything missing here stays in English.
 export default {
+  'Checkmate puzzles': 'Quebra-cabeças de mate',
+  'Tactics: forks, pins, skewers': 'Táticas: garfos, cravadas, espetos',
+  'Sacrifices and quiet moves': 'Sacrifícios e lances silenciosos',
+  'Endgame puzzles': 'Quebra-cabeças de final',
+  'Venom': 'Veneno',
+  'Blossom': 'Florada',
+  'Cosmos': 'Cosmos',
+  'Clockwork': 'Engrenagens',
+  'Kintsugi': 'Kintsugi',
+  '+1 {name} shard': '+1 fragmento de {name}',
+  'Shards': 'Fragmentos',
+  'Trail': 'Rastro',
+  'Arena decoration': 'Enfeite da arena',
+  'Card background': 'Fundo do cartão',
+  'Opens after {name}': 'Abre depois de {name}',
+  'Today': 'Hoje',
+  'A shard drops at each quarter of your daily goal. Which one depends on the puzzles you solved to earn it.': 'Um fragmento cai a cada quarto da sua meta diária. Qual deles depende dos quebra-cabeças que você resolveu para ganhá-lo.',
+  'A shard is waiting. No kind gives more than two a day, so solve a few of another kind.': 'Há um fragmento esperando. Nenhum tipo dá mais de dois por dia, então resolva alguns de outro tipo.',
+  'The rewards are still being designed. Your shards count, and rewards you have reached unlock when they arrive.': 'As recompensas ainda estão sendo criadas. Seus fragmentos contam, e as recompensas que você alcançar serão liberadas quando chegarem.',
+
   // puzzle screen
   'Pause': 'Pausar', 'Resume': 'Continuar', 'Replay': 'Rever', 'Next': 'Avançar', 'Step {n} of {total}': 'Passo {n} de {total}', 
   'See result': 'Ver resultado', 'Next mistake': 'Próximo erro', 'Next puzzle': 'Próximo', 'Back to puzzle': 'Voltar ao problema',
