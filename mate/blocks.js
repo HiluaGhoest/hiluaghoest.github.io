@@ -24,13 +24,15 @@ export function today(s, day) {
 export const active = (s, day) => (s.block?.day === day ? s.block.now : null);
 
 // Two cards to choose from. Every fourth block is a boss: tougher rules, a bigger prize.
-export function deal(s, day, themes, rnd = Math.random) {
+// `easy` is for someone who has just learned the moves: friendly cards only, and no boss.
+const EASY = ['combo', 'calm', 'spot', 'revenge'];
+export function deal(s, day, themes, rnd = Math.random, easy = false) {
   const b = today(s, day);
   if (b.offer) return b.offer;
-  const boss = b.done % 4 === 3;
+  const boss = !easy && b.done % 4 === 3;
   const pick = list => list.splice(Math.floor(rnd() * list.length), 1)[0];
   const pool = boss ? ['hearts', 'oneshot']
-    : Object.keys(CARDS).filter(k => k !== b.past.at(-1) && (k !== 'revenge' || Object.keys(s.mistakes).length >= 3));
+    : (easy ? EASY : Object.keys(CARDS)).filter(k => k !== b.past.at(-1) && (k !== 'revenge' || Object.keys(s.mistakes).length >= 3));
   const theme = themes[Math.floor(rnd() * themes.length)];
   return (b.offer = [pick(pool), pick(pool)].map(card => ({ card, boss, ...(card === 'specialist' ? { theme } : {}) })));
 }

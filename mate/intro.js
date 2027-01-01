@@ -35,13 +35,13 @@ export function show({ img, sfx, buzz }, then = () => {}) {
     for (let r = 0; r < SIZE; r++) for (let c = 0; c < SIZE; c++) {
       const here = [r, c], mine = same(here, s.at), other = extra.find(e => same(e[2], here)), goal = same(here, s.to);
       const dot = picked && !mine && !other && reach.some(x => same(x, here));
-      squares += `<button type="button" class="isq${(r + c) % 2 ? ' d' : ''}${mine ? ' me' : ''}${picked && mine ? ' sel' : ''}${goal && picked ? ' goal' : ''}" data-r="${r}" data-c="${c}">${
+      squares += `<button type="button" class="isq${(r + c) % 2 ? ' d' : ''}${mine ? ' me' : ''}${picked && mine ? ' sel' : ''}${goal && picked ? ' target' : ''}" data-r="${r}" data-c="${c}">${
         mine ? img('w', s.p) : other ? img(other[0], other[1]) : ''}${goal && !other ? '<i class="star">★</i>' : ''}${dot && !goal ? '<i class="idot"></i>' : ''}</button>`;
     }
     box.innerHTML = `<div class="iwrap"><p class="istep">${STEPS.map((_, k) => `<i class="${k <= i ? 'on' : ''}"></i>`).join('')}</p>
       <h2>${s.text}</h2><p class="ihint" role="status">${picked ? tr('Now tap the star.') : tr('Tap your glowing piece.')}</p>
       <div class="iboard">${squares}</div><button type="button" class="btn ghost" data-skip>${tr('I know this')}</button></div>`;
-    if (s.take && picked) box.querySelector(`[data-r="${s.to[0]}"][data-c="${s.to[1]}"]`).classList.add('goal');
+    if (s.take && picked) box.querySelector(`[data-r="${s.to[0]}"][data-c="${s.to[1]}"]`).classList.add('target');
   };
   box.addEventListener('cancel', e => { e.preventDefault(); finish(); });
   box.addEventListener('click', e => {

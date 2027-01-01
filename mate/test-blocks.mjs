@@ -15,3 +15,11 @@ s.block.done = 3; assert(B.deal(s, 'd', ['fork']).every(c => c.boss));
 assert.equal(B.total(100), 10); assert.equal(B.total(20), 4);
 assert.equal(B.active(s, 'tomorrow'), null);
 console.log('blocks ok');
+// beginners: two friendly cards every time, even on the fourth block and after one was just played
+const n = { goal: 20, today: 0, xp: 0, mistakes: {}, count: {} };
+for (let i = 0; i < 8; i++) {
+  const two = B.deal(n, 'd', ['fork'], Math.random, true);
+  assert(two.every(c => !c.boss && ['combo', 'calm', 'spot'].includes(c.card)) && two[0].card !== two[1].card);
+  n.block.done++; n.block.past.push(two[0].card); n.block.offer = null;
+}
+console.log('easy ok');

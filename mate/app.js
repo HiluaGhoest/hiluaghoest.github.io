@@ -443,7 +443,7 @@ function pick(mode = store.mode, offset = 0) {
 const fresh = (raw, review, returning) => ({ raw, review, returning, session, failed: false, hinted: false, solvedOnce: false, think: 0 });
 
 /* ---------- blocks ---------- */
-const blocksOn = () => !store.plain && !gentle() && !(store.block?.day === P.dayOf() && store.block.off);
+const blocksOn = () => !store.plain && !(store.block?.day === P.dayOf() && store.block.off);
 // one puzzle of the block is settled, cleanly or not
 function tallyBlock(clean) {
   if (!puzzle?.block || puzzle.tallied || B.active(store, P.dayOf())?.id !== puzzle.block) return null;
@@ -454,7 +454,7 @@ function tallyBlock(clean) {
 }
 // What the last block gave, today so far, and the next two cards.
 function offerCards() {
-  const day = P.dayOf(), b = B.today(store, day), cards = B.deal(store, day, Object.keys(P.THEMES)), last = b.last, blocks = B.total(store.goal);
+  const day = P.dayOf(), b = B.today(store, day), cards = B.deal(store, day, Object.keys(P.THEMES), Math.random, gentle()), last = b.last, blocks = B.total(store.goal);
   save();
   const result = last ? tr('{card}: {n} of {total} clean', { card: B.CARDS[last.card].name, n: last.clean, total: last.length })
     + (last.xp ? ` · +${last.xp} XP` : '') + (last.beaten ? ` · ${tr('Boss beaten')}` : '') : tr('Pick how the next puzzles play.');

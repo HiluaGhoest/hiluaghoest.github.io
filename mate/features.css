@@ -225,7 +225,7 @@
 .isq{position:relative;aspect-ratio:1;padding:0;border:0;background:#e9e8f8}.isq.d{background:#8f88c9}
 .isq img{position:absolute;inset:6%;width:88%;height:88%;z-index:2;pointer-events:none;transition:translate .45s cubic-bezier(.3,1.3,.5,1)}
 .isq.me::before{content:'';position:absolute;inset:6%;border-radius:50%;border:4px solid #ffb300;animation:iring 1.1s ease-out infinite}
-.isq.sel::before{animation:none;opacity:1}.isq.goal{background:#ffd97a}
+.isq.sel::before{animation:none;opacity:1}.isq.target{background:#ffd97a}
 .isq .star{position:absolute;inset:0;display:grid;place-items:center;font-style:normal;font-size:34px;color:#e09400;animation:istar 1s ease-in-out infinite alternate}
 .isq .idot{position:absolute;inset:38%;border-radius:50%;background:#2a1a5e55;animation:pop .35s}
 .isq.no{animation:ino .3s}
