@@ -6,7 +6,7 @@ import * as A from './art.js';
 import * as Card from './cardfx.js';
 import { statueImg, CATALOG, BOARDS, TEXTURES, ARROWS, TITLES, FRAMES, swatch, pieceImg } from './looks.js';
 import * as Swap from './swap.js';
-import { rise } from './rebirth.js';
+import { perform } from './acts.js';
 import * as Shards from './shards.js';
 import { CATEGORIES, PACKS, setup, sample, voicer, finisherSound } from './sound.js';
 import { finisher, stop, trail, SPEEDS } from './effects.js';
@@ -198,7 +198,7 @@ function paint({ keep = true } = {}) {
   $('cats').innerHTML = CATS.map(([k, n]) => `<button data-cat="${k}" aria-pressed="${k === cat}">${n}${[...fresh].some(id => HOME[id.split(':')[0]] === k) ? '<i class="dot"></i>' : ''}</button>`).join('');
   $('cats').scrollLeft = row;
   $('stage').innerHTML = stage();
-  rise($('tryCoach'));
+  perform($('tryCoach'));
   $('stage').hidden = cat === 'rewards' || cat === 'shards';
   $('styleItems').innerHTML = (cat === 'shards' || cat === 'rewards' ? '' : toggle('mine', tr('Only what I own'), mine)) + body();
   box.scrollTop = keep ? at : 0;
@@ -313,7 +313,7 @@ export function bind() {
     if (!edited) return;
     pick = { type: edited, key: 'custom' };
     $('stage').innerHTML = stage();
-    rise($('tryCoach'));
+    perform($('tryCoach'));
   });
   screen.addEventListener('change', e => {
     const { id, checked, value } = e.target, s = app.store;

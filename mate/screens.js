@@ -13,7 +13,7 @@ import { playerCard, placeFor } from './style.js';
 import { statueImg } from './looks.js';
 import * as Shards from './shards.js';
 import * as B from './blocks.js';
-import { linger } from './rebirth.js';
+import { linger } from './acts.js';
 import { say } from './persona.js';
 import { setup, sting, CATEGORIES } from './sound.js';
 
