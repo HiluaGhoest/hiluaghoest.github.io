@@ -24,7 +24,7 @@ export default {
   'Try again': 'De novo', 'Show me': 'Mostrar', 'I do not know': 'Não sei', 'Give up': 'Desistir', 'Leave': 'Sair', 'Skip puzzle': 'Pular',
   'Goal done ({n})': 'Meta feita ({n})', 'Daily goal: {text}': 'Meta diária: {text}', 'Find mate in {n}': 'Dê mate em {n}',
   'Find the best move': 'Ache o melhor lance', '{side} to move': '{side} jogam', 'White': 'Brancas', 'Black': 'Pretas', 'Rated {n}': 'Rating {n}',
-  'Mates': 'Mates', 'Tactics': 'Táticas', 'Combinations': 'Combinações', 'Endgames': 'Finais', 'weakest': 'o mais fraco', 'average puzzle rating': 'rating médio nos problemas',
+  'Mates': 'Mates', 'Tactics': 'Táticas', 'Combinations': 'Combinações', 'Endgames': 'Finais', 'weakest': 'o mais fraco', 'Comes back in 2 days.': 'Volta em 2 dias.', 'average puzzle rating': 'rating médio nos problemas',
   'You missed this one before. Second chance!': 'Você errou este antes. Segunda chance!', 'From your mistakes.': 'Dos seus erros.',
   'Watch their last move.': 'Veja o último lance do adversário.', 'They played {move}. You play {side}.': 'Jogaram {move}. Você joga com as {side}.',
   'No mistakes saved yet. Any puzzle you miss from now on will appear here.': 'Nenhum erro salvo ainda. Os problemas que você errar a partir de agora aparecem aqui.',

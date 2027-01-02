@@ -87,7 +87,6 @@ const marks = new Set();                 // squares the player painted red
 let userArrows = [], drawToggle = false, drawHeld = false, drawUsed = false, drawFrom = null;
 let run = null;                          // a placement, lesson, daily puzzle, gauntlet or rival match in progress
 let gen = 0;                             // bumps on every new puzzle or screen change so stale timers do nothing
-let sinceReturn = 1;                     // fresh puzzles served since the last returning mistake
 const wait = ms => new Promise(r => setTimeout(r, ms));
 
 /* ---------- thinking time: only runs while it is the player's turn ---------- */
@@ -428,11 +427,13 @@ function poolOf(kind) {
   }
   return sorted[kind];
 }
+const EASE = 150;
 function pick(mode = store.mode, offset = 0) {
-  // each kind of puzzle is matched to its own rating; Shuffle takes the four kinds in equal measure
-  const names = Object.keys(P.KINDS), kind = mode === 'shuffle' ? names[Math.random() * names.length | 0] : P.kindOf([mode]);
+  // each kind of puzzle is matched to its own rating; Shuffle takes the four kinds in turn
+  const kind = mode === 'shuffle' ? P.dealKind(store) : P.kindOf([mode]);
   const pool = mode === 'shuffle' ? poolOf(kind) : pack[mode];
-  const own = P.kinds(store)[kind].r, rating = own + offset;
+  // a little under your rating, so that about seven in ten can be solved at the first try
+  const own = P.kinds(store)[kind].r, rating = own - EASE + offset;
   const { list, at } = byRatingOf(pool);
   const short = gentle() && own <= 650;   // one move at first
   const open = p => !seen.has(p[0]) && !store.mistakes[p[0]] && (!short || p[2].split(' ').length === 2);
@@ -452,7 +453,29 @@ function pick(mode = store.mode, offset = 0) {
   seen.clear();
   return pool[Math.floor(Math.random() * pool.length)];
 }
-const fresh = (raw, review, returning) => ({ raw, review, returning, session, failed: false, hinted: false, solvedOnce: false, think: 0 });
+const fresh = (raw, review, returning, stands) => ({ raw, review, returning, stands, session, failed: false, hinted: false, solvedOnce: false, think: 0 });
+
+/* ---------- missed puzzles coming back ---------- */
+// The first time it is the very puzzle; after a clean solve, a new one of the same theme and level checks the idea.
+function again(m) {
+  if (m.stage < 1) return { raw: m.raw };
+  const themes = m.raw[4].split(' ').filter(t => pack[t]);
+  const theme = themes.find(t => t !== 'endgame') || themes[0];
+  if (!theme) return { raw: m.raw };
+  const raw = M.near(pack[theme], m.raw[3], new Set([...seen, ...Object.keys(store.mistakes)]));
+  return { raw, stands: m.raw[0] };
+}
+// At most one puzzle in five is a miss coming back, and the kinds take turns.
+function comeback(theme, lastId) {
+  if (store.sinceReturn < 4) return null;
+  const waiting = P.due(store).filter(m => m.raw[0] !== lastId && (!theme || m.raw[4].split(' ').includes(theme)));
+  if (!waiting.length) return null;
+  store.sinceReturn = 0;
+  const back = again(P.inTurn(store, waiting));
+  if (back.stands) seen.add(back.raw[0]);
+  save();
+  return back;
+}
 
 /* ---------- blocks ---------- */
 const blocksOn = () => !store.plain && !(store.block?.day === P.dayOf() && store.block.off);
@@ -510,17 +533,21 @@ function offerCards() {
 }
 // The next puzzle of the block, by its card's rules.
 function blockPuzzle(now) {
-  const card = B.CARDS[now.card], lastId = puzzle?.id;
-  let raw, review = false;
+  const card = B.CARDS[now.card], lastId = puzzle?.stands || puzzle?.id;
+  let back = null, review = false, returning = false;
   if (now.card === 'revenge') {
-    const m = Object.values(store.mistakes).filter(m => !now.used.includes(m.raw[0])).sort((a, b) => a.due.localeCompare(b.due))[0];
-    if (m) { raw = m.raw; review = true; }
+    const m = Object.values(store.mistakes).filter(m => !now.used.includes(m.raw[0])).sort((a, b) => a.due.localeCompare(b.due));
+    if (m.length) { const one = P.inTurn(store, m); back = again(one); review = true; now.used.push(one.raw[0]); store.sinceReturn = 0; }
+  } else {
+    back = comeback(now.theme, lastId);
+    review = returning = !!back;
   }
-  raw ||= pick(now.theme || store.mode, B.offset(now));
+  if (!back) { back = { raw: pick(now.theme || store.mode, B.offset(now)) }; store.sinceReturn++; }
+  const { raw, stands } = back;
   now.used.push(raw[0]);
-  if (!review) seen.add(raw[0]);
+  if (!review || stands) seen.add(raw[0]);
   save();
-  return Object.assign(fresh(raw, review, false), { block: now.id, oneShot: !!card.oneShot, calm: now.card === 'calm', revenge: review, lastId });
+  return Object.assign(fresh(raw, review, returning, stands), { block: now.id, oneShot: !!card.oneShot, calm: now.card === 'calm', revenge: now.card === 'revenge' && review, lastId });
 }
 
 function next() {
@@ -532,18 +559,20 @@ function next() {
     if (now) return start(blockPuzzle(now));
     if (blocksOn()) { stats(); return store.toldCards ? offerCards() : tellCards(); }
   }
-  const lastId = puzzle?.id, waiting = P.due(store).filter(m => m.raw[0] !== lastId);
-  let p;
+  const lastId = puzzle?.stands || puzzle?.id;
+  let p, back = null;
   if (session === 'mistakes') {
+    const waiting = P.due(store).filter(m => m.raw[0] !== lastId);
     const saved = Object.values(store.mistakes).filter(m => m.raw[0] !== lastId).sort((a, b) => a.due.localeCompare(b.due));
     const m = waiting[0] || saved[0] || Object.values(store.mistakes)[0];
     if (!m) return history.back();
-    p = fresh(m.raw, true, false);
-  } else if (waiting.length && sinceReturn >= 1) {   // returning mistakes alternate with new puzzles
-    sinceReturn = 0;
-    p = fresh(waiting[0].raw, true, true);
+    const one = again(m);
+    if (one.stands) { seen.add(one.raw[0]); save(); }
+    p = fresh(one.raw, true, false, one.stands);
+  } else if ((back = comeback(null, lastId))) {
+    p = fresh(back.raw, true, true, back.stands);
   } else {
-    sinceReturn++;
+    store.sinceReturn++;
     const raw = pick();
     seen.add(raw[0]); save();
     p = fresh(raw, false, false);
@@ -625,6 +654,8 @@ function play(name) {
 // Only ordinary puzzles move the rating; lessons and the daily puzzle leave topic records alone too.
 const ranked = () => !run && !puzzle.review;
 const counted = () => (run ? !['lesson', 'daily', 'set'].includes(run.kind) : !puzzle.review);
+// what goes back on the list after a miss: the puzzle, or the one it was standing in for
+const missedRaw = () => (puzzle.stands && store.mistakes[puzzle.stands]?.raw) || puzzle.raw;
 function markFailed(kind) {
   if (puzzle.failed || puzzle.solvedOnce) return;
   puzzle.failed = true;
@@ -640,7 +671,7 @@ function markFailed(kind) {
   if (run?.kind === 'set') run.lap = E.setAnswer(store, run.theme, false, thought());
   else if (!run || counted()) E.noteMonth(store, puzzle, false);
   if (['lesson', 'placement', 'set'].includes(run?.kind)) return save(), stats(), showTimer();
-  P.addMistake(store, puzzle.raw);
+  P.addMistake(store, missedRaw());
   const today = P.entry(store);
   today.miss++; today.rating = store.rating;
   save(); stats(); showTimer();
@@ -671,9 +702,9 @@ function reward() {
   let news = null;
   if (helped) {
     // solved with a hint: no rating, the clean run is not extended, and it is asked again
-    if (puzzle.review) P.postpone(store, puzzle.id);
+    if (puzzle.review) P.postpone(store, puzzle.stands || puzzle.id);
     else P.addMistake(store, puzzle.raw);
-    chip(tr('Comes back tomorrow.'), 'note');
+    chip(puzzle.review ? tr('Comes back tomorrow.') : tr('Comes back in 2 days.'), 'note');
   } else if (clean && counted()) {
     store.streak++;
     if (bonus > 1) chip(tr('Speed ×{n}', { n: bonus }));
@@ -683,9 +714,9 @@ function reward() {
     }
     P.record(store, puzzle.themes, null);
     news = M.outcome(store, puzzle.themes, true);
-  } else if (puzzle.failed) { if (run?.kind !== 'lesson') chip(tr('Comes back tomorrow.'), 'note'); }
-  else if (puzzle.review && (puzzle.revenge && store.mistakes[puzzle.id] || store.mistakes[puzzle.id]?.due <= P.dayOf())) {
-    const result = P.passMistake(store, puzzle.id);
+  } else if (puzzle.failed) { if (run?.kind !== 'lesson') chip(tr('Comes back in 2 days.'), 'note'); }
+  else if (puzzle.review && (puzzle.revenge && store.mistakes[puzzle.stands || puzzle.id] || store.mistakes[puzzle.stands || puzzle.id]?.due <= P.dayOf())) {
+    const result = P.passMistake(store, puzzle.stands || puzzle.id);
     if (result === 'learned') store.count.learned = (store.count.learned || 0) + 1;
     chip(result === 'learned' ? tr('Learned: it leaves your mistake list.') : tr('Next check on {date} (month/day).', { date: lang === 'pt' ? result.slice(5).split('-').reverse().join('/') : result.slice(5).replace('-', '/') }), 'note');
   }
@@ -835,6 +866,11 @@ async function judgeMove({ mine, fenBefore, previous, played, uci }) {
 }
 
 let autoHeld = false;                    // set when the player is still reading
+// Said only once it is solved, so that it gives nothing away: "Fork, Endgame".
+const kindSaid = () => {
+  const names = puzzle.themes.filter(t => P.THEMES[t]).sort((a, b) => (a === 'endgame') - (b === 'endgame')).slice(0, 2).map(t => P.THEMES[t]);
+  return names.length ? ` · ${names.join(', ')}` : '';
+};
 async function correct(fenBefore, rest, mine) {
   const solved = step + 1 >= line.length || game.in_checkmate();
   const info = X.explainCorrect(fenBefore, rest, { spoil: solved, themes: puzzle.themes });
@@ -857,7 +893,7 @@ async function correct(fenBefore, rest, mine) {
     if (!mated) sfx.win();
   } else sfx.good();
   const explaining = solved && explainsSolved() && run?.kind !== 'placement';
-  say(solved ? tr('{move}: solved', { move: san(info.san) }) : `${san(info.san)}: ${X.BADGES[label][1].toLowerCase()}`, info.sentences,
+  say(solved ? tr('{move}: solved', { move: san(info.san) }) + kindSaid() : `${san(info.san)}: ${X.BADGES[label][1].toLowerCase()}`, info.sentences,
     { mood: 'good', voice: !explaining, label, event: explaining ? null : event, chance: solved || event === 'great' ? 1 : .4 });
   if (worth?.note) { memo = worth.note; $('whyBtn').hidden = false; }
   if (worth?.memory && store.chatter && !explaining) { $('quip').textContent = worth.memory; $('quip').hidden = false; }

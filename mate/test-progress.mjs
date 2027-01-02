@@ -7,10 +7,9 @@ P.rollDay(s, '2027-01-03'); assert.equal(s.dayStreak, 0); assert.equal(s.today, 
 assert.equal(P.multiplier(5, 1), 1.5); assert.equal(P.multiplier(10, 1), 1.25); assert.equal(P.multiplier(15, 3), 1.5);
 assert.equal(P.multiplier(30, 1), 1.175); assert.equal(P.multiplier(100, 1), 1);
 P.addMistake(s, ['a'], '2027-01-03');
-assert.equal(P.due(s, '2027-01-03').length, 0); assert.equal(P.due(s, '2027-01-04').length, 1);
-assert.equal(P.passMistake(s, 'a', '2027-01-04'), '2027-01-07');
-assert.equal(P.passMistake(s, 'a', '2027-01-07'), '2027-01-14');
-assert.equal(P.passMistake(s, 'a', '2027-01-14'), 'learned');
+assert.equal(P.due(s, '2027-01-04').length, 0); assert.equal(P.due(s, '2027-01-05').length, 1);
+assert.equal(P.passMistake(s, 'a', '2027-01-05'), '2027-01-12');
+assert.equal(P.passMistake(s, 'a', '2027-01-12'), 'learned');
 P.record(s, ['fork', 'short'], 'material'); P.record(s, ['fork'], null);
 assert.deepEqual(P.summary(s.stats.fork), { tried: 2, accuracy: 0.5, mastery: 'Just started', common: 'Losing material' });
 const w = P.days(s, 7, '2027-01-03');

@@ -3,7 +3,7 @@ import { tr } from './i18n.js';
 import { migrate } from './economy.js';
 import { groupOf } from './shards.js';
 export const DEFAULTS = {
-  lang: '', mode: 'shuffle', streak: 0, solved: 0, rating: 800, kinds: null, realRating: '', goal: 20, nextGoal: 0, economy: 3, goalPaid: '', part: null, planNote: false, xp: 0,
+  lang: '', mode: 'shuffle', streak: 0, solved: 0, rating: 800, kinds: null, deck: [], missKind: '', sinceReturn: 4, realRating: '', goal: 20, nextGoal: 0, economy: 3, goalPaid: '', part: null, planNote: false, xp: 0,
   day: '', today: 0, dayStreak: 0, bestDayStreak: 0, lastDay: '',
   autoNext: false, autoExplain: false, autoExplainSolved: false, replayVoice: null, sound: true, volume: 0.7, speak: false, voiceName: '', rate: 1,
   theme: 'system', board: 'lavender', light: '#e9e8f8', dark: '#8f88c9', texture: 'none', pieces: 'cburnett', mascot: 'classic',
@@ -98,6 +98,23 @@ const step = (rating, puzzleRating, won, k = 32) => clamp(rating + k * ((won ? 1
 export const KINDS = { mates: tr('Mates'), tactics: tr('Tactics'), combos: tr('Combinations'), endgames: tr('Endgames') };
 export const SETTLING = 15;                // a kind's first puzzles move it twice as fast, to find its level
 export const kindOf = themes => groupOf(themes);
+// Shuffle deals the four kinds like cards: each once, in a new order, before any comes round again.
+export function dealKind(s, rnd = Math.random) {
+  if (!s.deck?.length) {
+    s.deck = Object.keys(KINDS);
+    for (let i = s.deck.length - 1; i > 0; i--) { const j = Math.floor(rnd() * (i + 1)); [s.deck[i], s.deck[j]] = [s.deck[j], s.deck[i]]; }
+  }
+  return s.deck.pop();
+}
+// Which missed puzzle comes back now: the kinds take turns, so the one missed most cannot crowd out the rest.
+export function inTurn(s, list) {
+  const names = Object.keys(KINDS), from = names.indexOf(s.missKind);
+  for (let i = 1; i <= names.length; i++) {
+    const kind = names[(from + i) % names.length], m = list.find(x => kindOf(x.raw[4].split(' ')) === kind);
+    if (m) { s.missKind = kind; return m; }
+  }
+  return list[0];
+}
 export function kinds(s, below = 0) {
   return (s.kinds ||= Object.fromEntries(Object.keys(KINDS).map(k => [k, { r: clamp(s.rating - below), n: 0 }])));
 }
@@ -131,9 +148,9 @@ export function rank(rating) {
 }
 
 /* ---------- mistakes come back ---------- */
-const GAPS = [1, 3, 7];   // days until the next visit after each clean solve
+const GAPS = [2, 7];         // days until the next visit after each clean solve
 export function addMistake(s, raw, today = dayOf()) {
-  s.mistakes[raw[0]] = { raw, stage: 0, due: addDays(today, 1), on: today };
+  s.mistakes[raw[0]] = { raw, stage: 0, due: addDays(today, GAPS[0]), on: today };
 }
 export function passMistake(s, id, today = dayOf()) {
   const m = s.mistakes[id];
