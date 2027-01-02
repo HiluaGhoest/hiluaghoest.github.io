@@ -1,6 +1,7 @@
 // The art of the eight shard collections: piece finish, move trail, arena statue and player card.
 // Everything is drawn here as SVG text, so nothing is downloaded.
 import PIECES from './pieces.js';
+import { draw, made } from './finishes.js';
 const uri = drawing => 'data:image/svg+xml,' + encodeURIComponent(drawing);
 let seed = 7; const rs = s => (seed = s); const r = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
 const many = (n, f) => Array.from({ length: n }, (_, i) => f(i)).join('');
@@ -26,26 +27,6 @@ const seam = (d, w) => L(d, w * 1.9, '#6e4a0c') + L(d, w * 1.25, '#d99f24') + L(
 const FINISH = {
   venom: { w: [[.22, .08, .34], [.70, .90, .46], [.93, 1, .80]], b: [[.07, .01, .12], [.26, .08, .40], [.62, .95, .25]],
     over: white => { rs(3); const c = white ? '#5b2d8c' : '#9dff3c'; return P('M0 0H100V30Q92 30 90 40q-1 14-6 14t-5-16q-6-10-12-2q-1 24-7 24t-6-26q-7-10-14-1q-2 14-7 13t-4-15q-6-8-12 0q-1 20-7 19t-4-21Q2 28 0 34Z', c, .78) + many(14, i => { const x = r() * 100, y = 45 + r() * 55, k = 1.2 + r() * 2.6; return C(x, y, k, c, .7) + C(x - k * .3, y - k * .3, k * .3, '#fff', .9); }) + L('M30 12q8-6 18-5', 3, '#fff', .8); } },
-  storm: { w: [[.10, .17, .34], [.62, .72, .88], [.93, .97, 1]], b: [[.01, .02, .08], [.08, .14, .30], [.36, .55, .88]],
-    over: white => { rs(11); return puff(22, 24, 17, white ? '#6f86b8' : '#1d2c58', white ? '#b9c9ea' : '#4d6bb0') + puff(78, 38, 19, white ? '#5b6f9f' : '#17244a', white ? '#a9bbe2' : '#3f5a99') + puff(30, 58, 14, white ? '#7b91c0' : '#223366', white ? '#c6d4f0' : '#5676bd') + many(34, () => { const x = r() * 110, y = 30 + r() * 70; return L(`M${x} ${y}l-3.5 9`, 1.1, white ? '#2f62c8' : '#8fc4ff', .75); }) + [[14, 80], [84, 74], [68, 18]].map(([x, y]) => L(`M${x - 8} ${y}q4-7 8 0t8 0`, 1.8, '#37a7ff') + L(`M${x - 8} ${y}q4-7 8 0t8 0`, .6, '#fff')).join(''); } },
-  forest: { w: [[.30, .17, .07], [.84, .66, .42], [.98, .88, .66]], b: [[.07, .03, .01], [.31, .18, .09], [.62, .43, .25]],
-    over: white => { rs(5); const g = white ? '#8a5a2b' : '#c99761'; return many(11, i => L(`M${i * 10 - 6} -5C${i * 10 + 10} 25 ${i * 10 - 14} 60 ${i * 10 + 4} 105`, 1.4, g, .75)) + [[34, 46], [68, 70]].map(([x, y]) => many(3, k => `<ellipse cx="${x}" cy="${y}" rx="${2 + k * 2.6}" ry="${3.5 + k * 3.6}" fill="none" stroke="${g}" stroke-width="1.1" opacity=".8"/>`)).join('') + many(22, i => C(r() * 100, 82 + r() * 20 + (i % 3) * -2, 3 + r() * 4, i % 2 ? '#4f8f2f' : '#6fb53f')) + many(8, () => C(r() * 100, 80 + r() * 14, 1.4, '#b8e06a')); } },
-  blossom: { w: [[.46, .16, .30], [.99, .90, .92], [1, .98, .97]], b: [[.08, .01, .07], [.27, .07, .22], [.72, .42, .60]],
-    over: white => { rs(9); const petal = white ? '#f06292' : '#ff9ac1', twig = white ? '#6b3a2a' : '#d9a58f'; return L('M8 96C34 78 30 56 56 48S76 22 96 10M44 55q-10-10-9-22M62 44q14 6 24 0', 2.2, twig, .85) + [[36, 30, 6], [58, 47, 7], [84, 22, 5.5], [30, 72, 6.5], [74, 66, 5], [50, 14, 4.5], [68, 86, 6]].map(([x, y, k]) => flower(x, y, k, petal, '#ffd23f')).join('') + many(8, () => C(r() * 100, r() * 100, 2, petal, .8)); } },
-  cosmos: { w: [[.22, .16, .50], [.88, .84, 1], [.99, .97, 1]], b: [[.02, .01, .09], [.13, .08, .34], [.55, .45, .92]],
-    over: white => { rs(21); return [[30, 38, 24, '#ff5fc8'], [70, 62, 28, '#36d6ff'], [46, 82, 20, '#8a5bff'], [74, 22, 16, '#36d6ff']].map(([x, y, k, c]) => many(4, i => C(x, y, k * (1 - i * .22), c, white ? .14 : .17))).join('') + many(34, () => C(r() * 100, r() * 100, .5 + r() * 1.1, white ? '#4a31bd' : '#fff', .9)) + star(34, 58, 7, white ? '#6a4cf0' : '#fff') + star(66, 34, 5, white ? '#c2308f' : '#ffe9a8') + `<ellipse cx="54" cy="70" rx="17" ry="5" fill="none" stroke="${white ? '#6a4cf0' : '#ffe9a8'}" stroke-width="1.8" transform="rotate(-20 54 70)"/>` + C(54, 70, 7, white ? '#8a5bff' : '#ffc46b'); } },
-  clockwork: { w: [[.34, .20, .05], [.93, .74, .34], [1, .93, .66]], b: [[.10, .04, .02], [.44, .22, .12], [.85, .55, .34]],
-    over: white => { const m = white ? '#8a5a14' : '#e6a06a', h = white ? '#f2d38a' : '#3a1a0c'; return gear(40, 62, 15, m, h, 8) + gear(66, 44, 10, m, h, 20) + gear(58, 82, 8, m, h) + gear(34, 30, 6, m, h, 15) + L('M0 91H100', 6, m) + many(8, i => C(6 + i * 13, 91, 1.8, h)) + L('M26 14L74 14', 2, m) + L('M20 20L46 4', 3, '#fff', .6); } },
-  kintsugi: { w: [[.34, .27, .18], [.95, .92, .83], [1, .99, .95]], b: [[.03, .02, .02], [.16, .14, .13], [.46, .42, .36]],
-    over: white => { rs(13);
-      const indigo = white ? '#274a86' : '#c9a24a', red = white ? '#b8452f' : '#8f2f24', paper = white ? '#dfe8f6' : '#16233f';
-      const A = 'M0 0H58L46 26L55 44L24 52L0 40Z', B = 'M100 30L64 50L70 72L52 100H100Z', D = 'M0 66L22 60L40 76L34 100H0Z';
-      return inside(A, P(A, paper) + waves(0, 4, 60, 52, 7, indigo, .9)) + inside(B, P(B, red) + asanoha(50, 28, 52, 74, 11, '#f3cf7a', .7)) + inside(D, P(D, white ? '#274a86' : '#0f1b33') + dots(0, 62, 42, 40, 9, white ? '#eef3ff' : '#d9b45a'))
-        + many(46, () => C(r() * 100, r() * 100, .35 + r() * .7, white ? '#8a6a3a' : '#a58a55', .7))
-        + many(7, () => L(zig(r() * 100, r() * 100, (r() - .5) * 26, (r() - .5) * 26, 4, 4), .45, white ? '#9c8a63' : '#6d6253', .8))
-        + [zig(58, -2, -12, 28, 4, 5), zig(46, 26, 9, 18, 3, 4), zig(55, 44, -31, 8, 4, 5), zig(24, 52, -26, -12, 3, 4), zig(102, 29, -38, 21, 5, 5), zig(64, 50, 6, 22, 3, 4), zig(70, 72, -18, 29, 4, 5), zig(-2, 66, 24, -6, 3, 3), zig(22, 60, 18, 16, 3, 4), zig(40, 76, -6, 25, 3, 4)].map(d => seam(d, 1.9)).join('')
-        + [zig(55, 44, 9, 6, 2, 3), zig(40, 76, 30, -4, 5, 6), zig(46, 26, 34, -8, 5, 7), zig(24, 52, -2, 10, 2, 3)].map(d => seam(d, .9)).join('')
-        + [[46, 26], [55, 44], [24, 52], [64, 50], [70, 72], [40, 76], [22, 60]].map(([x, y]) => C(x, y, 2.6, '#d99f24') + C(x - .7, y - .7, 1, '#fff6c4')).join(''); } },
 };
 const W = { lo: [.13, .27, .45], mid: [.58, .76, .90], hi: [.88, .95, 1] }, B = { lo: [.03, .07, .15], mid: [.16, .32, .52], hi: [.52, .74, .92] };
 function frostSVG(drawing, code) {
@@ -165,7 +146,7 @@ const SPIN = {
 const statue = theme => {
   rs(17);
   const back = theme === 'frost' ? frostStand : `<ellipse cx="35" cy="88" rx="34" ry="6" fill="#0a0a20" opacity=".35"/>${theme === 'kintsugi' ? '' : BACK[theme]?.() || ''}${STAND[theme]}`;
-  const queen = `<image href="${uri(finishSVG(theme, PIECES.cburnett.wQ, 'wQ'))}" x="3" y="-4" width="64" height="66"/>`;
+  const queen = `<image href="${uri((made(theme) ? draw : finishSVG)(theme, PIECES.cburnett.wQ, 'wQ'))}" x="3" y="-4" width="64" height="66"/>`;
   rs(29);
   return { back: layer(back), spin: SPIN[theme] && layer(SPIN[theme]()), queen: layer(queen), front: FRONT[theme] && layer(FRONT[theme]()), air: layer(AIR[theme]()) };
 };

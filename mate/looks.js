@@ -4,6 +4,7 @@ import { tr } from './i18n.js';
 import PIECES from './pieces.js';
 import * as Shards from './shards.js';
 import { finishSVG, statueLayers, cardArt } from './collections.js';
+import { draw, made } from './finishes.js';
 import { mascot, scenery, AURAS, PLACES, SKINS, icon } from './art.js';
 import { TRAILS, FINISHERS } from './effects.js';
 export { FINISHERS };
@@ -12,30 +13,8 @@ import { PACKS } from './sound.js';
 export const PIECE_SETS = { cburnett: tr('Classic'), staunty: 'Staunty', merida: 'Merida', chessnut: 'Chessnut', maestro: 'Maestro',
   california: 'California', fantasy: 'Fantasy', celtic: 'Celtic', spatial: 'Spatial', rhosgfx: 'RhosGFX', papercut: 'Papercut', pixel: 'Pixel',
   totoy: 'Totoy', 'kiwen-suwi': 'Kiwen-Suwi', cardinal: 'Cardinal', gioco: 'Gioco', horsey: 'Horsey', shapes: 'Shapes' };
-// A finish is a shiny repaint laid over whichever piece set is in use: [outline, highlight, midtone, shade] for each side.
-const METAL = {
-  gold: { w: ['#4a2c00', '#ffe58a', '#e3a41c', 'rgba(120,70,0,.25)'], b: ['#10151f', '#dfe8f5', '#77859c', 'rgba(10,20,40,.25)'] },
-  crystal: { w: ['#0d3b66', '#ffffff', '#a8ecff', 'rgba(30,110,200,.2)'], b: ['#04122b', '#8fc8ff', '#2f6fd0', 'rgba(0,10,60,.25)'] },
-  neon: { w: ['#00e5ff', '#ffffff', '#e6fdff', 'rgba(0,200,255,.15)'], b: ['#ff4fd8', '#3a1650', '#1c0b2e', 'rgba(255,60,200,.15)'] },
-  ember: { w: ['#7a1d1d', '#fff3d6', '#ffd9a0', 'rgba(200,60,20,.2)'], b: ['#ff7a2f', '#3a2a3a', '#14101c', 'rgba(255,90,20,.15)'] },
-};
 export const FINISHES = { none: tr('No finish'), gold: tr('Gold and Silver'), crystal: tr('Crystal'), neon: tr('Neon'), ember: tr('Obsidian and Ember'), ...Shards.named(c => c.name) };
 export const GLOWS = { none: tr('No glow'), custom: tr('Your own glow') };
-function finished(source, [dark, light, mid, shade]) {
-  let piece = source.slice(source.indexOf('<svg'));
-  let open = piece.slice(0, piece.indexOf('>') + 1);
-  const rest = piece.slice(open.length), size = k => open.match(new RegExp(`\\s${k}="([\\d.]+)`))?.[1];
-  const box = open.includes('viewBox=') ? '' : ` viewBox="0 0 ${size('width')} ${size('height')}"`;
-  open = open.replace(/\s(width|height)="[^"]*"/g, '').replace('<svg', `<svg width="100" height="100"${box}`);
-  const part = (c, i) => parseInt(c.slice(1 + i * 2, 3 + i * 2), 16) / 255;
-  const map = ['R', 'G', 'B'].map((n, i) => `<feFunc${n} type="table" tableValues="${part(dark, i)} ${part(mid, i)} ${part(light, i)}"/>`).join('');
-  return `<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="100" height="100" viewBox="0 0 100 100"><defs>
-    <g id="pc">${open}${rest}</g>
-    <filter id="fm" color-interpolation-filters="sRGB"><feColorMatrix type="saturate" values="0"/><feComponentTransfer>${map}</feComponentTransfer></filter>
-    <mask id="mk" style="mask-type:alpha" maskUnits="userSpaceOnUse" x="0" y="0" width="100" height="100"><use href="#pc"/></mask>
-    <linearGradient id="sh" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="white" stop-opacity=".55"/><stop offset=".25" stop-color="white" stop-opacity="0"/><stop offset=".5" stop-color="${shade}"/><stop offset=".72" stop-color="white" stop-opacity=".4"/><stop offset="1" stop-color="white" stop-opacity="0"/></linearGradient>
-    </defs><g filter="url(#fm)"><use href="#pc"/></g><rect width="100" height="100" fill="url(#sh)" mask="url(#mk)"/></svg>`;
-}
 export const BOARDS = {
   custom: [tr('Custom')],
   lavender: [tr('Lavender'), '#e9e8f8', '#8f88c9'], contrast: [tr('High contrast'), '#ffffff', '#4d79b8'], green: [tr('Green'), '#ebecd0', '#739552'],
@@ -153,11 +132,12 @@ function bake(key, filtered) {
 // A drawing is turned into an image address the first time it is needed.
 export function pieceImg(set, color, type, finish) {
   const name = PIECES[set] ? set : 'cburnett', piece = color + type.toUpperCase();
-  const metal = METAL[finish]?.[color];
-  const theme = finish?.startsWith(Shards.PREFIX) ? finish.slice(Shards.PREFIX.length) : null;
-  const key = name + piece + (metal || theme ? finish : '');
+  const theme = finish?.startsWith(Shards.PREFIX) ? finish.slice(Shards.PREFIX.length) : finish;
+  const key = name + piece + (theme && theme !== 'none' && FINISHES[finish] ? finish : '');
   if (!urls[key]) {
-    urls[key] = URL.createObjectURL(new Blob([theme ? finishSVG(theme, PIECES[name][piece], piece) : metal ? finished(PIECES[name][piece], metal) : PIECES[name][piece]], { type: 'image/svg+xml' }));
+    const drawing = PIECES[name][piece];
+    const art = !theme || theme === 'none' || !FINISHES[finish] ? drawing : made(theme) ? draw(theme, drawing, piece) : finishSVG(theme, drawing, piece);
+    urls[key] = URL.createObjectURL(new Blob([art], { type: 'image/svg+xml' }));
     bake(key, urls[key]);
   }
   const src = urls[key];
