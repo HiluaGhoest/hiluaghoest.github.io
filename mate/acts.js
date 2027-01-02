@@ -246,7 +246,7 @@ function gilded(s) {
   const pool = add('<path fill="#b97700"/><path fill="#ffc53d"/><path fill="#fff6b0"/>', null);
   const drips = add('<path fill="#ffc53d"/><path fill="#ffc53d"/><path fill="#e9a81c"/><path fill="#ffc53d"/>', null);
   const column = add('<path fill="#e9a81c"/><path fill="#ffc53d"/><path fill="#fff6b0"/>', held);
-  const crown = add(path('M30 2L34-22 44-8 55-28 66-8 76-22 80 2Z', '#ffc53d', 'stroke="#7a4a00" stroke-width="2.5" stroke-linejoin="round"') + path('M30 2H80V10H30Z', '#b97700')
+  const crown = add(path('M30 2L34-22 44-8 55-28 66-8 76-22 80 2Z', '#ffc53d') + path('M30 2H80V10H30Z', '#b97700')
     + '<circle cx="55" cy="-28" r="4" fill="#ff5a45"/><circle cx="34" cy="-22" r="3" fill="#59b7ff"/><circle cx="76" cy="-22" r="3" fill="#59b7ff"/>', null);
   crown.style.transformOrigin = '55px 0px';
   play(crown, [[0, { transform: 'translateY(-90px) scale(1.2)', opacity: 0 }], [.80, { transform: 'translateY(-90px) scale(1.2)', opacity: 0 }], [.81, { opacity: 1, easing: 'cubic-bezier(.6,0,1,.6)' }], [.88, { transform: 'translateY(6px) scale(1.15,.8)' }],
@@ -255,7 +255,7 @@ function gilded(s) {
   rays(s, '#ffc53d', .76, 1);
   boom(s, .72, '#fff6b0', 7, 56, 80);
   boom(s, .88, '#fff', 8, 56, 30);
-  burst(s, null, .74, 56, 60, [[-74, -10], [-60, -46], [-28, -72], [20, -78], [58, -54], [76, -16], [-70, 30], [72, 32], [-42, -30], [44, -28]], (x, y, i) => `<ellipse cx="${x}" cy="${y}" rx="${i % 2 ? 4 : 6}" ry="6" fill="#ffc53d" stroke="#8a5a00" stroke-width="1.6"/>`);
+  burst(s, null, .74, 56, 60, [[-74, -10], [-60, -46], [-28, -72], [20, -78], [58, -54], [76, -16], [-70, 30], [72, 32], [-42, -30], [44, -28]], (x, y, i) => `<ellipse cx="${x}" cy="${y}" rx="${i % 2 ? 4 : 6}" ry="6" fill="#ffc53d"/>`);
   shock(s, base, '#ffe27a', .72, 56, 106, 78, 18);
   shock(s, null, '#fff', .88, 56, 55, 70, 64);
   return (p, sec) => {
@@ -282,8 +282,8 @@ function warlord(s) {
   bird.style.transformOrigin = '68px 90px';
   play(bird, [[0, NONE], [.18, { transform: 'rotate(24deg) translateY(-12px) scale(1.05)' }], [.27, { transform: 'rotate(30deg) translateY(-16px) scale(1.08)', easing: 'cubic-bezier(.8,0,1,.4)' }], [.34, { transform: 'rotate(-20deg) scale(1.16,.88)', filter: 'brightness(1.5)' }],
     [.42, { transform: 'rotate(-8deg) scale(1.02,.98)' }], [.70, { transform: 'rotate(-9deg)', filter: 'none' }], [.86, NONE], [1, NONE]]);
-  const blade = path('M-3 0L-4-58 0-68 4-58 3 0Z', '#e9e8f8', 'stroke="#242149" stroke-width="2"') + stroke('M0-6V-56', '#8f88c9', 1.6)
-    + path('M-11 0H11V5H-11Z', '#ffad1f', 'stroke="#242149" stroke-width="1.5"') + path('M-3 5H3V16H-3Z', '#d84232') + '<circle cy="19" r="4" fill="#ffad1f" stroke="#242149" stroke-width="1.5"/>';
+  const blade = path('M-3 0L-4-58 0-68 4-58 3 0Z', '#e9e8f8') + stroke('M0-6V-56', '#8f88c9', 1.6)
+    + path('M-11 0H11V5H-11Z', '#ffad1f') + path('M-3 5H3V16H-3Z', '#d84232') + '<circle cy="19" r="4" fill="#ffad1f"/>';
   [[18, 1], [94, -1]].forEach(([x, side]) => {
     const g = add(`<g transform="translate(${x} 76) scale(1.25)"><g>${blade}</g></g>`, bird), sword = g.firstElementChild.firstElementChild;
     play(sword, [[0, { transform: `rotate(${-70 * side}deg) scale(0)`, opacity: 0 }], [.12, { transform: `rotate(${-70 * side}deg) scale(1.1)`, opacity: 1, easing: 'cubic-bezier(.8,0,1,.5)' }], [.34, { transform: `rotate(${40 * side}deg) scale(1.15)` }],
@@ -327,7 +327,7 @@ function revenant(s) {
   const pillar = add(path('M26 108C34 60 30 10 44-46Q56-20 68-46C82 10 78 60 86 108Z', '#9c86ff', 'opacity=".8"') + path('M42 108C48 60 46 20 56-30C66 20 64 60 70 108Z', '#fff', 'opacity=".85"'), s.inner.children[1]);
   pillar.style.transformOrigin = '56px 108px';
   play(pillar, [[0, { transform: 'scale(0,0)', opacity: 0 }], [.72, { transform: 'scale(.3,0)', opacity: 0 }], [.76, { transform: 'scale(1.15,1.1)', opacity: 1 }], [.92, { transform: 'scale(.1,1.25)', opacity: 0 }], [1, { opacity: 0 }]]);
-  burst(s, null, .74, 56, 60, [[-70, -20], [-52, -52], [-14, -70], [30, -68], [62, -44], [74, -4], [-66, 30], [66, 34]], (x, y, i) => path(`M${x - 7} ${y - 2}a3 3 0 113-3l8 5a3 3 0 113 4 3 3 0 11-4 1l-8-5a3 3 0 11-2-2Z`, '#f0e2b8', 'stroke="#242149" stroke-width="1"'));
+  burst(s, null, .74, 56, 60, [[-70, -20], [-52, -52], [-14, -70], [30, -68], [62, -44], [74, -4], [-66, 30], [66, 34]], (x, y, i) => path(`M${x - 7} ${y - 2}a3 3 0 113-3l8 5a3 3 0 113 4 3 3 0 11-4 1l-8-5a3 3 0 11-2-2Z`, '#f0e2b8'));
   shock(s, base, '#9c86ff', .74, 56, 55, 72, 66);
   burst(s, null, .74, 56, 55, [[-46, -28], [-18, -50], [26, -48], [50, -18], [-52, 14], [48, 20]], (x, y, i) => `<circle cx="${x}" cy="${y}" r="${i % 2 ? 2.4 : 3.6}" fill="#c7baff"/>`);
   return (p, sec) => {
@@ -355,7 +355,7 @@ function engine(s) {
   const wheel = (r, teeth, fill) => {
     let d = '';
     for (let i = 0; i < teeth * 4; i++) { const a = i / (teeth * 4) * Math.PI * 2, k = i % 4 < 2 ? r : r * .78; d += `${i ? 'L' : 'M'}${f1(Math.cos(a) * k)} ${f1(Math.sin(a) * k)}`; }
-    return path(d + 'Z', fill, 'stroke="#242149" stroke-width="2" stroke-linejoin="round"') + `<circle r="${r * .34}" fill="#242149"/><circle r="${r * .13}" fill="#ff5a45"/>`;
+    return path(d + 'Z', fill) + `<circle r="${r * .34}" fill="#242149"/><circle r="${r * .13}" fill="#ff5a45"/>`;
   };
   const works = [[56, 36, 16, 9, '#ffad1f', 1], [70, 62, 20, 11, '#6a4cf0', -.8], [44, 74, 13, 8, '#8f88c9', 1.3]].map(([x, y, r, teeth, fill, speed]) => {
     const g = add(`<g>${wheel(r, teeth, fill)}</g>`, slices[0].g);
@@ -392,7 +392,7 @@ function onyx(s) {
     ['M43 5L61 20Q78 24 85 40L72 42Q66 30 55 28L45 18Z', -50, -40, -70], ['M39 29L55 36 50 47 33 44Z', -62, -6, 80], ['M12 51L31 45 38 60 25 70 13 63Z', -48, 34, -90],
     ['M63 44L86 50 85 62 61 56Z', 58, -22, 75], ['M55 60L85 66 82 77 53 73Z', 62, 12, -65], ['M38 77H81L79 91H34Z', 6, 44, 30]];
   plates.forEach(([d, x, y, turn], i) => {
-    const plate = add(path(d, '#ffad1f', 'stroke="#7a4a00" stroke-width="2" stroke-linejoin="round"') + `<clipPath id="pl${s.n}-${i}"><path d="${d}"/></clipPath><g clip-path="url(#pl${s.n}-${i})"><g transform="rotate(25 56 50)"><rect x="-40" y="-30" width="14" height="170" fill="#fff6b0"/></g></g>`, null);
+    const plate = add(path(d, '#ffad1f') + `<clipPath id="pl${s.n}-${i}"><path d="${d}"/></clipPath><g clip-path="url(#pl${s.n}-${i})"><g transform="rotate(25 56 50)"><rect x="-40" y="-30" width="14" height="170" fill="#fff6b0"/></g></g>`, null);
     const b = plate.querySelector('path').getAttribute('d').match(/[\d.]+/g);
     plate.style.transformOrigin = `${b[0]}px ${b[1]}px`;
     const lock = .22 + i * .045;

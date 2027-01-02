@@ -41,40 +41,6 @@ const flat = (art, eye, [x, y], color) => `<ellipse class="m-shadow" cx="62" cy=
 const SKIN = {
   classic: CLASSIC,
   cute: CUTE,
-  // war horse: tattered banner, two horns, a plated face and a scaled neck
-  warlord: flat(P('M60 30L104 16 96 30 110 34 94 44 108 56 92 60 100 78 84 74 80 90 66 60Z', '#a82d24')
-    + P('M56 12Q78-6 104 2Q86 6 82 16Q98 14 110 26Q92 24 86 32Q96 38 98 50Q84 38 72 36Z', '#d84232') + P('M62 16Q80 4 94 5Q80 10 76 20Q86 20 94 25Q82 25 76 30Z', '#ff5a45')
-    + P(SKULL, '#242149')
-    + P('M60 40Q80 44 85 58L64 54ZM56 56Q76 60 84 72L60 70ZM50 72Q70 74 79 86L46 86Z', '#4a31bd') + P('M60 40Q80 44 85 58L82 59Q76 48 60 44ZM56 56Q76 60 84 72L81 73Q73 63 57 60ZM50 72Q70 74 79 86L76 87Q66 78 48 76Z', '#8f88c9')
-    + P('M46 8L58 20 56 30 32 66 26 70 13 61 16 50 40 28Z', '#8f88c9') + P('M46 8L52 18 24 58 16 50 40 28Z', '#c9c4e8')
-    + P('M44 18L60 24 56 36 46 32Z', '#242149') + P('M46 30L62 34 56 50 44 52Z', '#6a4cf0')
-    + P('M40 30Q18 26 10 2Q26 16 50 18Z', '#ffad1f') + P('M40 30Q22 24 14 9Q28 20 47 22Z', '#fff0c2') + P('M60 20Q68 2 86 0Q72 10 70 24Z', '#c98700')
-    + P('M34 40L56 36 52 42 33 45Z', '#242149') + '<g fill="#ffad1f"><circle cx="52" cy="25" r="2.4"/><circle cx="51" cy="46" r="2.4"/><circle cx="24" cy="57" r="2"/><circle cx="66" cy="49" r="2"/><circle cx="64" cy="64" r="2"/><circle cx="57" cy="79" r="2"/></g>'
-    + P('M72 84L92 72 86 92ZM38 84L24 74 30 92Z', '#c9c4e8') + BASE('#4a31bd'), P('M31 39L52 37L47 44L35 45Z', '#ff5a45'), [42, 41], '#ff5a45'),
-  // bone horse: torn hood, ghost mane, open jaw and a neck of vertebrae
-  revenant: flat(P('M50 6Q96 4 98 46Q100 70 110 88L96 82 98 98 84 88 80 96 72 74Q88 40 50 20Z', '#242149')
-    + P('M58 14Q82-2 78 20Q102 10 88 36Q112 42 86 52Q104 68 82 66Q94 84 72 78Z', '#6a4cf0') + P('M62 24Q78 16 74 30Q92 30 78 46Q92 56 76 62L68 56Z', '#9c86ff')
-    + P('M50 34Q76 34 84 58L78 90H38Q40 76 54 66Z', '#242149')
-    + P('M56 44Q70 40 78 50L72 54Q66 48 58 52ZM52 58Q68 54 80 64L73 68Q66 62 54 66ZM46 72Q62 68 78 78L71 82Q62 76 48 80ZM40 84Q56 80 74 88L72 90H40Z', '#f0e2b8')
-    + P('M54 48L48 56 26 72 12 66 14 56 30 54Z', '#242149') + P('M46 8L60 22Q70 26 72 38Q70 50 56 52L48 50 30 58 14 55 16 47 40 28Z', '#f0e2b8') + P('M60 22Q70 26 72 38Q70 50 56 52L48 50Q62 44 62 34Z', '#c9b27c')
-    + P('M48 52Q58 58 52 62L26 74 14 68 18 63 30 66Z', '#f0e2b8') + P('M52 62L26 74 22 72 46 58Z', '#c9b27c')
-    + P('M17 55L21 63 25 57 29 64 33 57 37 62 41 53ZM20 64L24 59 28 66 32 60 36 65 40 58 44 62Z', '#f0e2b8')
-    + P('M46 8L44 24 52 18ZM38 12L40 30 48 22Z', '#c9b27c') + P('M58 22L55 30 60 34 57 42', 'none').replace('fill="none"', 'fill="none" stroke="#8a7650" stroke-width="1.6"')
-    + P('M18 49Q22 46 24 50L20 52Z', '#242149') + BASE('#242149'),
-    '<path d="M32 34Q46 28 55 40Q48 52 36 46Z" fill="#242149"/><circle cx="43" cy="40" r="5" fill="#9c86ff"/><circle cx="43" cy="40" r="2.2" fill="#fff"/>', [43, 40], '#9c86ff'),
-  // machine horse: pipes for a mane, plated skull, piston jaw, cabled neck and a lit core
-  engine: flat(P('M62 20H92Q98 20 98 26V30H66ZM70 34H102Q108 34 108 40V44H74ZM74 48H98Q104 48 104 54V58H78Z', '#6a4cf0') + P('M92 18H100V32H92ZM102 32H110V46H102ZM98 46H106V60H98Z', '#242149')
-    + P(SKULL, '#8f88c9')
-    + P('M60 22C80 26 88 46 84 68L78 90H62C76 66 74 40 52 30Z', '#6a4cf0')
-    + P('M46 8L58 21 54 30 40 28Z', '#c9c4e8') + P('M40 28L54 30 30 52 16 50Z', '#c9c4e8') + P('M13 61L16 50 30 52 26 70Z', '#6a4cf0')
-    + P('M30 66L52 62Q44 68 40 74L34 76Z', '#242149') + '<path d="M34 72L58 56" stroke="#c9c4e8" stroke-width="5" stroke-linecap="round"/><path d="M34 72L46 64" stroke="#242149" stroke-width="7" stroke-linecap="round"/>'
-    + '<path d="M58 66Q48 74 50 88M68 70Q60 78 62 88" fill="none" stroke="#242149" stroke-width="4" stroke-linecap="round"/>'
-    + P('M29 33L58 32 54 46 27 45Z', '#242149')
-    + '<circle cx="64" cy="54" r="11" fill="#242149"/><circle cx="64" cy="54" r="7" fill="#ffad1f"/><circle cx="64" cy="54" r="3" fill="#fff0c2"/><path d="M64 43V47M64 61V65M53 54H57M71 54H75" stroke="#c9c4e8" stroke-width="2.4"/>'
-    + '<path d="M46 9V-2" stroke="#242149" stroke-width="3"/><circle cx="46" cy="-4" r="4" fill="#ff5a45"/>'
-    + '<g fill="#242149"><circle cx="47" cy="22" r="1.8"/><circle cx="20" cy="54" r="1.8"/><circle cx="76" cy="44" r="1.8"/><circle cx="78" cy="76" r="1.8"/></g><path d="M22 60L24 66M27 58L29 64" stroke="#242149" stroke-width="2.4"/>'
-    + BASE('#242149'),
-    P('M32 36.5H54L52 42H31Z', '#ff5a45'), [42, 39], '#ff5a45'),
   onyx: flat(P('M58 14C92 24 94 60 82 90H70C84 62 80 38 60 24Z', '#ffad1f') + P(SKULL, '#242149') + BASE('#242149'),
     P('M32 39H52Q48 47 40 46Q34 45 32 39Z', '#fff') + '<circle cx="40" cy="42" r="2.6" fill="#242149"/>', [42, 42], '#fff'),
 };
@@ -84,6 +50,38 @@ const GLINT = (x, y, k, fill = '#fff') => `<g transform="translate(${x} ${y}) sc
 const SWEEP = `<clipPath id="cut~"><path d="${SKULL}"/></clipPath><g clip-path="url(#cut~)"><g transform="rotate(20 60 60)"><rect class="m-sweep" x="-30" y="-20" width="16" height="160" fill="#fff" opacity=".55"/></g></g>`;
 const shiny = (defs, art, glints, eye, color) => flat(`<defs>${defs}</defs>` + art, eye, [42, 40], color) + `<g class="m-glints">${glints}</g>`;
 const EYE = fill => P('M32 39H52Q48 47 40 46Q34 45 32 39Z', fill);
+// A gradient across the drawing's own coordinates, and a soft line: these three are shaded rather than outlined.
+const shade = (id, stops, x1, y1, x2, y2) => `<linearGradient id="${id}~" gradientUnits="userSpaceOnUse" x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}">${stops.map(([o, c]) => `<stop offset="${o}" stop-color="${c}"/>`).join('')}</linearGradient>`;
+const soft = (d, color, width, alpha) => `<path d="${d}" fill="none" stroke="${color}" stroke-width="${width}" stroke-linecap="round" opacity="${alpha}"/>`;
+const SMOOTH = 'M46 8C50 13 55 18 61 22C78 27 87 43 86 60C85 74 78 80 78 90H34C34 78 43 72 51 63C43 63 35 67 27 71C19 73 11 67 13 60C14 55 16 51 20 47L40 29C42 22 43 15 46 8Z';
+const within = art => `<g clip-path="url(#sm~)">${art}</g>`;
+const HOLD = `<clipPath id="sm~"><path d="${SMOOTH}"/></clipPath>`;
+Object.assign(SKIN, {
+  // war horse: one horn, a flowing red mane and a face plate
+  warlord: shiny(HOLD + shade('wb', [[0, '#5a4fb8'], [.45, '#322d6b'], [1, '#17132f']], 20, 20, 90, 90) + shade('wm', [[0, '#ff7a4d'], [.5, '#d83a34'], [1, '#7d1c24']], 66, 4, 104, 80)
+      + shade('wp', [[0, '#f4f2ff'], [.45, '#a9a3d8'], [1, '#5b54a0']], 18, 30, 56, 70) + shade('wh', [[0, '#fff3c4'], [.4, '#ffbe3d'], [1, '#a86400']], 10, 4, 48, 30),
+    P('M56 16C70 2 90 0 108 6C98 8 94 12 93 17C102 18 110 25 114 35C104 30 97 31 93 35C101 42 104 52 103 64C97 54 90 51 85 52C91 61 91 73 84 84C84 72 80 66 74 64L62 30Z', 'url(#wm~)')
+    + P(SMOOTH, 'url(#wb~)') + within(soft('M54 39Q72 39 90 54', '#8f86e0', 5, .45) + soft('M50 58Q70 57 92 74', '#8f86e0', 5, .45))
+    + P('M44 16C50 21 59 24 61 31C55 40 45 50 34 62C30 68 22 72 16 69C12 66 13 58 18 50L40 30C42 26 43 21 44 16Z', 'url(#wp~)')
+    + P('M45 27C30 26 15 17 8 2C22 12 36 14 52 17C54 22 51 27 45 27Z', 'url(#wh~)') + BASE('#4a31bd'), '', P('M33 40L52 38L47 44L37 45Z', '#ff5a45'), '#ff5a45'),
+  // bone horse: a pale skull in a dark cloak, with a ghost mane
+  revenant: shiny(HOLD + shade('rc', [[0, '#3a3270'], [1, '#17132f']], 50, 10, 100, 88) + shade('rm', [[0, '#c7baff'], [.45, '#8a6cf8'], [1, '#4a31bd']], 62, 8, 104, 76)
+      + shade('rb', [[0, '#fff8e2'], [.55, '#e8d6a4'], [1, '#a8905c']], 20, 16, 72, 74) + shade('rn', [[0, '#322d6b'], [1, '#17132f']], 50, 30, 80, 90),
+    P('M52 8C92 4 100 36 98 54C98 70 104 80 112 88C100 84 94 86 90 90C86 82 80 82 74 86L62 30Z', 'url(#rc~)')
+    + P('M58 16C70 2 84 4 92 0C86 12 92 18 104 20C92 24 88 30 92 40C96 46 100 48 106 50C94 52 88 58 90 70C84 62 78 62 72 72L64 36Z', 'url(#rm~)')
+    + P(SMOOTH, 'url(#rn~)') + within(soft('M48 52Q66 44 86 56', '#e8d6a4', 6, .9) + soft('M40 68Q62 58 88 72', '#d9c48d', 6.5, .8) + soft('M34 84Q58 74 84 88', '#c9b27c', 7, .7))
+    + P('M46 8C50 14 56 18 60 22C70 26 74 36 70 45C66 52 58 52 50 51C42 56 34 60 27 62C20 63 14 60 14 55C15 52 17 50 20 47L40 29C42 22 43 15 46 8Z', 'url(#rb~)')
+    + P('M19 61C30 63 42 58 51 54C55 56 55 60 51 63C43 63 35 67 27 71C21 72 17 68 19 61Z', 'url(#rb~)') + P('M22 62L25 66 29 61 33 65 37 58 41 62 46 55C38 59 30 62 22 62Z', '#fff8e2') + BASE('#453a8a'),
+    '', '<ellipse cx="43" cy="40" rx="10" ry="8" fill="#242149"/><circle cx="43" cy="40" r="4.6" fill="#9c86ff"/><circle cx="43" cy="40" r="1.8" fill="#fff"/>', '#9c86ff'),
+  // machine horse: rounded pipes for a mane, a visor and a glowing core
+  engine: shiny(HOLD + shade('eb', [[0, '#cfcaf2'], [.4, '#8f88c9'], [1, '#3c3580']], 18, 24, 84, 86) + shade('ep', [[0, '#a58cff'], [1, '#4a31bd']], 0, 18, 0, 60)
+      + shade('ej', [[0, '#8a6cf8'], [1, '#3b2a96']], 14, 52, 36, 72) + `<radialGradient id="ec~"><stop offset="0" stop-color="#fff6d6"/><stop offset=".45" stop-color="#ffb21f"/><stop offset="1" stop-color="#d46a00"/></radialGradient>`,
+    '<g fill="none" stroke="url(#ep~)" stroke-width="10" stroke-linecap="round"><path d="M60 24H97"/><path d="M72 39H108"/><path d="M76 54H101"/></g><g fill="#242149"><rect x="95" y="17" width="9" height="14" rx="4"/><rect x="106" y="32" width="9" height="14" rx="4"/><rect x="99" y="47" width="9" height="14" rx="4"/></g>'
+    + P(SMOOTH, 'url(#eb~)') + within(P('M13 50C24 50 32 54 36 64L30 76H8Z', 'url(#ej~)') + soft('M60 24C76 42 74 66 62 92', '#3c3580', 8, .5))
+    + '<path d="M46 9V0" stroke="#3c3580" stroke-width="3" stroke-linecap="round"/><circle cx="46" cy="-2" r="4" fill="#ff5a45"/>'
+    + P('M31 33H52C58 33 59 36 57 40L54 44C53 46 51 46 49 46H32C28 46 27 44 27 40C27 35 28 33 31 33Z', '#242149') + '<circle cx="65" cy="58" r="10" fill="#242149"/><circle cx="65" cy="58" r="7" fill="url(#ec~)"/>'
+    + BASE('#453a8a'), '', P('M32 37H53L51 42H31Z', '#ff5a45'), '#ff5a45'),
+});
 Object.assign(SKIN, {
   gilded: shiny(grad('g', ['#fff6b0', '#ffc53d', '#b97700', '#ffe27a', '#c98700']),
     P('M58 14C92 20 96 60 82 90H68C84 62 80 38 58 26Z', '#7a4a00') + `<path d="${SKULL}" fill="url(#g~)" stroke="#7a4a00" stroke-width="2.5"/>` + SWEEP + BASE('url(#g~)'),
