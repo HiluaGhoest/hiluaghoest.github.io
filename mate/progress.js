@@ -1,8 +1,9 @@
 // Saved progress and the rules around it. No DOM here, so it can be tested in node.
 import { tr } from './i18n.js';
 import { migrate } from './economy.js';
+import { groupOf } from './shards.js';
 export const DEFAULTS = {
-  lang: '', mode: 'shuffle', streak: 0, solved: 0, rating: 800, realRating: '', goal: 20, nextGoal: 0, economy: 3, goalPaid: '', part: null, planNote: false, xp: 0,
+  lang: '', mode: 'shuffle', streak: 0, solved: 0, rating: 800, kinds: null, realRating: '', goal: 20, nextGoal: 0, economy: 3, goalPaid: '', part: null, planNote: false, xp: 0,
   day: '', today: 0, dayStreak: 0, bestDayStreak: 0, lastDay: '',
   autoNext: false, autoExplain: false, autoExplainSolved: false, replayVoice: null, sound: true, volume: 0.7, speak: false, voiceName: '', rate: 1,
   theme: 'system', board: 'lavender', light: '#e9e8f8', dark: '#8f88c9', texture: 'none', pieces: 'cburnett', mascot: 'classic',
@@ -21,7 +22,10 @@ export function addDays(day, n) {
 export function load(json) {
   let saved = {};
   try { saved = JSON.parse(json || '{}') || {}; } catch {}
-  return { ...structuredClone(DEFAULTS), ...migrate(saved) };
+  const s = { ...structuredClone(DEFAULTS), ...migrate(saved) };
+  // someone already playing when the ratings were split starts each kind a little under the old single one
+  if (saved.welcomed && !saved.kinds) { kinds(s, 200); s.rating = average(s); }
+  return s;
 }
 // Reads a saved copy. Returns null unless it looks like one of ours.
 export function readBackup(text) {
@@ -87,12 +91,29 @@ export function multiplier(seconds, moves) {
   const step = STEPS.find(([limit]) => seconds <= limit * moves);
   return step ? step[1] : 1;
 }
-export function rate(s, puzzleRating, won) {
-  const expected = 1 / (1 + 10 ** ((puzzleRating - s.rating) / 400));
-  const change = 32 * ((won ? 1 : 0) - expected);
-  const before = s.rating;
-  s.rating = Math.round(Math.max(400, Math.min(2800, s.rating + change)));
-  return s.rating - before;
+const clamp = r => Math.round(Math.max(400, Math.min(2800, r)));
+const step = (rating, puzzleRating, won, k = 32) => clamp(rating + k * ((won ? 1 : 0) - 1 / (1 + 10 ** ((puzzleRating - rating) / 400))));
+
+// One rating for each kind of puzzle; `s.rating` is their average, which is what is shown as "your rating".
+export const KINDS = { mates: tr('Mates'), tactics: tr('Tactics'), combos: tr('Combinations'), endgames: tr('Endgames') };
+export const SETTLING = 15;                // a kind's first puzzles move it twice as fast, to find its level
+export const kindOf = themes => groupOf(themes);
+export function kinds(s, below = 0) {
+  return (s.kinds ||= Object.fromEntries(Object.keys(KINDS).map(k => [k, { r: clamp(s.rating - below), n: 0 }])));
+}
+const average = s => Math.round(Object.values(s.kinds).reduce((t, x) => t + x.r, 0) / Object.keys(s.kinds).length);
+// Moves the rating of that kind (or a lone rating, with no kind) and returns by how much.
+export function rate(s, puzzleRating, won, kind) {
+  if (!kind) {
+    const before = s.rating;
+    s.rating = step(before, puzzleRating, won);
+    return s.rating - before;
+  }
+  const e = kinds(s)[kind], before = e.r;
+  e.r = step(before, puzzleRating, won, e.n < SETTLING ? 64 : 32);
+  e.n++;
+  s.rating = average(s);
+  return e.r - before;
 }
 export const level = xp => {
   let n = 1, need = 100, left = xp;

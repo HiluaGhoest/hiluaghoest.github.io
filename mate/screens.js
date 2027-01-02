@@ -558,6 +558,11 @@ function recapPanel(s) {
       .map(([k, v]) => `<div><dt>${k}</dt><dd>${v}</dd></div>`).join('')}</dl></div>`).join('');
   return rows ? `<section class="panel"><h2>${tr('Monthly recap')}</h2>${rows}</section>` : '';
 }
+// The four ratings behind the average, the lowest one marked and a tap away from practice.
+function kindRows(s) {
+  const list = Object.entries(P.kinds(s)), low = Math.min(...list.map(([, x]) => x.r)), high = Math.max(...list.map(([, x]) => x.r));
+  return `<ul class="kinds">${list.map(([k, x]) => `<li${x.r === low && high > low ? ' class="low"' : ''}><span>${P.KINDS[k]}</span>${x.r === low && high > low ? `<small>${tr('weakest')}</small>` : ''}<b>${x.r}</b></li>`).join('')}</ul>`;
+}
 function insights() {
   const s = app.store;
   P.rollDay(s);
@@ -579,10 +584,10 @@ function insights() {
       <p class="pick" role="status">${fmt(d.day, { weekday: 'long', month: 'short', day: 'numeric' })}: <b>${puzzles(d.n)}</b>${d.n ? tr(', {n} first try, {xp} XP', { n: Math.min(d.clean, d.n), xp: d.xp }) : ''}</p></section>
     <section class="panel split"><div class="donut" style="--p:${now ? clean / now * 100 : 0}"><b>${now ? Math.round(clean / now * 100) + '%' : '–'}</b></div>
       <div><h2>${tr('First try')}</h2><p>${now ? tr('{n} of {total} solved without a mistake.', { n: clean, total: now }) : tr('Solve a puzzle to fill the ring.')}</p></div></section>
-    <section class="panel"><h2>${tr('Rating')}</h2>${ratingChart(list)}</section>
+    <section class="panel"><h2>${tr('Rating')}</h2>${ratingChart(list)}${kindRows(s)}</section>
     ${recapPanel(s)}
     <div class="facts">
-      <div><b>${s.rating}</b><span>${tr('puzzle rating (estimate)')}</span></div>
+      <div><b>${s.rating}</b><span>${tr('average puzzle rating')}</span></div>
       <label><input id="realRating" type="number" inputmode="numeric" min="0" max="3500" placeholder="—"><span>${tr('your real rating (tap to set)')}</span></label>
       <div><b>${s.solved}</b><span>${tr('puzzles solved')}</span></div><div><b>${s.streak}</b><span>${tr('puzzle streak')}</span></div>
       <div><b>${s.dayStreak}</b><span>${tr('day streak')}</span></div><div><b>${s.bestDayStreak}</b><span>${tr('best day streak')}</span></div>

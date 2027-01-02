@@ -420,11 +420,21 @@ function byRatingOf(pool) {
   }
   return r;
 }
+let sorted = null;
+function poolOf(kind) {
+  if (!sorted) {
+    sorted = Object.fromEntries(Object.keys(P.KINDS).map(k => [k, []]));
+    for (const p of (all ||= Object.values(pack).flat())) sorted[P.kindOf(p[4].split(' '))].push(p);
+  }
+  return sorted[kind];
+}
 function pick(mode = store.mode, offset = 0) {
-  const pool = mode === 'shuffle' ? (all ||= Object.values(pack).flat()) : pack[mode];
-  const rating = store.rating + offset;
+  // each kind of puzzle is matched to its own rating; Shuffle takes the four kinds in equal measure
+  const names = Object.keys(P.KINDS), kind = mode === 'shuffle' ? names[Math.random() * names.length | 0] : P.kindOf([mode]);
+  const pool = mode === 'shuffle' ? poolOf(kind) : pack[mode];
+  const own = P.kinds(store)[kind].r, rating = own + offset;
   const { list, at } = byRatingOf(pool);
-  const short = gentle() && store.rating <= 650;   // one move at first
+  const short = gentle() && own <= 650;   // one move at first
   const open = p => !seen.has(p[0]) && !store.mistakes[p[0]] && (!short || p[2].split(' ').length === 2);
   for (const width of [100, 250, 600, 4000]) {
     const from = at(Math.ceil(rating - width)), size = at(Math.floor(rating + width) + 1) - from;
@@ -618,7 +628,7 @@ const counted = () => (run ? !['lesson', 'daily', 'set'].includes(run.kind) : !p
 function markFailed(kind) {
   if (puzzle.failed || puzzle.solvedOnce) return;
   puzzle.failed = true;
-  if (ranked()) P.rate(store, puzzle.rating, false);
+  if (ranked()) P.rate(store, puzzle.rating, false, P.kindOf(puzzle.themes));
   if (counted()) {
     store.streak = 0;
     P.record(store, puzzle.themes, kind);
@@ -667,7 +677,10 @@ function reward() {
   } else if (clean && counted()) {
     store.streak++;
     if (bonus > 1) chip(tr('Speed ×{n}', { n: bonus }));
-    if (ranked()) chip(tr('Rating +{n}', { n: P.rate(store, puzzle.rating, true) }));
+    if (ranked()) {
+      const kind = P.kindOf(puzzle.themes);
+      chip(`${P.KINDS[kind]} +${P.rate(store, puzzle.rating, true, kind)}`);
+    }
     P.record(store, puzzle.themes, null);
     news = M.outcome(store, puzzle.themes, true);
   } else if (puzzle.failed) { if (run?.kind !== 'lesson') chip(tr('Comes back tomorrow.'), 'note'); }
@@ -1131,7 +1144,7 @@ const startMode = {
     // A set whose puzzles have all left the pack is rebuilt.
     const known = new Set((pack[theme] || []).map(p => p[0]));
     if (store.sets[theme] && !store.sets[theme].ids.some(id => known.has(id))) delete store.sets[theme];
-    store.sets[theme] ||= E.newSet(pack, theme, store.rating);
+    store.sets[theme] ||= E.newSet(pack, theme, P.kinds(store)[P.kindOf([theme])].r);
     save();
     startRun(M.setRun(pack, store.sets[theme]));
   },
@@ -1147,7 +1160,7 @@ function finishRun() {
   run = null; session = 'puzzles'; $('topicsBtn').hidden = false; buzz('done'); $('topicName').textContent = V.modeName();
   stats(); setButtons();
   if (r.kind === 'placement') {
-    store.welcomed = true; save();
+    store.welcomed = true; store.kinds = null; save();       // every kind starts where the placement ended
     V.detail(A.mascot('good'), tr('You are set'), tr('Your starting rating is {rating}. {n} of {total} solved. It will keep adjusting as you play.', { rating: store.rating, n: r.clean, total: r.count }), '', [tr('Continue'), () => onboard(next)]);
   } else if (r.kind === 'lesson') {
     const first = store.lessons[r.topic] !== true;
@@ -1189,7 +1202,7 @@ function welcome() {
     if (!level) return;
     $('detailBody').onclick = null;
     $('detail').close();
-    store.rating = level[2];
+    store.rating = level[2]; store.kinds = null;
     // people who are new are taught, not tested
     store.gentle = level[0] === 'new' || level[0] === 'rules';
     save();

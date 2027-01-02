@@ -1,6 +1,6 @@
 // Weekly goal and themed week, monthly recap, rewards you choose, training sets and remembered
 // positions. No DOM, so node can test it.
-import { THEMES, addDays, dayOf } from './progress.js';
+import { THEMES, addDays, dayOf, kindOf } from './progress.js';
 import { PATH, lockedAt } from './rewards.js';
 import { hash, near } from './modes.js';
 import { WEEK_XP, EVENT_XP } from './economy.js';
@@ -127,7 +127,7 @@ export function feats(s, { themes, fen, line, clean, review, seconds, rating }) 
   if (review && seconds <= 10 * Math.ceil(line.length / 2)) bump('redeemed');
   if (line.some((u, i) => i % 2 === 0 && u[4] === 'n')) bump('underpromote');
   if (seconds >= 120) bump('slow');
-  if (rating >= s.rating + 300) bump('giant');
+  if (rating >= (s.kinds?.[kindOf(themes)]?.r ?? s.rating) + 300) bump('giant');
 }
 export function pieceAt(placement, square) {
   const row = placement.split('/')[8 - +square[1]] || '';
