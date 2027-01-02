@@ -142,7 +142,7 @@ let onBoard = false;                      // a puzzle is on screen, so the next 
 // "Punish it" turns the board round so the player sits where the opponent does.
 const facing = () => (puzzle.punished ? (puzzle.solver === 'w' ? 'b' : 'w') : puzzle.solver);
 function render() {
-  board.draw({ game, flip: facing() === 'b', selected, lastMove, marks, badge, gone: replay ? null : gone, hint: hintLevel >= 2 && state === 'solve' && !puzzle.punishing ? line[step].slice(0, 2) : null });
+  board.draw({ game, mine: puzzle.solver, flip: facing() === 'b', selected, lastMove, marks, badge, gone: replay ? null : gone, hint: hintLevel >= 2 && state === 'solve' && !puzzle.punishing ? line[step].slice(0, 2) : null });
   drawArrows();
 }
 function drawArrows() {
@@ -905,8 +905,13 @@ function endGame() {
   const cell = $('board').querySelector(`[data-sq="${sq}"]`);
   if (kind === 'none' || !cell) { sound(store, 'mate'); return Promise.resolve(); }
   finisherSound(store, kind);
-  if (!store.respawn) gone = sq;
-  return finisher($('boardwrap'), kind, { x: cell.offsetLeft, y: cell.offsetTop, size: cell.offsetWidth }, cell.querySelector('img'), { still: still.matches, respawn: store.respawn });
+  // if your queen is still on her way to the mate, the finisher waits for her
+  const at = gen;
+  return board.settled().then(() => {
+    if (at !== gen) return;
+    if (!store.respawn) gone = sq;
+    return finisher($('boardwrap'), kind, { x: cell.offsetLeft, y: cell.offsetTop, size: cell.offsetWidth }, cell.querySelector('img'), { still: still.matches, respawn: store.respawn });
+  });
 }
 
 // Pressed before the verdict: the move comes straight back and counts as a miss. In a mate puzzle it might

@@ -4,6 +4,7 @@ import { tr } from './i18n.js';
 import PIECES from './pieces.js';
 import * as Shards from './shards.js';
 import { finishSVG, statueLayers } from './collections.js';
+import { queenSvg } from './queens.js';
 import * as Card from './cardfx.js';
 import { drawn } from './textures.js';
 import { draw, made } from './finishes.js';
@@ -86,7 +87,7 @@ export const ARROWS = { orange: [tr('Orange'), '#f08a14'], green: [tr('Green'), 
 export const TITLES = { newcomer: tr('Newcomer'), challenger: tr('Challenger'), strategist: tr('Strategist'), relentless: tr('Relentless'),
   unstoppable: tr('Unstoppable'), grandmaster: tr('Grandmaster'), eternal: tr('Eternal Flame') };
 export const FRAMES = { plain: tr('Plain'), bronze: tr('Bronze'), silver: tr('Silver'), gold: tr('Gold'), royal: tr('Royal'), foil: tr('Gold foil'), holo: tr('Holographic'), galaxy: tr('Galaxy'), velvet: tr('Royal velvet'), ...Shards.named(c => c.name) };
-export const STATUES = { none: tr('No statue'), ...Shards.named(c => c.name) };
+export const STATUES = { none: tr('Standard queen'), ...Shards.named(c => c.name) };
 export const CARDBGS = { none: tr('No background'), ...Shards.named(c => c.name) };
 export const OVERLAYS = { none: tr('No overlay'), ...Shards.named(c => c.name) };
 const art = key => key.slice(Shards.PREFIX.length);
@@ -106,7 +107,7 @@ export const CATALOG = {
   sound: { kind: tr('Sound pack'), items: PACKS, base: 'classic' }, title: { kind: tr('Player title'), items: TITLES, base: 'newcomer' },
   cardbg: { kind: tr('Card background'), items: CARDBGS, base: 'none' }, overlay: { kind: tr('Card overlay'), items: OVERLAYS, base: 'none' },
   frame: { kind: tr('Card border'), items: FRAMES, base: 'plain' },
-  statue: { kind: tr('Arena statue'), items: STATUES, base: 'none' }, backdrop: { kind: tr('Home backdrop'), items: BACKDROPS, base: 'auto' },
+  statue: { kind: tr('Queen and statue'), items: STATUES, base: 'none' }, backdrop: { kind: tr('Home backdrop'), items: BACKDROPS, base: 'auto' },
 };
 export const KINDS = Object.fromEntries(Object.entries(CATALOG).map(([k, c]) => [k, c.kind]));
 const FINISHER_ICON = { none: 'close', shatter: 'shards', inferno: 'flame', lightning: 'bolt', frozen: 'snow', blade: 'slash', meteor: 'meteor',
@@ -142,6 +143,14 @@ export function pieceImg(set, color, type, finish) {
   const src = urls[key];
   return `<img src="${src}" data-p="${piece}" alt="" draggable="false">`;
 }
+// Your queen, once one of the collection queens is chosen; '' for the standard one. Never baked: she moves.
+const queens = {};
+export function queenImg(key, color) {
+  if (!STATUES[key] || key === 'none') return '';
+  const theme = art(key), id = theme + color;
+  queens[id] ||= URL.createObjectURL(new Blob([queenSvg(theme, color === 'w')], { type: 'image/svg+xml' }));
+  return `<img src="${queens[id]}" data-p="${color}Q" data-crown="${theme}" alt="" draggable="false">`;
+}
 // A small picture of one unlockable look.
 export function swatch(type, key, store) {
   if (type === 'mascot') return `<span class="sw sw-mascot">${mascot('idle', '', key, 'none')}</span>`;
@@ -154,7 +163,7 @@ export function swatch(type, key, store) {
   if (type === 'sound') return `<span class="sw sw-fx s-${key}">${icon('speaker')}</span>`;
   if (type === 'title') return `<span class="sw sw-title">${icon('crown')}</span>`;
   if (type === 'backdrop') return `<span class="sw sw-place">${scenery(key === 'auto' ? 'classic' : key, '50 10 260 260')}${key === 'auto' ? icon('path') : ''}</span>`;
-  if (type === 'statue') return `<span class="sw sw-statue">${statueImg(key) || icon('close')}</span>`;
+  if (type === 'statue') return `<span class="sw sw-statue">${statueImg(key) || icon('close')}${queenImg(key, 'w')}</span>`;
   if (type === 'cardbg' || type === 'overlay' || type === 'frame') {
     if (key === CATALOG[type].base) return `<span class="sw sw-fx">${icon('close')}</span>`;
     const back = type === 'cardbg' ? Card.backdrop(key) : type === 'overlay' ? Card.drift(key) : '';

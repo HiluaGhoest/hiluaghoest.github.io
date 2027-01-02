@@ -88,6 +88,8 @@
 .hero.arena #scene { bottom: auto; }
 .sw-statue .statue { height: 100%; }
 .sw-statue .statue img { animation: none; }
+.sw-statue { position: relative; }
+.sw-statue > img { position: absolute; right: 0; bottom: 0; width: 52%; height: 52%; }
 .arena #heroMascot .statue { position: absolute; right: calc(100% + 1px); bottom: -8px; height: 62%; }
 #stage .place .statue { position: absolute; left: 4px; bottom: 2px; height: 78px; }
 .hero.arena #scene .scenery { overflow: visible; }

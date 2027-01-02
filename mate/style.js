@@ -4,7 +4,7 @@ import * as P from './progress.js';
 import * as R from './rewards.js';
 import * as A from './art.js';
 import * as Card from './cardfx.js';
-import { statueImg, CATALOG, BOARDS, TEXTURES, ARROWS, TITLES, FRAMES, swatch, pieceImg } from './looks.js';
+import { statueImg, queenImg, CATALOG, BOARDS, TEXTURES, ARROWS, TITLES, FRAMES, swatch, pieceImg } from './looks.js';
 import * as Swap from './swap.js';
 import { perform } from './acts.js';
 import * as Shards from './shards.js';
@@ -54,7 +54,7 @@ function mini(choice, pieces, cls = '') {
   let html = '';
   for (let i = 0; i < 12; i++) {
     const p = pieces[i];
-    html += `<span class="sq ${(i + (i / 4 | 0)) % 2 ? 'dark' : ''}" data-i="${i}" style="--pos:${(i % 4) * 33.3}% ${(i / 4 | 0) * 33.3}%">${p ? pieceImg(choice.pieces, p[0], p[1], choice.finish) : ''}</span>`;
+    html += `<span class="sq ${(i + (i / 4 | 0)) % 2 ? 'dark' : ''}" data-i="${i}" style="--pos:${(i % 4) * 33.3}% ${(i / 4 | 0) * 33.3}%">${p ? (p === 'wq' && queenImg(choice.statue, 'w')) || pieceImg(choice.pieces, p[0], p[1], choice.finish) : ''}</span>`;
   }
   const glow = choice.glowColors.map((c, i) => `;--g${i + 1}:${c}`).join('');
   return `<div class="mini boardfx ${cls}" data-board="${choice.board}" data-glow="${choice.glow}" data-move="${choice.glowMove}" style="${vars}${glow}"><span class="aglow" aria-hidden="true"><i></i></span><span class="asheen" aria-hidden="true"><i></i></span><div class="grid">${html}</div></div>`;
@@ -64,7 +64,7 @@ const POSITION = { board: { 1: 'bk', 3: 'bn', 4: 'wp', 6: 'bb', 9: 'wq', 11: 'wr
 const START = ['r.bq.rk./pp..bppp/..n..n../...pp.../..B.P.../..NP.N../PPP..PPP/R.BQ.RK.', '......k./.....ppp/....p.../...n..../.q....../.P...QP./.....PBP/...R..K.'];
 let shown = 0;
 const squares = (choice, rows) => rows.split('/').flatMap((row, r) => [...row].map((ch, c) =>
-  `<span class="sq ${(r + c) % 2 ? 'dark' : ''}">${ch === '.' ? '' : pieceImg(choice.pieces, ch === ch.toUpperCase() ? 'w' : 'b', ch.toLowerCase(), choice.finish)}</span>`)).join('');
+  `<span class="sq ${(r + c) % 2 ? 'dark' : ''}">${ch === '.' ? '' : (ch === 'Q' && queenImg(choice.statue, 'w')) || pieceImg(choice.pieces, ch === ch.toUpperCase() ? 'w' : 'b', ch.toLowerCase(), choice.finish)}</span>`)).join('');
 function swapPreview(choice) {
   const [, light, dark] = BOARDS[choice.board] || BOARDS.lavender;
   return `<div class="swapshow" style="--sq-l:${light || choice.light};--sq-d:${dark || choice.dark}"><div class="swapboard">${squares(choice, START[shown])}</div></div>
@@ -157,7 +157,7 @@ function body() {
     + (Object.keys(s.awards).length ? `<p class="small">${tr('Pick up to three.')}</p><div class="pickcups">${R.ACHIEVEMENTS.filter(a => s.awards[a.id]).map(a =>
       `<button data-cup="${a.id}" aria-pressed="${s.showcase.includes(a.id)}" aria-label="${a.name}">${A.medal(a.id)}</button>`).join('')}</div>` : `<p class="small">${tr('Earn a trophy and you can show it here.')}</p>`);
   if (cat === 'shards') return shardList(s);
-  if (cat === 'places') return tiles('backdrop', tr('Behind your coach on the home screen'), 'two') + tiles('statue', tr('Statue in the arena'));
+  if (cat === 'places') return tiles('backdrop', tr('Behind your coach on the home screen'), 'two') + tiles('statue', tr('Your queen and her statue'));
   return `<p class="lead">${tr('Trophies unlock these. Tap one to try it.')}</p>` + R.ACHIEVEMENTS.map(a => {
     const prizes = R.TROPHY_REWARDS.filter(r => r.trophy === a.id);
     if (!prizes.length) return '';

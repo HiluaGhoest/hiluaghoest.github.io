@@ -2,7 +2,8 @@
 // It only draws what it is given; the rules of the puzzle stay in app.js.
 import { tr } from './i18n.js';
 import * as X from './explain.js';
-import { pieceImg } from './looks.js';
+import { pieceImg, queenImg } from './looks.js';
+import { MOVES, TIME } from './queens.js';
 import { trail } from './effects.js';
 import { stir } from './motion.js';
 
@@ -17,7 +18,7 @@ export const piece = (color, type) => pieceImg(app.store.pieces, color, type, ap
 setInterval(() => {
   const finish = app?.store.finish;
   if (!finish || finish === 'none' || still.matches || document.hidden || held) return;
-  const pieces = squares.map(el => el.querySelector(':scope > img:not(.struck)')).filter(img => img && !img.getAnimations().length);
+  const pieces = squares.map(el => el.querySelector(':scope > img:not(.struck):not([data-crown])')).filter(img => img && !img.getAnimations().length);
   const img = pieces[Math.random() * pieces.length | 0];
   if (img?.offsetWidth) stir(finish, img);
 }, 3400);
@@ -36,7 +37,7 @@ function build() {
   });
   inside = [];
 }
-export function draw({ game, flip, selected, lastMove, marks, hint, badge, gone }) {
+export function draw({ game, flip, mine, selected, lastMove, marks, hint, badge, gone }) {
   if (squares[0]?.parentElement !== $('board')) build();
   const position = game.board();
   const legal = selected ? game.moves({ square: selected, verbose: true }) : [];
@@ -57,19 +58,20 @@ export function draw({ game, flip, selected, lastMove, marks, hint, badge, gone 
     if (el.className !== name) el.className = name;
     if (el.dataset.sq !== sq) el.dataset.sq = sq;
     if (el.getAttribute('aria-label') !== label) el.setAttribute('aria-label', label);
-    const html = (p ? piece(p.color, p.type) : '')
+    const crown = p && p.type === 'q' && p.color === (mine || (flip ? 'b' : 'w')) && queenImg(app.store.statue, p.color);     // yours only
+    const html = (p ? crown || piece(p.color, p.type) : '')
       + (badge && badge.sq === sq ? badgeHtml(badge.key) : '')
       + (dc === 0 ? `<span class="coord r">${8 - r}</span>` : '')
       + (dr === 7 ? `<span class="coord f">${'abcdefgh'[c]}</span>` : '');
     if (inside[i] !== html) el.innerHTML = inside[i] = html;
     el.querySelector('img')?.classList.toggle('struck', sq === gone);
   }
-  slide(position);
+  slide(position, lastMove);
 }
 
 // Slides every piece that changed square since the last draw: moves, castling, take-backs.
 let drawn = null, slides = [];
-export function reset() { drop(); drawn = null; slides = []; landing = ''; }
+export function reset() { drop(); act?.stop(); drawn = null; slides = []; landing = ''; }
 
 // A dragged piece is lifted off the board: a bigger copy follows the finger and the square under it lights up.
 let held = null, landing = '';
@@ -113,7 +115,7 @@ export function putBack() {
 }
 // The player carried this piece there, so it settles instead of sliding from where it was.
 export const landed = (from, to) => (landing = from + to);
-function slide(position) {
+function slide(position, last) {
   const time = SLIDES[app.store.slide] || SLIDES.normal, now = {};
   position.forEach((row, r) => row.forEach((p, c) => { if (p) now['abcdefgh'[c] + (8 - r)] = p.color + p.type; }));
   if (drawn && !still.matches) {
@@ -124,6 +126,9 @@ function slide(position) {
       if (i < 0) continue;
       const [from] = left.splice(i, 1);
       slides = slides.filter(x => x.to !== to);
+      // your crowned queen travels her own way, forwards only: a take-back just slides
+      const crown = last && last.from === from && last.to === to && square(to)?.querySelector('img[data-crown]');
+      if (crown && square(to).offsetWidth) { perform(crown.dataset.crown, from, to, drawn[to]); continue; }
       if (from + to === landing) square(to)?.querySelector('img')?.animate([{ transform: 'scale(1.35)' }, { transform: 'none' }], { duration: 140, easing: 'ease-out' });
       else slides.push({ from, to, start: performance.now() });
       trailFrom(from, to);
@@ -140,6 +145,53 @@ function slide(position) {
     img.animate([{ transform: `translate(${(a.offsetLeft - b.offsetLeft) / img.offsetWidth * 100}%, ${(a.offsetTop - b.offsetTop) / img.offsetHeight * 100}%)`, zIndex: 4 }, { transform: 'none', zIndex: 4 }],
       { duration: time, easing: 'ease-in-out' }).currentTime = performance.now() - x.start;
   }
+}
+// The queen's own move: she is drawn on her new square and carried there from the old one, with its effects
+// below and above the pieces. The piece she takes stays standing until she reaches it.
+let act = null;
+export const settled = () => act?.done || Promise.resolve();
+function perform(theme, from, to, taken) {
+  act?.stop();
+  const a = square(from), b = square(to), wrap = $('boardwrap'), size = b.offsetWidth, unit = 46;
+  const corner = squares[0], point = el => [(el.offsetLeft - corner.offsetLeft) / size * unit + unit / 2, (el.offsetTop - corner.offsetTop) / size * unit + unit / 2], p = point(a), q = point(b);
+  const layer = z => {
+    const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+    svg.setAttribute('viewBox', `0 0 ${8 * unit} ${8 * unit}`);
+    svg.style.cssText = `position:absolute;left:${corner.offsetLeft}px;top:${corner.offsetTop}px;width:${size * 8}px;height:${size * 8}px;z-index:${z};pointer-events:none;overflow:hidden`;
+    return wrap.appendChild(svg);
+  };
+  const under = layer(2), over = layer(6);
+  let victim = null;
+  if (taken) {
+    b.insertAdjacentHTML('beforeend', piece(taken[0], taken[1]));
+    victim = b.lastElementChild;
+    victim.style.cssText = `position:absolute;left:${b.offsetLeft + size * .03}px;top:${b.offsetTop + size * .03}px;width:${size * .94}px;height:${size * .94}px;z-index:2;pointer-events:none`;
+    victim.removeAttribute('data-p');              // not a piece any more, only a picture of one
+    wrap.appendChild(victim);
+  }
+  let done, frame, start, img = null;
+  const put = style => { img = square(to)?.querySelector('img[data-crown]'); if (img) Object.assign(img.style, style); return img; };
+  const stop = () => {
+    cancelAnimationFrame(frame); under.remove(); over.remove(); victim?.remove(); wrap.style.translate = '';
+    put({ transform: '', opacity: '', zIndex: '', transformOrigin: '' }); act = null; done();
+  };
+  const show = m => {
+    const r = MOVES[theme](m, p, q), k = size / unit, shake = (r.shake || 0) * k;
+    if (!put({ transformOrigin: '50% 88%', zIndex: 5, opacity: r.o,
+      transform: `translate(${(r.pos[0] - q[0]) * k}px, ${(r.pos[1] - q[1]) * k}px) scale(${r.scale}, ${r.scale * (r.sy ?? 1)})` })) return false;
+    under.innerHTML = r.under || ''; over.innerHTML = r.svg;
+    if (victim && m >= .58) victim.style.display = 'none';
+    wrap.style.translate = shake ? `${shake * Math.sin(m * 130)}px ${shake * Math.cos(m * 95)}px` : '';
+    return true;
+  };
+  act = { stop, done: new Promise(ok => (done = ok)) };
+  const tick = now => {
+    const m = Math.min(1, (now - (start ??= now)) / TIME(theme));
+    if (m >= 1 || !show(m)) return stop();
+    frame = requestAnimationFrame(tick);
+  };
+  show(0);
+  frame = requestAnimationFrame(tick);
 }
 function trailFrom(from, to) {
   const a = square(from), b = square(to);

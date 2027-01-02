@@ -35,7 +35,7 @@ export const REWARDS = [
   { type: 'trail', need: 3, name: tr('Trail') },
   { type: 'sound', need: 6, name: tr('Sound pack') },
   { type: 'finish', need: 9, name: tr('Piece finish') },
-  { type: 'statue', need: 12, name: tr('Arena statue') },
+  { type: 'statue', need: 12, name: tr('Queen and statue') },
   { type: 'cardbg', need: 12, name: tr('Card background') },
   { type: 'overlay', need: 12, name: tr('Card overlay') },
   { type: 'frame', need: 12, name: tr('Card border') },
