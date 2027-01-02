@@ -5,6 +5,7 @@ import PIECES from './pieces.js';
 import * as Shards from './shards.js';
 import { finishSVG, statueLayers } from './collections.js';
 import * as Card from './cardfx.js';
+import { drawn } from './textures.js';
 import { draw, made } from './finishes.js';
 import { mascot, scenery, AURAS, PLACES, SKINS, icon } from './art.js';
 import { TRAILS, FINISHERS } from './effects.js';
@@ -40,39 +41,35 @@ export const BOARDS = {
 // Textures are generated here and layered over whichever colors are chosen.
 const noise = (freq, octaves, tint, strength, cut) => `url("data:image/svg+xml,${encodeURIComponent(
   `<svg xmlns="http://www.w3.org/2000/svg" width="320" height="320"><filter id="f"><feTurbulence type="fractalNoise" baseFrequency="${freq}" numOctaves="${octaves}" seed="7" stitchTiles="stitch"/><feColorMatrix values="0 0 0 0 ${tint} 0 0 0 0 ${tint} 0 0 0 0 ${tint} ${strength} 0 0 0 ${cut}"/></filter><rect width="320" height="320" filter="url(#f)"/></svg>`)}")`;
-// Patterns are drawn on a tile four squares wide (80 units a square), like the grain textures.
-const svg = body => `url("data:image/svg+xml,${encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" width="320" height="320">${body}</svg>`)}")`;
-const tiled = (w, h, shape, scale = 1) => svg(`<pattern id="p" width="${w}" height="${h}" patternUnits="userSpaceOnUse" patternTransform="scale(${scale})">${shape}</pattern><rect width="320" height="320" fill="url(#p)"/>`);
-const stars = svg(`<g fill="white" fill-opacity=".8">${Array.from({ length: 90 }, (_, i) => `<circle cx="${(i * 137.5 + 11) % 320}" cy="${(i * 89.3 + i * i * 7.1) % 320}" r="${1 + (i % 4) * .6}"/>`).join('')}</g>`);
 export const TEXTURES = {
   none: [tr('Flat'), 'linear-gradient(transparent,transparent)'],
-  wood: [tr('Wood'), noise('0.008 0.2', 3, 0, .9, -.3)],
-  marble: [tr('Marble'), noise('0.018', 5, 1, 2.6, -1.2)],
-  stone: [tr('Stone'), noise('0.35', 3, 0, 1.3, -.5)],
-  paper: [tr('Paper'), noise('0.9', 2, 1, 1.1, -.35)],
-  fabric: [tr('Fabric'), 'repeating-linear-gradient(45deg,rgba(0,0,0,.1) 0 2px,transparent 2px 5px),repeating-linear-gradient(-45deg,rgba(255,255,255,.14) 0 2px,transparent 2px 5px)'],
-  stripes: [tr('Stripes'), 'repeating-linear-gradient(90deg,rgba(0,0,0,.12) 0 3px,transparent 3px 8px)'],
-  checks: [tr('Checks'), 'repeating-linear-gradient(0deg,rgba(0,0,0,.1) 0 6px,transparent 6px 12px),repeating-linear-gradient(90deg,rgba(255,255,255,.16) 0 6px,transparent 6px 12px)'],
-  ripples: [tr('Ripples'), 'repeating-radial-gradient(circle at 30% 30%,rgba(255,255,255,.18) 0 3px,transparent 3px 11px)'],
+  wood: [tr('Wood'), drawn('wood')],
+  marble: [tr('Marble'), drawn('marble')],
+  stone: [tr('Stone'), drawn('stone')],
+  paper: [tr('Paper'), drawn('paper')],
+  fabric: [tr('Fabric'), drawn('fabric')],
+  stripes: [tr('Stripes'), drawn('stripes')],
+  checks: [tr('Checks'), drawn('checks')],
+  ripples: [tr('Ripples'), drawn('ripples')],
   felt: [tr('Felt'), noise('1.4', 3, 0, .8, -.3)],
-  leather: [tr('Leather'), noise('0.09', 4, 0, 1, -.42)],
-  metal: [tr('Brushed metal'), noise('0.004 0.7', 2, 1, 1.6, -.55)],
-  granite: [tr('Granite'), noise('0.55', 2, 1, 4, -2.1)],
-  slate: [tr('Slate'), noise('0.02 0.09', 5, 0, .9, -.33)],
-  carbon: [tr('Carbon'), tiled(16, 16, '<path d="M0 0h8v8H0zM8 8h8v8H8z" fill-opacity=".2"/><path d="M8 0h8v8H8zM0 8h8v8H0z" fill="white" fill-opacity=".1"/>')],
-  dots: [tr('Dots'), tiled(20, 20, '<circle cx="10" cy="10" r="4" fill="#242149" fill-opacity=".28"/>')],
-  diamonds: [tr('Diamonds'), tiled(40, 40, '<path d="M20 2L38 20 20 38 2 20z" fill="white" fill-opacity=".2"/><path d="M0 0h12L0 12zM40 40H28l12-12z" fill-opacity=".12"/>')],
-  hexagons: [tr('Hexagons'), tiled(28, 48, '<path d="M14 0l14 8v16l-14 8L0 24V8zM14 32v16" fill="none" stroke="black" stroke-opacity=".24" stroke-width="1.5"/>', 1.5)],
-  bricks: [tr('Bricks'), tiled(40, 40, '<path d="M0 1H40M0 21H40M10 1V21M30 21V40" stroke="black" stroke-opacity=".24" stroke-width="2"/>')],
-  starry: [tr('Starry'), stars],
+  leather: [tr('Leather'), drawn('leather')],
+  metal: [tr('Brushed metal'), drawn('metal')],
+  granite: [tr('Granite'), drawn('granite')],
+  slate: [tr('Slate'), drawn('slate')],
+  carbon: [tr('Carbon'), drawn('carbon')],
+  dots: [tr('Dots'), drawn('dots')],
+  diamonds: [tr('Diamonds'), drawn('diamonds')],
+  hexagons: [tr('Hexagons'), drawn('hexagons')],
+  bricks: [tr('Bricks'), drawn('bricks')],
+  starry: [tr('Starry'), drawn('starry')],
 };
 
-// A noise texture is a live SVG filter, which a phone may work out again whenever a square is redrawn.
+// A texture is a live SVG, which a phone may work out again whenever a square is redrawn.
 // This draws it once into a picture and puts that in its place.
 const baking = new Set();
 export function bakeTexture(key, ready) {
   const live = TEXTURES[key]?.[1];
-  if (!live?.includes('feTurbulence') || baking.has(key)) return;
+  if (!live?.startsWith('url("data:') || baking.has(key)) return;
   baking.add(key);
   const image = new Image();
   image.onload = () => {
