@@ -158,8 +158,8 @@ const CAT = { move: 'move', capture: 'capture', check: 'check', mate: 'check', g
 
 // The finishers have their own voices; they follow the "check and mate" volume.
 const FINISH = {
-  shatter: v => { noise(v, 3500, .5, .35, .28, 'highpass'); seq([2100, 2700, 3300, 1800, 2400], (f, i) => tone(v, f, .18, 'sine', .07, .29 + i * .045)); tone(v, 90, .3, 'sine', .3, .28); },
-  inferno: v => { noise(v, 300, 1.4, .34, 0, 'bandpass', .7, 1800); noise(v, 120, 1.5, .3, .1, 'lowpass'); seq([.2, .45, .62, .8, 1.05], t => noise(v, 2500, .04, .22, t, 'highpass')); },
+  shatter: v => { noise(v, 250, .4, .12, .05, 'bandpass', 2, 900); noise(v, 3500, .5, .35, .55, 'highpass'); seq([2100, 2700, 3300, 1800, 2400], (f, i) => tone(v, f, .18, 'sine', .07, .56 + i * .045)); tone(v, 90, .45, 'sine', .45, .55, 35); },
+  inferno: v => { seq([.05, .27], t => noise(v, 200, .18, .2, t, 'lowpass')); noise(v, 300, .75, .38, .72, 'bandpass', .7, 1800); noise(v, 120, .9, .3, .72, 'lowpass'); seq([.9, 1.05, 1.2, 1.4, 1.65], t => noise(v, 2500, .04, .22, t, 'highpass')); },
   frozen: v => { noise(v, 7000, .7, .14, 0, 'highpass'); seq([.7, .8, .9], (t, i) => noise(v, 3000 + i * 900, .03, .25, t, 'highpass')); noise(v, 2500, .5, .35, 1.05, 'highpass'); seq([1500, 2200, 2900, 3600], (f, i) => tone(v, f, .25, 'sine', .07, 1.06 + i * .04)); },
   blade: v => { seq([.25, .5], t => { noise(v, 1500, .17, .3, t, 'bandpass', 3, 9000); tone(v, 2400, .3, 'sine', .08, t + .1); }); tone(v, 100, .25, 'sine', .3, .76); },
   meteor: v => { tone(v, 1200, .58, 'sawtooth', .06, 0, 90); noise(v, 800, .6, .15, 0, 'bandpass', 2, 200); noise(v, 900, 1, .5, .6, 'lowpass', 1, 60); tone(v, 70, .9, 'sine', .5, .6, 28); },
