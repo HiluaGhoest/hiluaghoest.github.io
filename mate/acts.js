@@ -61,6 +61,32 @@ function cut(s, shapes, before) {
   });
 }
 
+// a dark halo behind the coach, so light and sparks stand out against any screen
+function dusk(s, color, from, to) {
+  const g = s.add(`<radialGradient id="dk${s.n}"><stop offset=".35" stop-color="${color}" stop-opacity=".85"/><stop offset=".7" stop-color="${color}" stop-opacity=".55"/><stop offset="1" stop-color="${color}" stop-opacity="0"/></radialGradient><circle cx="56" cy="55" r="80" fill="url(#dk${s.n})"/>`, s.inner.firstChild);
+  g.style.transformOrigin = '56px 55px';
+  s.play(g, [[0, { transform: 'scale(0)', opacity: 0 }], [from, { transform: 'scale(0)', opacity: 0 }], [from + .1, { transform: 'scale(1)', opacity: 1 }], [to - .1, { transform: 'scale(1)', opacity: 1 }], [to, { transform: 'scale(1.2)', opacity: 0 }], [1, { opacity: 0 }]], 'ease-out');
+  return g;
+}
+// turning beams behind the coach
+function rays(s, color, from, to, cy = 55) {
+  let d = '';
+  for (let i = 0; i < 12; i++) {
+    const a = i / 12 * Math.PI * 2, b = a + .22, r = i % 2 ? 74 : 92;
+    d += `M56 ${cy}L${f1(56 + Math.cos(a) * r)} ${f1(cy + Math.sin(a) * r)}L${f1(56 + Math.cos(b) * r)} ${f1(cy + Math.sin(b) * r)}Z`;
+  }
+  const g = s.add(path(d, color, 'opacity=".75"'), s.inner.firstElementChild.tagName === 'defs' ? s.inner.children[1] : s.inner.firstChild);
+  g.style.transformOrigin = `56px ${cy}px`;
+  s.play(g, [[0, { transform: 'scale(0) rotate(0deg)', opacity: 0 }], [from, { transform: 'scale(0) rotate(0deg)', opacity: 0 }], [from + .07, { transform: 'scale(1.1) rotate(14deg)', opacity: 1 }], [to, { transform: 'scale(1) rotate(70deg)', opacity: 0 }], [1, { opacity: 0 }]]);
+}
+// a hit: white bloom and the whole coach jolts
+function boom(s, at, color = '#fff', power = 6, cx = 56, cy = 55) {
+  const g = s.add(`<circle cx="${cx}" cy="${cy}" r="44" fill="${color}"/>`, null);
+  g.style.transformOrigin = `${cx}px ${cy}px`;
+  s.play(g, [[0, { transform: 'scale(0)', opacity: 0 }], [at, { transform: 'scale(.2)', opacity: 0 }], [at + .005, { opacity: .95 }], [at + .09, { transform: 'scale(1.6)', opacity: 0 }], [1, { opacity: 0 }]], 'ease-out');
+  s.jolts.push([at, power]);
+}
+
 function phoenix(s) {
   const { inner, base, bird, play, n } = s;
   let seed = 7;
@@ -139,7 +165,7 @@ function crystal(s) {
   add(`<clipPath id="gl${s.n}"><path d="M${SKULL.map(v => v.join(' ')).join('L')}Z"/></clipPath>`, base);
   shards.forEach(({ g, cx, cy, points }) => {
     g.lastElementChild.append(group(`<g clip-path="url(#gl${s.n})"><polygon points="${points}" fill="none" stroke="#fff" stroke-width="2.4" opacity=".85"/></g>`));
-    const dx = (cx - c[0]) * (.28 + rnd() * .22), dy = Math.min((cy - c[1]) * (.28 + rnd() * .22), (90 - cy) * .6) - 4, turn = rnd() * 50 - 25;
+    const dx = (cx - c[0]) * (.6 + rnd() * .5), dy = Math.min((cy - c[1]) * (.6 + rnd() * .4), (90 - cy) * .6) - 8, turn = rnd() * 140 - 70;
     play(g, [[0, { opacity: 0, transform: 'none' }], [.179, { opacity: 0 }], [.18, { opacity: 1, transform: 'none' }], [.36, { transform: move(dx, dy, .92, turn), easing: 'ease-in-out' }],
       [.66, { transform: move(dx * 1.14, dy * 1.14 - 3, .92, turn * 1.8), easing: 'cubic-bezier(.7,0,.9,.5)' }], [.80, { opacity: 1, transform: 'none' }], [.801, { opacity: 0 }], [1, { opacity: 0 }]], 'cubic-bezier(.1,.8,.3,1)');
   });
@@ -149,7 +175,17 @@ function crystal(s) {
     const line = add(stroke(d, '#fff', 2.6, 'pathLength="1" stroke-dasharray="1 1"'), null);
     play(line, [[0, { strokeDashoffset: 1, opacity: 1 }], [.02 + i * .03, { strokeDashoffset: 1 }], [.08 + i * .03, { strokeDashoffset: 0 }], [.179, { opacity: 1 }], [.18, { opacity: 0 }], [1, { opacity: 0 }]]);
   });
-  shock(s, null, '#a8ecff', .80, 56, 52, 58, 52);
+  dusk(s, '#0b2a5c', .04, .96);
+  rays(s, '#a8ecff', .80, 1);
+  boom(s, .18, '#fff', 5);
+  boom(s, .80, '#e6fbff', 8);
+  [[2, 34, -22], [16, 52, -10], [96, 56, 12], [110, 36, 24], [-8, 20, -34], [120, 20, 34]].forEach(([x, h, lean], i) => {
+    const spike = add(path(`M${x - 7} 110L${x + lean * .4} ${110 - h}L${x + 7} 110Z`, '#7fd4ff') + path(`M${x} 110L${x + lean * .4} ${110 - h}L${x + 7} 110Z`, '#e6fbff'), null), at = .19 + (i % 3) * .03;
+    spike.style.transformOrigin = `${x}px 110px`;
+    play(spike, [[0, { transform: 'scale(1,0)' }], [at, { transform: 'scale(1,0)' }], [at + .05, { transform: 'scale(1,1.2)' }], [at + .09, { transform: 'scale(1)' }], [.76, { transform: 'scale(1)', opacity: 1 }], [.84, { transform: 'scale(1.6,0)', opacity: 0 }], [1, { opacity: 0 }]]);
+  });
+  shock(s, null, '#a8ecff', .80, 56, 52, 70, 64);
+  shock(s, null, '#fff', .84, 56, 106, 70, 16);
   burst(s, null, .80, 52, 50, [[-46, -30], [-20, -52], [30, -46], [52, -10], [40, 30], [-48, 20]], (x, y, i) => star(x, y, i % 2 ? 4 : 6.5, i % 3 ? '#fff' : '#59b7ff'));
 }
 
@@ -171,7 +207,15 @@ function cosmic(s) {
   });
   const planet = '<circle r="6" fill="#ffc53d"/><ellipse rx="11" ry="3" fill="none" stroke="#c7baff" stroke-width="1.6" transform="rotate(-18)"/>';
   const behind = add(planet, bird), front = add(planet, null);
-  burst(s, null, .72, 56, 52, [[-56, -34], [-28, -56], [24, -60], [58, -30], [60, 24], [-58, 26], [0, -66]], (x, y, i) => star(x, y, i % 2 ? 4 : 7, i % 3 ? '#c7baff' : '#59d9ff'));
+  burst(s, null, .74, 56, 52, [[-76, -46], [-38, -76], [32, -80], [78, -42], [82, 30], [-80, 34], [0, -90], [50, 60], [-52, 58]], (x, y, i) => star(x, y, i % 2 ? 5 : 10, i % 3 ? '#c7baff' : '#59d9ff'));
+  dusk(s, '#0d0824', .08, .96);
+  rays(s, '#8a3fb0', .73, 1);
+  [[110, -14, .24], [128, 22, .38], [86, -30, .50], [132, 0, .60]].forEach(([x, y, at]) => {
+    const m = add(`<path d="M${x} ${y}l22-13" stroke="#c7baff" stroke-width="3" stroke-linecap="round"/><circle cx="${x}" cy="${y}" r="3.4" fill="#fff"/>`, bird);
+    play(m, [[0, { transform: 'none', opacity: 0 }], [at, { transform: 'none', opacity: 0 }], [at + .01, { opacity: 1 }], [at + .14, { transform: 'translate(-150px,90px)', opacity: 0 }], [1, { opacity: 0 }]]);
+  });
+  boom(s, .73, '#fff', 9);
+  shock(s, null, '#59d9ff', .78, 56, 52, 78, 70);
   shock(s, null, '#c7baff', .72, 56, 52, 60, 54);
   return p => {
     const a = p * 11, x = 56 + 58 * Math.cos(a), y = 50 + 16 * Math.sin(a) + 12 * Math.cos(a), on = ramp(p, .16, .24, .66, .74);
@@ -182,28 +226,52 @@ function cosmic(s) {
   };
 }
 
-// melts into a pool of gold and is cast again
+// runs like hot wax into a pool, then a column of molten gold throws it back up, crowned
 function gilded(s) {
-  const { bird, base, play, add, inner } = s;
-  bird.style.transformOrigin = '56px 91px';
-  play(bird, [[0, NONE], [.08, { transform: 'scale(1)', filter: 'brightness(1.5)' }], [.22, { transform: 'scale(1.1,.72) skewX(5deg)' }], [.34, { transform: 'scale(1.2,.34) skewX(-6deg)', opacity: 1 }], [.42, { transform: 'scale(1.25,.04)', opacity: 0 }],
-    [.56, { transform: 'scale(.4,.04)', opacity: 0, filter: 'brightness(1.8)' }], [.57, { opacity: 1 }], [.70, { transform: 'scale(.82,1.24)', filter: 'brightness(1.6)' }], [.78, { transform: 'scale(1.12,.9)' }], [.85, { transform: 'scale(.97,1.04)' }], [.92, NONE], [1, { opacity: 1 }]]);
-  const pool = add('<path fill="#c98700"/><path fill="#ffc53d"/><path fill="#fff6b0"/>', base);
-  const drips = add('<path fill="#ffc53d"/><path fill="#ffc53d"/><path fill="#e9a81c"/>', null);
-  const shine = add(`<clipPath id="sh${s.n}"><path d="M${SKULL.map(v => v.join(' ')).join('L')}Z"/></clipPath><g clip-path="url(#sh${s.n})"><g transform="rotate(20 60 60)"><rect x="-40" y="-30" width="22" height="170" fill="#fff"/></g></g>`, null);
-  const band = shine.querySelector('rect');
-  play(band, [[0, { transform: 'translateX(0)', opacity: 0 }], [.80, { transform: 'translateX(0)', opacity: 0 }], [.81, { opacity: .85 }], [.94, { transform: 'translateX(160px)', opacity: .85 }], [.95, { opacity: 0 }], [1, { opacity: 0 }]]);
-  burst(s, null, .70, 56, 70, [[-50, -20], [-36, -46], [-8, -62], [26, -54], [46, -34], [54, -4], [-54, 6]], (x, y, i) => `<ellipse cx="${x}" cy="${y}" rx="${i % 2 ? 3.4 : 4.6}" ry="${i % 2 ? 4.6 : 4.6}" fill="#ffc53d" stroke="#8a5a00" stroke-width="1.5"/>`);
-  shock(s, base, '#ffe27a', .70);
+  const { bird, base, play, add, inner, rnd } = s;
+  play(bird, [[0, { opacity: 1, filter: 'none' }], [.14, { filter: 'brightness(1.7) saturate(1.2)' }], [.159, { opacity: 1 }], [.16, { opacity: 0 }], [.839, { opacity: 0 }], [.84, { opacity: 1, filter: 'brightness(2.6)' }], [.94, { filter: 'none' }], [1, { opacity: 1 }]]);
+  // narrow upright strips, each sliding down at its own speed
+  const edges = [-16, 16, 24, 32, 40, 47, 54, 61, 68, 75, 82, 90, 136];
+  const ground = add(`<clipPath id="gr${s.n}"><rect x="-40" y="-60" width="200" height="152"/></clipPath>`, base);
+  const held = add('', base);
+  held.setAttribute('clip-path', `url(#gr${s.n})`);
+  const strips = cut(s, edges.slice(1).map((x, i) => [[edges[i], -24], [x, -24], [x, 93], [edges[i], 93]]), base);
+  strips.forEach(({ g }, i) => {
+    held.append(g);
+    const start = .18 + rnd() * .12, back = .56 + Math.abs(i - 5.5) * .012;
+    play(g, [[0, { opacity: 0, transform: 'none' }], [.159, { opacity: 0 }], [.16, { opacity: 1 }], [start, { transform: 'none', easing: 'cubic-bezier(.55,0,.9,.55)' }], [start + .24, { transform: 'translateY(104px) scaleY(1.25)' }],
+      [back, { transform: 'translateY(104px) scaleY(1.4)', easing: 'cubic-bezier(.15,.85,.3,1)' }], [back + .13, { transform: 'translateY(-16px) scaleY(1.12)', easing: 'ease-in-out' }], [back + .19, { transform: 'none' }], [.839, { opacity: 1 }], [.84, { opacity: 0 }], [1, { opacity: 0 }]]);
+  });
+  ground.style.display = '';
+  const pool = add('<path fill="#b97700"/><path fill="#ffc53d"/><path fill="#fff6b0"/>', null);
+  const drips = add('<path fill="#ffc53d"/><path fill="#ffc53d"/><path fill="#e9a81c"/><path fill="#ffc53d"/>', null);
+  const column = add('<path fill="#e9a81c"/><path fill="#ffc53d"/><path fill="#fff6b0"/>', held);
+  const crown = add(path('M30 2L34-22 44-8 55-28 66-8 76-22 80 2Z', '#ffc53d', 'stroke="#7a4a00" stroke-width="2.5" stroke-linejoin="round"') + path('M30 2H80V10H30Z', '#b97700')
+    + '<circle cx="55" cy="-28" r="4" fill="#ff5a45"/><circle cx="34" cy="-22" r="3" fill="#59b7ff"/><circle cx="76" cy="-22" r="3" fill="#59b7ff"/>', null);
+  crown.style.transformOrigin = '55px 0px';
+  play(crown, [[0, { transform: 'translateY(-90px) scale(1.2)', opacity: 0 }], [.80, { transform: 'translateY(-90px) scale(1.2)', opacity: 0 }], [.81, { opacity: 1, easing: 'cubic-bezier(.6,0,1,.6)' }], [.88, { transform: 'translateY(6px) scale(1.15,.8)' }],
+    [.91, { transform: 'translateY(-8px) rotate(-9deg)' }], [.94, { transform: 'translateY(2px) rotate(3deg)', opacity: 1 }], [.99, { transform: 'translateY(-26px) scale(.6)', opacity: 0 }], [1, { opacity: 0 }]]);
+  dusk(s, '#4a2a00', .10, .97);
+  rays(s, '#ffc53d', .76, 1);
+  boom(s, .72, '#fff6b0', 7, 56, 80);
+  boom(s, .88, '#fff', 8, 56, 30);
+  burst(s, null, .74, 56, 60, [[-74, -10], [-60, -46], [-28, -72], [20, -78], [58, -54], [76, -16], [-70, 30], [72, 32], [-42, -30], [44, -28]], (x, y, i) => `<ellipse cx="${x}" cy="${y}" rx="${i % 2 ? 4 : 6}" ry="6" fill="#ffc53d" stroke="#8a5a00" stroke-width="1.6"/>`);
+  shock(s, base, '#ffe27a', .72, 56, 106, 78, 18);
+  shock(s, null, '#fff', .88, 56, 55, 70, 64);
   return (p, sec) => {
-    const full = ramp(p, .16, .42, .54, .72), w = 10 + 26 * Math.min(1, full * 1.4);
-    [[w, 17, 0], [w * .86, 13, 1.6], [w * .4, 7, 3]].forEach(([half, h, off], i) => {
-      const wave = a => h * full * (.75 + .25 * Math.sin(sec * 9 + a + off));
-      pool.children[i].setAttribute('d', full < .03 ? '' : `M${f1(56 - half)} 91C${f1(56 - half * .7)} ${f1(91 - wave(0))} ${f1(56 - half * .25)} ${f1(91 - wave(2))} 56 ${f1(91 - wave(4) * .8)}C${f1(56 + half * .3)} ${f1(91 - wave(1))} ${f1(56 + half * .7)} ${f1(91 - wave(3))} ${f1(56 + half)} 91Z`);
+    const full = ramp(p, .22, .46, .64, .82), w = 14 + 24 * Math.min(1, full * 1.4);
+    [[w, 20, 0], [w * .84, 15, 1.6], [w * .42, 8, 3]].forEach(([half, h, off], i) => {
+      const wave = a => h * full * (.7 + .3 * Math.sin(sec * 10 + a + off));
+      pool.children[i].setAttribute('d', full < .03 ? '' : `M${f1(56 - half)} 93C${f1(56 - half * .7)} ${f1(91 - wave(0))} ${f1(56 - half * .25)} ${f1(91 - wave(2))} 56 ${f1(91 - wave(4) * .8)}C${f1(56 + half * .3)} ${f1(91 - wave(1))} ${f1(56 + half * .7)} ${f1(91 - wave(3))} ${f1(56 + half)} 93Z`);
     });
-    [[30, 27, .24], [81, 22, .32], [68, 15, .40]].forEach(([x, len, from], i) => {
-      const l = len * ramp(p, from, from + .2, .62, .76), r = 3.6 - i * .4;
+    [[25, 30, .34], [87, 24, .42], [40, 16, .50], [72, 19, .38]].forEach(([x, len, from], i) => {
+      const l = len * ramp(p, from, from + .18, .66, .78), r = 4 - i * .3;
       drips.children[i].setAttribute('d', l < 2 ? '' : `M${x - r * .6} 91Q${x - r * .3} ${f1(91 + l * .5)} ${x - r} ${f1(91 + l)}A${r} ${r} 0 1 0 ${x + r} ${f1(91 + l)}Q${x + r * .3} ${f1(91 + l * .5)} ${x + r * .6} 91Z`);
+    });
+    const up = ramp(p, .52, .62, .74, .86);
+    [[26, 118], [17, 104], [7, 86]].forEach(([half, h], i) => {
+      const top = 91 - h * up, k = half * (.85 + .15 * Math.sin(sec * 16 + i * 2));
+      column.children[i].setAttribute('d', up < .03 ? '' : `M${f1(56 - k)} 93C${f1(56 - k * .4)} ${f1(91 - h * up * .45)} ${f1(56 - k * 1.3)} ${f1(top + 16)} 56 ${f1(top)}C${f1(56 + k * 1.3)} ${f1(top + 16)} ${f1(56 + k * .4)} ${f1(91 - h * up * .45)} ${f1(56 + k)} 93Z`);
     });
   };
 }
@@ -212,12 +280,12 @@ function gilded(s) {
 function warlord(s) {
   const { bird, base, play, add } = s;
   bird.style.transformOrigin = '68px 90px';
-  play(bird, [[0, NONE], [.18, { transform: 'rotate(17deg) translateY(-7px)' }], [.27, { transform: 'rotate(21deg) translateY(-9px)', easing: 'cubic-bezier(.8,0,1,.4)' }], [.34, { transform: 'rotate(-15deg) scale(1.07,.93)', filter: 'brightness(1.5)' }],
+  play(bird, [[0, NONE], [.18, { transform: 'rotate(24deg) translateY(-12px) scale(1.05)' }], [.27, { transform: 'rotate(30deg) translateY(-16px) scale(1.08)', easing: 'cubic-bezier(.8,0,1,.4)' }], [.34, { transform: 'rotate(-20deg) scale(1.16,.88)', filter: 'brightness(1.5)' }],
     [.42, { transform: 'rotate(-8deg) scale(1.02,.98)' }], [.70, { transform: 'rotate(-9deg)', filter: 'none' }], [.86, NONE], [1, NONE]]);
   const blade = path('M-3 0L-4-58 0-68 4-58 3 0Z', '#e9e8f8', 'stroke="#242149" stroke-width="2"') + stroke('M0-6V-56', '#8f88c9', 1.6)
     + path('M-11 0H11V5H-11Z', '#ffad1f', 'stroke="#242149" stroke-width="1.5"') + path('M-3 5H3V16H-3Z', '#d84232') + '<circle cy="19" r="4" fill="#ffad1f" stroke="#242149" stroke-width="1.5"/>';
-  [[20, 1], [92, -1]].forEach(([x, side]) => {
-    const g = add(`<g transform="translate(${x} 72)"><g>${blade}</g></g>`, bird), sword = g.firstElementChild.firstElementChild;
+  [[18, 1], [94, -1]].forEach(([x, side]) => {
+    const g = add(`<g transform="translate(${x} 76) scale(1.25)"><g>${blade}</g></g>`, bird), sword = g.firstElementChild.firstElementChild;
     play(sword, [[0, { transform: `rotate(${-70 * side}deg) scale(0)`, opacity: 0 }], [.12, { transform: `rotate(${-70 * side}deg) scale(1.1)`, opacity: 1, easing: 'cubic-bezier(.8,0,1,.5)' }], [.34, { transform: `rotate(${40 * side}deg) scale(1.15)` }],
       [.40, { transform: `rotate(${32 * side}deg) scale(1.15)` }], [.72, { transform: `rotate(${34 * side}deg) scale(1.15)`, opacity: 1 }], [.88, { transform: `rotate(${-50 * side}deg) scale(.4)`, opacity: 0 }], [1, { opacity: 0 }]]);
   });
@@ -225,8 +293,17 @@ function warlord(s) {
   const cracks = add(stroke('M44 108L28 114 22 111 6 119M62 108L60 116 68 121M78 108L92 113 98 110 116 117', '#d84232', 2.8, 'pathLength="1" stroke-dasharray="1 1"'), null);
   play(cracks.firstElementChild, [[0, { strokeDashoffset: 1, opacity: 0 }], [.339, { opacity: 0 }], [.34, { strokeDashoffset: 1, opacity: 1 }], [.44, { strokeDashoffset: 0 }], [.74, { opacity: 1 }], [.9, { opacity: 0 }], [1, { opacity: 0 }]]);
   burst(s, null, .34, 56, 104, [[-52, -6], [-36, -16], [38, -16], [54, -6]], (x, y, i) => `<circle cx="${x}" cy="${y}" r="${i % 3 ? 5 : 8}" fill="#c9c4e8"/>`);
-  shock(s, null, '#ff5a45', .34, 56, 106, 60, 13);
-  shock(s, null, '#ffad1f', .40, 56, 106, 50, 11);
+  dusk(s, '#5c0d0d', .04, .92);
+  rays(s, '#ff5a45', .34, .80, 70);
+  boom(s, .34, '#fff0c2', 10, 56, 90);
+  [['M8-34L22 8 12 10 30 48 20 50 34 88', .16], ['M108-30L92 12 104 14 84 50 94 52 74 90', .24], ['M60-40L50-6 62-4 46 30', .34]].forEach(([d, at]) => {
+    const bolt = add(stroke(d, '#ffad1f', 7) + stroke(d, '#fff', 2.5), s.inner.children[1]);
+    play(bolt, [[0, { opacity: 0 }], [at, { opacity: 0 }], [at + .005, { opacity: 1 }], [at + .04, { opacity: .15 }], [at + .06, { opacity: 1 }], [at + .11, { opacity: 0 }], [1, { opacity: 0 }]]);
+  });
+  burst(s, null, .34, 56, 106, [[-70, -40], [-48, -58], [-24, -34], [28, -38], [52, -56], [72, -36]], (x, y, i) => path(`M${x - 7} ${y}l5-7 8 2 2 8-9 4Z`, i % 2 ? '#242149' : '#8f88c9'));
+  shock(s, null, '#ff5a45', .34, 56, 106, 82, 20);
+  shock(s, null, '#ffad1f', .40, 56, 106, 68, 16);
+  shock(s, null, '#fff', .46, 56, 106, 58, 13);
 }
 
 // its spirit climbs out, circles the body and dives back in
@@ -238,13 +315,20 @@ function revenant(s) {
   soul.style.transformOrigin = '56px 55px';
   play(bird, [[0, { opacity: 1, filter: 'none' }], [.16, { opacity: .3, filter: 'brightness(.6) saturate(0)' }], [.68, { opacity: .3, filter: 'brightness(.6) saturate(0)' }], [.74, { opacity: 1, filter: 'brightness(2.4) saturate(1.6)' }], [.90, { filter: 'none' }], [1, { opacity: 1 }]]);
   const ghost = 'sepia(1) saturate(5) hue-rotate(215deg) brightness(1.15) drop-shadow(0 0 4px #9c86ff)';
-  play(soul, [[0, { opacity: 0, transform: 'none', filter: ghost }], [.14, { opacity: 0, transform: 'none' }], [.30, { opacity: .85, transform: move(-4, -20, 1.08, -8) }], [.44, { transform: move(16, -28, 1.12, 10) }], [.56, { transform: move(-10, -32, 1.16, -9) }],
-    [.64, { opacity: .8, transform: move(0, -38, 1.24, 0), easing: 'cubic-bezier(.8,0,1,.5)' }], [.73, { opacity: .9, transform: move(0, 0, .96, 0) }], [.76, { opacity: 0 }], [1, { opacity: 0, filter: ghost }]], 'ease-in-out');
+  play(soul, [[0, { opacity: 0, transform: 'none', filter: ghost }], [.14, { opacity: 0, transform: 'none' }], [.30, { opacity: .9, transform: move(-6, -24, 1.2, -12) }], [.44, { transform: move(26, -34, 1.35, 14) }], [.56, { transform: move(-20, -38, 1.45, -14) }],
+    [.64, { opacity: .85, transform: move(0, -40, 1.6, 0), easing: 'cubic-bezier(.8,0,1,.5)' }], [.73, { opacity: .9, transform: move(0, 0, .96, 0) }], [.76, { opacity: 0 }], [1, { opacity: 0, filter: ghost }]], 'ease-in-out');
   const flame = 'M0-9C2-4 6-2 6 2A6 6 0 01-6 2C-6-2-2-3-2-5-1-3 0-2 0-1-1-5-1-7 0-9Z';
   const wisp = i => add(`${path(flame, i % 2 ? '#9c86ff' : '#c7baff')}<circle r="2" cy="2" fill="#fff"/>`, null);
   const wisps = [0, 1, 2, 3, 4].map(wisp);
   const mist = add([0, 1, 2, 3, 4, 5].map(i => `<ellipse cx="${14 + i * 17}" cy="${108 + (i % 2) * 4}" rx="17" ry="${7 + (i % 3)}" fill="${i % 2 ? '#9c86ff' : '#c7baff'}" opacity=".55"/>`).join(''), null);
-  shock(s, base, '#9c86ff', .74, 56, 55, 58, 52);
+  dusk(s, '#160d33', .04, .96);
+  rays(s, '#6a4cf0', .73, 1, 70);
+  boom(s, .73, '#d9ccff', 9);
+  const pillar = add(path('M26 108C34 60 30 10 44-46Q56-20 68-46C82 10 78 60 86 108Z', '#9c86ff', 'opacity=".8"') + path('M42 108C48 60 46 20 56-30C66 20 64 60 70 108Z', '#fff', 'opacity=".85"'), s.inner.children[1]);
+  pillar.style.transformOrigin = '56px 108px';
+  play(pillar, [[0, { transform: 'scale(0,0)', opacity: 0 }], [.72, { transform: 'scale(.3,0)', opacity: 0 }], [.76, { transform: 'scale(1.15,1.1)', opacity: 1 }], [.92, { transform: 'scale(.1,1.25)', opacity: 0 }], [1, { opacity: 0 }]]);
+  burst(s, null, .74, 56, 60, [[-70, -20], [-52, -52], [-14, -70], [30, -68], [62, -44], [74, -4], [-66, 30], [66, 34]], (x, y, i) => path(`M${x - 7} ${y - 2}a3 3 0 113-3l8 5a3 3 0 113 4 3 3 0 11-4 1l-8-5a3 3 0 11-2-2Z`, '#f0e2b8', 'stroke="#242149" stroke-width="1"'));
+  shock(s, base, '#9c86ff', .74, 56, 55, 72, 66);
   burst(s, null, .74, 56, 55, [[-46, -28], [-18, -50], [26, -48], [50, -18], [-52, 14], [48, 20]], (x, y, i) => `<circle cx="${x}" cy="${y}" r="${i % 2 ? 2.4 : 3.6}" fill="#c7baff"/>`);
   return (p, sec) => {
     const on = ramp(p, .14, .26, .64, .73), pull = 1 - ramp(p, .62, .73, 1, 1);
@@ -263,7 +347,7 @@ function engine(s) {
   const cuts = [-24, 24, 40, 55, 72, 93];
   const slices = cut(s, cuts.slice(1).map((y, i) => [[-16, cuts[i]], [136, cuts[i]], [136, y], [-16, y]]), base);
   slices.forEach(({ g }, i) => {
-    const out = (i % 2 ? 1 : -1) * (24 + (i % 3) * 5), lock = .68 + i * .03;
+    const out = (i % 2 ? 1 : -1) * (38 + (i % 3) * 8), lock = .68 + i * .03;
     play(g, [[0, { opacity: 0, transform: 'none' }], [.139, { opacity: 0 }], [.14, { opacity: 1, transform: 'none' }], [.20 + i * .015, { transform: 'translateX(0)' }], [.30 + i * .015, { transform: `translateX(${out}px)` }],
       [lock - .07, { transform: `translateX(${out * 1.08}px)`, easing: 'cubic-bezier(.8,0,1,.6)' }], [lock, { transform: `translateX(${-out * .08}px)` }], [lock + .03, { transform: 'none' }], [.879, { opacity: 1 }], [.88, { opacity: 0 }], [1, { opacity: 0 }]]);
   });
@@ -281,7 +365,22 @@ function engine(s) {
   const scan = add('<rect x="0" y="-2" width="112" height="4" rx="2" fill="#ff5a45"/><rect x="0" y="-9" width="112" height="18" fill="#ff5a45" opacity=".2"/>', null);
   play(scan, [[0, { transform: 'translateY(0)', opacity: 1 }], [.14, { transform: 'translateY(92px)', opacity: 1 }], [.15, { opacity: 0 }], [1, { opacity: 0 }]]);
   burst(s, null, .84, 56, 56, [[-48, -22], [-30, -46], [30, -44], [52, -16], [-52, 18], [50, 24]], (x, y) => `<rect x="${x - 2.5}" y="${y - 2.5}" width="5" height="5" fill="#ffad1f"/>`);
-  shock(s, null, '#1f9d57', .88, 56, 55, 58, 52);
+  dusk(s, '#0e1030', .10, .98);
+  rays(s, '#ffad1f', .86, 1);
+  [.72, .75, .78, .81].forEach(at => s.jolts.push([at, 3.5]));
+  boom(s, .86, '#fff0c2', 9);
+  ['M8 20L24 30 18 38 40 44 34 52 52 58', 'M108 34L90 42 98 50 76 58 84 66 64 72', 'M20 84L34 74 30 68 50 64'].forEach((d, i) => {
+    const arc = add(stroke(d, '#59d9ff', 5, 'opacity=".7"') + stroke(d, '#fff', 2), null), flicker = [[0, { opacity: 0 }]];
+    for (let k = 0; k < 4; k++) { const t = .34 + k * .085 + i * .022; flicker.push([t, { opacity: 0 }], [t + .004, { opacity: 1 }], [t + .035, { opacity: 0 }]); }
+    play(arc, [...flicker, [1, { opacity: 0 }]]);
+  });
+  [[-6, 60, .30], [118, 40, .34], [-2, 30, .70], [114, 72, .72]].forEach(([x, y, at]) => {
+    const puff = add([[0, 0, 9], [9, -5, 7], [-8, -4, 6]].map(([a, b, r]) => `<circle cx="${x + a}" cy="${y + b}" r="${r}" fill="#c9c4e8"/>`).join(''), null);
+    puff.style.transformOrigin = `${x}px ${y}px`;
+    play(puff, [[0, { transform: 'scale(0)', opacity: 0 }], [at, { transform: 'scale(.2)', opacity: 0 }], [at + .01, { opacity: .9 }], [at + .22, { transform: `translate(${x < 56 ? -18 : 18}px,-22px) scale(1.5)`, opacity: 0 }], [1, { opacity: 0 }]]);
+  });
+  shock(s, null, '#ffad1f', .86, 56, 55, 74, 68);
+  shock(s, null, '#1f9d57', .90, 56, 55, 60, 54);
   return (p, sec) => works.forEach(w => w.g.setAttribute('transform', `translate(${w.x} ${w.y})`) || w.g.firstElementChild.setAttribute('transform', `rotate(${f1(sec * 200 * w.speed % 360)})`));
 }
 
@@ -297,18 +396,29 @@ function onyx(s) {
     const b = plate.querySelector('path').getAttribute('d').match(/[\d.]+/g);
     plate.style.transformOrigin = `${b[0]}px ${b[1]}px`;
     const lock = .22 + i * .045;
-    play(plate, [[0, { transform: move(x, y, 1.5, turn), opacity: 0 }], [lock - .16, { transform: move(x, y, 1.5, turn), opacity: 0 }], [lock - .13, { opacity: 1, easing: 'cubic-bezier(.7,0,1,.6)' }], [lock, { transform: 'none', filter: 'brightness(2.2)' }], [lock + .07, { filter: 'none' }],
+    s.jolts.push([lock, 3.5]);
+    play(plate, [[0, { transform: move(x * 1.6, y * 1.6, 2.4, turn * 2), opacity: 0 }], [lock - .16, { transform: move(x * 1.6, y * 1.6, 2.4, turn * 2), opacity: 0 }], [lock - .13, { opacity: 1, easing: 'cubic-bezier(.7,0,1,.6)' }], [lock, { transform: 'none', filter: 'brightness(2.2)' }], [lock + .07, { filter: 'none' }],
       [.74, { transform: 'none', opacity: 1, easing: 'cubic-bezier(.1,.7,.4,1)' }], [.90, { transform: move(x * .8, y * .8, .6, -turn), opacity: 0 }], [1, { opacity: 0 }]]);
     play(plate.querySelector('rect'), [[0, { transform: 'translateX(0)' }], [.52, { transform: 'translateX(0)' }], [.68, { transform: 'translateX(160px)' }], [1, { transform: 'translateX(160px)' }]]);
     const [sx, sy] = [Number(b[0]), Number(b[1])], flash = add(star(sx, sy, 8, '#fff'), null);
     flash.style.transformOrigin = `${sx}px ${sy}px`;
     play(flash, [[0, { transform: 'scale(0)' }], [lock, { transform: 'scale(0)' }], [lock + .02, { transform: 'scale(1.3)' }], [lock + .1, { transform: 'scale(0) rotate(60deg)' }], [1, { transform: 'scale(0)' }]]);
   });
-  shock(s, null, '#ffad1f', .74, 56, 55, 58, 52);
+  dusk(s, '#0a0920', .02, .96);
+  rays(s, '#ffad1f', .50, .90);
+  [[0, 40, -26], [14, 58, -14], [98, 62, 14], [112, 44, 28], [-12, 24, -40], [124, 26, 40]].forEach(([x, h, lean], i) => {
+    const rock = add(path(`M${x - 8} 110L${x + lean * .4} ${110 - h}L${x + 8} 110Z`, '#242149') + path(`M${x} 110L${x + lean * .4} ${110 - h}L${x + 8} 110Z`, '#4a31bd') + stroke(`M${x} 108L${x + lean * .4} ${112 - h}`, '#ffad1f', 2), null), at = .50 + (i % 3) * .025;
+    rock.style.transformOrigin = `${x}px 110px`;
+    play(rock, [[0, { transform: 'scale(1,0)' }], [at, { transform: 'scale(1,0)' }], [at + .05, { transform: 'scale(1,1.2)' }], [at + .09, { transform: 'scale(1)' }], [.76, { transform: 'scale(1)', opacity: 1 }], [.86, { transform: 'scale(1.5,0)', opacity: 0 }], [1, { opacity: 0 }]]);
+  });
+  boom(s, .50, '#fff0c2', 8);
+  boom(s, .74, '#ffd66b', 9);
+  shock(s, null, '#ffad1f', .74, 56, 55, 74, 68);
+  shock(s, null, '#fff', .78, 56, 106, 70, 16);
 }
 
 // how long each lasts, and the act itself
-const ACTS = { phoenix: [3200, phoenix, .2, .96], crystal: [2800, crystal], cosmic: [3200, cosmic], gilded: [3000, gilded], warlord: [2600, warlord], revenant: [3000, revenant], engine: [2800, engine], onyx: [2800, onyx] };
+const ACTS = { phoenix: [3200, phoenix, .2, .96], crystal: [3200, crystal], cosmic: [3600, cosmic], gilded: [3800, gilded], warlord: [3000, warlord], revenant: [3400, revenant], engine: [3400, engine], onyx: [3400, onyx] };
 
 export function stop(host) {
   for (const [svg, act] of live) if (!host || host.contains(svg)) act.end();
@@ -329,12 +439,23 @@ export function perform(host) {
   [...inner.children].filter(e => e !== base && e.tagName !== 'defs').forEach(e => bird.append(e));
   inner.insertBefore(bird, base);
   const s = {
-    inner, base, bird, n: ++made,
+    svg, inner, base, bird, n: ++made, jolts: [],
     rnd: () => (seed = (seed * 16807) % 2147483647) / 2147483647,
     play: (el, frames, easing = 'linear') => anims.push(el.animate(frames.map(([offset, f]) => ({ offset, easing, ...f })), { duration: length, fill: 'both' })),
     add: (html, at) => { const g = group(html); inner.insertBefore(g, at); return g; },
   };
   const frame = build(s);
+  if (s.jolts.length) {
+    const shake = [[0, { transform: 'none' }]];
+    for (const [at, power] of s.jolts.sort((a, b) => a[0] - b[0])) {
+      [[0, 0, 0], [.012, -power, power * .6], [.026, power * .8, -power * .4], [.042, -power * .4, power * .2], [.058, 0, 0]].forEach(([t, x, y]) => {
+        const when = at + t;
+        if (when > shake[shake.length - 1][0] && when < 1) shake.push([when, { transform: `translate(${x}px,${y}px)` }]);
+      });
+    }
+    shake.push([1, { transform: 'none' }]);
+    s.play(svg, shake);
+  }
   svg.style.overflow = 'visible';
   anims.forEach(a => (a.currentTime = from * length));
   let request = 0;

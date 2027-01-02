@@ -41,14 +41,40 @@ const flat = (art, eye, [x, y], color) => `<ellipse class="m-shadow" cx="62" cy=
 const SKIN = {
   classic: CLASSIC,
   cute: CUTE,
-  warlord: flat(P('M58 14Q92 2 94 46Q84 32 72 34Z', '#d84232') + P(SKULL, '#242149') + P('M46 8L56 18L58 34L30 66L26 70L13 61L16 50L40 28Z', '#8f88c9')
-    + P('M42 30L16 8L48 20Z', '#ffad1f') + BASE('#4a31bd'), P('M31 39L52 37L47 44L35 45Z', '#d84232'), [42, 41], '#242149'),
-  revenant: flat(P('M56 14Q76 0 74 20Q96 14 84 40Q102 48 84 62Q96 78 74 84Z', '#6a4cf0') + P(SKULL, '#e9e8f8')
-    + P('M19 62L23 66L27 60L31 64L35 58L39 61L44 57L52 62L26 70Z', '#242149') + BASE('#242149'),
-    '<circle cx="43" cy="39" r="8.5" fill="#242149"/><circle cx="43" cy="39" r="3" fill="#8f88c9"/>', [43, 39], '#242149'),
-  engine: flat(P('M62 24H88L82 34H70ZM72 40H94L86 50H76ZM76 56H96L88 66H76Z', '#6a4cf0') + P(SKULL, '#8f88c9')
-    + P('M31 34L56 34L52 44L29 44Z', '#242149') + '<circle cx="66" cy="66" r="7" fill="#242149"/>' + BASE('#242149'),
-    P('M33 37.5H52L51 41H32Z', '#ff5a45'), [42, 39], '#ff5a45'),
+  // war horse: tattered banner, two horns, a plated face and a scaled neck
+  warlord: flat(P('M60 30L104 16 96 30 110 34 94 44 108 56 92 60 100 78 84 74 80 90 66 60Z', '#a82d24')
+    + P('M56 12Q78-6 104 2Q86 6 82 16Q98 14 110 26Q92 24 86 32Q96 38 98 50Q84 38 72 36Z', '#d84232') + P('M62 16Q80 4 94 5Q80 10 76 20Q86 20 94 25Q82 25 76 30Z', '#ff5a45')
+    + P(SKULL, '#242149')
+    + P('M60 40Q80 44 85 58L64 54ZM56 56Q76 60 84 72L60 70ZM50 72Q70 74 79 86L46 86Z', '#4a31bd') + P('M60 40Q80 44 85 58L82 59Q76 48 60 44ZM56 56Q76 60 84 72L81 73Q73 63 57 60ZM50 72Q70 74 79 86L76 87Q66 78 48 76Z', '#8f88c9')
+    + P('M46 8L58 20 56 30 32 66 26 70 13 61 16 50 40 28Z', '#8f88c9') + P('M46 8L52 18 24 58 16 50 40 28Z', '#c9c4e8')
+    + P('M44 18L60 24 56 36 46 32Z', '#242149') + P('M46 30L62 34 56 50 44 52Z', '#6a4cf0')
+    + P('M40 30Q18 26 10 2Q26 16 50 18Z', '#ffad1f') + P('M40 30Q22 24 14 9Q28 20 47 22Z', '#fff0c2') + P('M60 20Q68 2 86 0Q72 10 70 24Z', '#c98700')
+    + P('M34 40L56 36 52 42 33 45Z', '#242149') + '<g fill="#ffad1f"><circle cx="52" cy="25" r="2.4"/><circle cx="51" cy="46" r="2.4"/><circle cx="24" cy="57" r="2"/><circle cx="66" cy="49" r="2"/><circle cx="64" cy="64" r="2"/><circle cx="57" cy="79" r="2"/></g>'
+    + P('M72 84L92 72 86 92ZM38 84L24 74 30 92Z', '#c9c4e8') + BASE('#4a31bd'), P('M31 39L52 37L47 44L35 45Z', '#ff5a45'), [42, 41], '#ff5a45'),
+  // bone horse: torn hood, ghost mane, open jaw and a neck of vertebrae
+  revenant: flat(P('M50 6Q96 4 98 46Q100 70 110 88L96 82 98 98 84 88 80 96 72 74Q88 40 50 20Z', '#242149')
+    + P('M58 14Q82-2 78 20Q102 10 88 36Q112 42 86 52Q104 68 82 66Q94 84 72 78Z', '#6a4cf0') + P('M62 24Q78 16 74 30Q92 30 78 46Q92 56 76 62L68 56Z', '#9c86ff')
+    + P('M50 34Q76 34 84 58L78 90H38Q40 76 54 66Z', '#242149')
+    + P('M56 44Q70 40 78 50L72 54Q66 48 58 52ZM52 58Q68 54 80 64L73 68Q66 62 54 66ZM46 72Q62 68 78 78L71 82Q62 76 48 80ZM40 84Q56 80 74 88L72 90H40Z', '#f0e2b8')
+    + P('M54 48L48 56 26 72 12 66 14 56 30 54Z', '#242149') + P('M46 8L60 22Q70 26 72 38Q70 50 56 52L48 50 30 58 14 55 16 47 40 28Z', '#f0e2b8') + P('M60 22Q70 26 72 38Q70 50 56 52L48 50Q62 44 62 34Z', '#c9b27c')
+    + P('M48 52Q58 58 52 62L26 74 14 68 18 63 30 66Z', '#f0e2b8') + P('M52 62L26 74 22 72 46 58Z', '#c9b27c')
+    + P('M17 55L21 63 25 57 29 64 33 57 37 62 41 53ZM20 64L24 59 28 66 32 60 36 65 40 58 44 62Z', '#f0e2b8')
+    + P('M46 8L44 24 52 18ZM38 12L40 30 48 22Z', '#c9b27c') + P('M58 22L55 30 60 34 57 42', 'none').replace('fill="none"', 'fill="none" stroke="#8a7650" stroke-width="1.6"')
+    + P('M18 49Q22 46 24 50L20 52Z', '#242149') + BASE('#242149'),
+    '<path d="M32 34Q46 28 55 40Q48 52 36 46Z" fill="#242149"/><circle cx="43" cy="40" r="5" fill="#9c86ff"/><circle cx="43" cy="40" r="2.2" fill="#fff"/>', [43, 40], '#9c86ff'),
+  // machine horse: pipes for a mane, plated skull, piston jaw, cabled neck and a lit core
+  engine: flat(P('M62 20H92Q98 20 98 26V30H66ZM70 34H102Q108 34 108 40V44H74ZM74 48H98Q104 48 104 54V58H78Z', '#6a4cf0') + P('M92 18H100V32H92ZM102 32H110V46H102ZM98 46H106V60H98Z', '#242149')
+    + P(SKULL, '#8f88c9')
+    + P('M60 22C80 26 88 46 84 68L78 90H62C76 66 74 40 52 30Z', '#6a4cf0')
+    + P('M46 8L58 21 54 30 40 28Z', '#c9c4e8') + P('M40 28L54 30 30 52 16 50Z', '#c9c4e8') + P('M13 61L16 50 30 52 26 70Z', '#6a4cf0')
+    + P('M30 66L52 62Q44 68 40 74L34 76Z', '#242149') + '<path d="M34 72L58 56" stroke="#c9c4e8" stroke-width="5" stroke-linecap="round"/><path d="M34 72L46 64" stroke="#242149" stroke-width="7" stroke-linecap="round"/>'
+    + '<path d="M58 66Q48 74 50 88M68 70Q60 78 62 88" fill="none" stroke="#242149" stroke-width="4" stroke-linecap="round"/>'
+    + P('M29 33L58 32 54 46 27 45Z', '#242149')
+    + '<circle cx="64" cy="54" r="11" fill="#242149"/><circle cx="64" cy="54" r="7" fill="#ffad1f"/><circle cx="64" cy="54" r="3" fill="#fff0c2"/><path d="M64 43V47M64 61V65M53 54H57M71 54H75" stroke="#c9c4e8" stroke-width="2.4"/>'
+    + '<path d="M46 9V-2" stroke="#242149" stroke-width="3"/><circle cx="46" cy="-4" r="4" fill="#ff5a45"/>'
+    + '<g fill="#242149"><circle cx="47" cy="22" r="1.8"/><circle cx="20" cy="54" r="1.8"/><circle cx="76" cy="44" r="1.8"/><circle cx="78" cy="76" r="1.8"/></g><path d="M22 60L24 66M27 58L29 64" stroke="#242149" stroke-width="2.4"/>'
+    + BASE('#242149'),
+    P('M32 36.5H54L52 42H31Z', '#ff5a45'), [42, 39], '#ff5a45'),
   onyx: flat(P('M58 14C92 24 94 60 82 90H70C84 62 80 38 60 24Z', '#ffad1f') + P(SKULL, '#242149') + BASE('#242149'),
     P('M32 39H52Q48 47 40 46Q34 45 32 39Z', '#fff') + '<circle cx="40" cy="42" r="2.6" fill="#242149"/>', [42, 42], '#fff'),
 };
