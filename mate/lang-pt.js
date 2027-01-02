@@ -418,4 +418,5 @@ export default {
   'Defence': 'Defesa',
   'You held {n} of {total}.': 'Você segurou {n} de {total}.',
   'Defend {n} of {total}': 'Defesa {n} de {total}',
+  'Contender': 'Competidor', 'Finish 20 challenges': 'Termine 20 desafios',
 };

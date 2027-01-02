@@ -326,13 +326,13 @@ function setButtons() {
   document.querySelector('#game footer').dataset.state = state;
   const spent = oneShot() && puzzle?.failed, punishing = puzzle?.punishing;
   $('hint').disabled = state !== 'solve' || punishing || run?.hints === false || !!puzzle?.oneShot;
-  $('reset').disabled = state === 'loading' || oneShot() || run?.kind === 'spot';
-  $('main').disabled = state === 'loading' || (run?.kind === 'spot' && state === 'busy');
+  $('reset').disabled = state === 'loading' || oneShot();
+  $('main').disabled = state === 'loading';
   const onwardText = run?.over() ? tr('See result') : session === 'mistakes' ? tr('Next mistake') : tr('Next puzzle');
   const judging = state === 'busy' && puzzle?.judging;
   if (judging && oneShot()) $('main').disabled = true;      // there is no second try, and nothing to skip yet
   $('main').textContent = judging && !oneShot() ? tr('Try again') : punishing ? tr('Back to puzzle') : state === 'review' ? (spent ? onwardText : tr('Try again')) : state === 'done' ? onwardText
-    : run?.kind === 'spot' ? tr('Show me') : oneShot() ? (run?.kind === 'placement' ? tr('I do not know') : tr('Give up')) : run?.kind === 'daily' ? tr('Leave') : tr('Skip puzzle');
+    : oneShot() ? (run?.kind === 'placement' ? tr('I do not know') : tr('Give up')) : run?.kind === 'daily' ? tr('Leave') : tr('Skip puzzle');
 }
 function stats() {
   P.rollDay(store);
@@ -518,7 +518,6 @@ function next() {
   if (session === 'puzzles') {
     if (puzzle?.block && !puzzle.tallied) tallyBlock(false);       // skipped
     const day = P.dayOf(), now = B.active(store, day);
-    if (now?.card === 'spot') return startRun(Object.assign(M.spot(store, pack), { block: now.id, count: now.at }));
     if (now) return start(blockPuzzle(now));
     if (blocksOn()) { stats(); return store.toldCards ? offerCards() : tellCards(); }
   }
@@ -541,7 +540,6 @@ function next() {
   start(p);
 }
 async function start(p) {
-  if (run?.kind === 'spot') return startSpot(p);
   settle();
   if (since !== null) since = null;
   const mine = ++gen, again = p === puzzle;
@@ -763,7 +761,6 @@ async function attempt(mv) {
   afterPaint(() => judgeMove({ mine, fenBefore, previous, played, uci }));
 }
 async function judgeMove({ mine, fenBefore, previous, played, uci }) {
-  if (run?.kind === 'spot') return answerSpot(uci);
   if (uci === line[step] || game.in_checkmate()) {
     const rest = game.in_checkmate() ? [uci] : line.slice(step);
     return correct(fenBefore, rest, mine);
@@ -1087,7 +1084,6 @@ $('boardwrap').addEventListener('pointerdown', Swap.skip);
 $('main').onclick = () => {
   if (!puzzle) return;
   settle();
-  if (run?.kind === 'spot' && state === 'solve') return answerSpot(null);
   if (puzzle.punishing) return retry();
   if (state === 'busy' && puzzle.judging) return takeBack();
   if (state === 'review') return oneShot() && puzzle.failed ? onward() : retry();
@@ -1121,112 +1117,7 @@ function startRun(next) {
   else if (screen !== 'game') { history.replaceState({ name: 'game' }, ''); show('game'); }
   start(fresh(run.next(), false, false));
 }
-/* ---------- defend ---------- */
-// A position from just before a real game went wrong: the other side has something ready, and a move
-// has to stop it. The threat is not named until the move is made.
-const score = r => (r.mate != null ? Math.sign(r.mate || -1) * 10000 : r.cp);
-// Is there really something to defend here: a clear threat, a position that can still be held, and
-// most other moves losing? Gives back what judging needs, or null.
-async function asDefence(raw) {
-  const g = new Chess(raw[1]);
-  const t = await threatNow(g.fen(), 200);
-  if (!t || !(t.mate === 1 || t.diff >= 3)) return null;
-  const best = await engine.analyse(g.fen(), 400), cp = score(best);
-  if (!best.pv[0] || cp < -150 || cp > 350) return null;
-  const others = g.moves({ verbose: true }).map(X.uciOf).filter(u => u !== best.pv[0]).sort(() => Math.random() - .5).slice(0, 5);
-  let fail = 0;
-  for (const u of others) {
-    const h = new Chess(raw[1]);
-    h.move(X.toMove(u));
-    if (!h.game_over() && score(await engine.analyse(h.fen(), 60)) >= 200 - cp) fail++;
-  }
-  return others.length && fail >= others.length * .6 ? { raw, t, best: best.pv[0], cp } : null;
-}
-async function findDefence(r) {
-  for (let tries = 0; tries < 40 && run === r; tries++) {
-    const found = await asDefence(r.next());
-    if (found) return found;
-  }
-  return null;
-}
-let upcoming = null;                       // the next position is looked for while this answer is read
-async function startSpot(p) {
-  const mine = ++gen, mineRun = run;
-  since = null;
-  setState('busy'); stats();
-  say(tr('Defend'), tr('Looking for a position…'), { mood: 'think' });
-  let found = null;
-  try {
-    const ready = upcoming?.run === mineRun ? upcoming.job : null;
-    upcoming = null;
-    found = (ready && await ready) || await findDefence(mineRun);
-  } catch (e) { console.error(e); }
-  if (mine !== gen || run !== mineRun) return;
-  if (!found) { say(tr('No luck'), tr('I could not find a position this time. Go back and try again.')); return; }
-  game = new Chess(found.raw[1]);
-  const side = game.turn(), [id, , , rating, themes] = found.raw;
-  puzzle = Object.assign(p, { raw: found.raw, id, rating, themes: themes.split(' '), solver: side, punishing: false, punished: false, failed: false, solution: [], threat: found.t, defence: found });
-  line = [found.best]; step = 0; selected = null; lastMove = null; hintLevel = 0; arrows = []; badge = null; gone = null; clearDrawings();
-  board.reset(); stopFinisher($('boardwrap'));
-  hideToast(); $('fx').replaceChildren(); $('promo').hidden = true;
-  $('turn').textContent = tr('{side} to move', { side: tr(side === 'w' ? 'White' : 'Black') });
-  $('meta').textContent = gentle() ? '' : tr('Rated {n}', { n: rating });
-  say(tr('Defend'), tr(side === 'w' ? 'Black has a threat. Make a move that stops it.' : 'White has a threat. Make a move that stops it.'), { event: 'start', chance: .4 });
-  setState('solve'); render();
-}
-// `played` is null when the player asks to be shown instead.
-async function answerSpot(uci) {
-  const { threat: t, defence: d } = puzzle, mine = gen, mineRun = run;
-  const stale = () => mine !== gen || run !== mineRun;
-  let ok = false, reply = null;
-  setState('busy');
-  if (uci && uci === d.best) ok = true;
-  else if (uci) {
-    say(tr('Let me look…'), tr('Checking what your opponent can do now.'), { mood: 'think' });
-    if (game.in_checkmate()) ok = true;
-    else if (game.game_over()) ok = d.cp < 50;
-    else {
-      try { reply = await engine.analyse(game.fen(), 700); } catch (e) { console.error(e); }
-      if (stale()) return;
-      // nearly as good as the best way out counts: there is often more than one
-      ok = !!reply && (reply.mate != null ? reply.mate < 0 : -reply.cp >= d.cp - 120);
-    }
-  }
-  run.result(ok);
-  let gain = 4;
-  if (ok && run.block) {           // inside a block a held position is worth a puzzle solved
-    P.countSolve(store);
-    gain = solveXP(store, { clean: true, bonus: 1 }, P.dayOf()).xp;
-    flyShards(Shards.solved(store, puzzle.themes, P.dayOf()));
-  } else if (ok) store.xp += 4;
-  if (run.block) B.tally(store, P.dayOf(), ok);
-  if (ok) { sfx.good(); store.count.spot = (store.count.spot || 0) + 1; R.award(store, P.dayOf()); } else if (uci) sfx.bad();
-  save();
-  if (ok) {
-    arrows = [];
-    say(tr('Held'), [X.threatWords(t), tr('Your move stops it.')], { mood: 'good' });
-    celebrate(gain, [], []);
-  } else if (uci) {
-    say(tr('They get through'), reply?.pv[0] ? tr('Watch their answer.') : X.threatWords(t), { mood: 'bad' });
-  } else {
-    const m = new Chess(game.fen()).move(X.toMove(d.best));
-    arrows = [[m.from, m.to]]; arrowKind = 'good';
-    say(tr('The move was {move}', { move: san(m.san) }), X.threatWords(t), { event: 'answer' });
-  }
-  setState('done'); render(); stats();
-  if (!run.over()) upcoming = { run: mineRun, job: findDefence(mineRun).catch(() => null) };
-  if (ok || !uci || !reply?.pv[0]) return;
-  await wait(900);                 // see your own move first, then what it allows
-  if (stale()) return;
-  const back = game.move(X.toMove(reply.pv[0]));
-  if (!back) return;
-  lastMove = back; arrows = [[back.from, back.to]]; arrowKind = 'bad'; sfx.move(back);
-  after(tr('They play {move}.', { move: san(back.san) }));
-  render();
-}
-
 const startMode = {
-  spot: () => startRun(M.spot(store, pack)),
   set: theme => {
     // A set whose puzzles have all left the pack is rebuilt.
     const known = new Set((pack[theme] || []).map(p => p[0]));
@@ -1246,7 +1137,6 @@ function finishRun() {
   const r = run;
   run = null; session = 'puzzles'; $('topicsBtn').hidden = false; buzz('done'); $('topicName').textContent = V.modeName();
   stats(); setButtons();
-  if (r.block) { puzzle = null; return next(); }
   if (r.kind === 'placement') {
     store.welcomed = true; save();
     V.detail(A.mascot('good'), tr('You are set'), tr('Your starting rating is {rating}. {n} of {total} solved. It will keep adjusting as you play.', { rating: store.rating, n: r.clean, total: r.count }), '', [tr('Continue'), () => onboard(next)]);
@@ -1260,8 +1150,6 @@ function finishRun() {
     const entry = store.daily[r.day];
     V.detail(A.icon('crown'), tr('Daily puzzle done'), entry?.clean ? tr('Solved first try.') : tr('Solved.'),
       `<pre class="share">${M.shareText(r.day, entry)}</pre>`, [tr('Copy result'), () => { navigator.clipboard?.writeText(M.shareText(r.day, entry)).catch(() => {}); leave(); }], [tr('Home'), leave]);
-  } else if (r.kind === 'spot') {
-    V.detail(A.icon('star'), tr('Defence'), tr('You held {n} of {total}.', { n: r.clean, total: r.count }), '', [tr('Another round'), startMode.spot], [tr('Home'), leave]);
   } else if (r.kind === 'set') {
     const lap = r.lap, time = s => `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`;
     R.award(store, P.dayOf()); save();

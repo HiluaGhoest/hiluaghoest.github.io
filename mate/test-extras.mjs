@@ -111,8 +111,3 @@ assert.equal(bad[0].words, 'You have won a pawn.'); assert.equal(bad[1].words, '
 assert(bad[1].bar < bad[0].bar); assert.deepEqual(bad[2].rings, ['e5']);
 for (const x of bad) assert.doesNotMatch(x.say + x.words, /[a-h][1-8]|O-O/);
 console.log('extras ok');
-const spotRun = M.spot(fresh(), pack);
-assert(spotRun.next()[0]); assert.equal(spotRun.hud(), 'Defend 1 of 5');
-for (let i = 0; i < 5; i++) spotRun.result(true);
-assert(spotRun.over());
-console.log('spot ok');

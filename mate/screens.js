@@ -226,13 +226,11 @@ export function topicTiles() {
 }
 export function practice() {
   chips();
-  $('spotCard').innerHTML = `<span class="art a-gold">${A.icon('star')}</span><span><strong>${tr('Defend')}</strong><small>${tr('Stop their threat before it lands')}</small></span>`;
-  $('spotCard').onclick = () => app.startMode.spot();
   const sets = Object.values(app.store.sets);
   $('setCard').innerHTML = `<span class="art a-gold">${A.icon('retry')}</span><span><strong>${tr('Training sets')}</strong><small>${
     sets.length ? tr('{n} saved. Same puzzles, faster each time', { n: sets.length }) : tr('{n} puzzles you repeat until they are easy', { n: E.SET_SIZE })}</small></span>`;
   $('setCard').onclick = pickSet;
-  $('spotCard').disabled = $('setCard').disabled = !app.ready();
+  $('setCard').disabled = !app.ready();
   $('practiceList').innerHTML = topicTiles();
   $('lessonList').innerHTML = Object.entries(M.LESSONS).map(([k, [name]]) =>
     `<button class="opt${app.store.lessons[k] === true ? ' done' : ''}" data-lesson="${k}">${app.store.lessons[k] === true ? A.icon('check') : ''}${P.THEMES[k]}</button>`).join('');

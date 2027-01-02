@@ -256,15 +256,3 @@ export function setRun(pack, set) {
     hud() { return tr('Set {n} of {total}', { n: Math.min(set.at + 1, ids.length), total: ids.length }); },
   });
 }
-
-/* ---------- what are they threatening? ---------- */
-export const SPOT_ROUNDS = 5;
-export function spot(store, pack, rnd = Math.random) {
-  return base('spot', {
-    hints: false,
-    next() { const p = near(everything(pack), store.rating, this.used, rnd); this.used.add(p[0]); return p; },
-    result(ok) { this.count++; if (ok) this.clean++; },
-    over() { return this.count >= SPOT_ROUNDS; },
-    hud() { return tr('Defend {n} of {total}', { n: Math.min(this.count + 1, SPOT_ROUNDS), total: SPOT_ROUNDS }); },
-  });
-}

@@ -20,7 +20,7 @@ console.log('blocks ok');
 const n = { goal: 20, today: 0, xp: 0, mistakes: {}, count: {} };
 for (let i = 0; i < 12; i++) {
   const one = B.deal(n, 'd', ['fork'], Math.random, true);
-  assert(!one.boss && ['combo', 'spot'].includes(one.card));
+  assert(!one.boss && one.card === 'combo');
   n.block.done++; n.block.past.push(one.card); n.block.offer = null;
 }
 console.log('easy ok');
