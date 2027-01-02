@@ -34,47 +34,30 @@ const cracksFrom = e => {
 };
 
 export const SCENES = {
-  inferno: { dur: 2.1, tint: '#ff8a1f', hit: .74, make(e) {
-    const { g, s, cx, cy, W, H } = e, dir = cx < W / 2 ? -1 : 1, up = cy < H / 2 ? 1 : -1;
-    const ease = v => v * v * (3 - 2 * v), DARK = '#2a0a12', RED = '#a8232f', DEEP = '#7c1626', BELLY = '#ffb43a';
-    // where the dragon hovers, and the angle from there to the king
-    const hx = cx - dir * s * 1.45, hy = cy + up * s * 1.5, aim = Math.atan2(cy - hy, (cx - hx) * dir);
-    const blob = (pts, fill, w = .06) => { g.beginPath(); g.moveTo(...pts[0]); for (let i = 1; i < pts.length; i++) pts[i].length > 2 ? g.quadraticCurveTo(...pts[i]) : g.lineTo(...pts[i]); g.closePath(); g.fillStyle = fill; g.fill(); if (w) { g.strokeStyle = DARK; g.lineWidth = w; g.lineJoin = 'round'; g.stroke(); } };
-    const wing = (flap, fill, ox) => { g.save(); g.translate(ox, -.15); g.rotate(flap);
-      blob([[0, 0], [-.25, -.95, .15, -1.55], [-.45, -1.1, -.75, -1.35], [-.7, -.85, -1.25, -.9], [-.95, -.5, -1.4, -.25], [-.7, -.2, -.35, .1]], fill);
-      g.strokeStyle = DARK; g.lineWidth = .05; for (const [x, y] of [[-.75, -1.35], [-1.25, -.9]]) { g.beginPath(); g.moveTo(0, 0); g.quadraticCurveTo(-.15, -.9, .12, -1.45); g.quadraticCurveTo(-.3, -.8, x, y); g.stroke(); } g.restore(); };
-    // drawn facing right, mouth at (0, 0); one unit is a square
-    const dragon = (x, y, flap, jaw, glow) => {
-      g.save(); g.translate(x, y); g.scale(s * dir * .95, s * .95); g.rotate(aim * .8); g.translate(-.12, 0);
-      g.save(); g.translate(-1.25, .05);
-      wing(flap - .15, DEEP, .25);
-      blob([[-.5, .15], [-1.5, .75, -2.05, .15], [-2.15, -.05, -1.98, -.22], [-1.9, .05, -1.75, .1], [-1.35, .4, -.45, -.2]], RED);
-      blob([[-2.05, .0], [-2.3, -.35], [-1.9, -.28]], BELLY);
-      blob([[-.65, -.05], [-.45, -.55, .25, -.3], [.6, -.2, .65, -.42], [.75, -.55, 1.0, -.42], [1.05, .0, .8, -.08], [.65, .45, .1, .45], [-.55, .5, -.65, -.05]], RED);
-      blob([[-.45, .18], [.1, .55, .55, .2], [.75, -.02, .92, -.12], [.6, .38, .15, .42], [-.25, .45, -.45, .18]], BELLY, .03);
-      for (const [px, py] of [[-.55, -.32], [-.2, -.45], [.15, -.4]]) blob([[px - .16, py + .12], [px - .06, py - .2], [px + .14, py + .05]], BELLY, .04);
-      blob([[-.2, .35], [-.15, .75], [.05, .72], [.05, .42]], DEEP); blob([[.3, .35], [.45, .72], [.65, .66], [.5, .3]], DEEP);
-      wing(flap, RED, -.05);
+  inferno: { dur: 2, tint: '#ff8a1f', hit: .58, make(e) {
+    const { g, s, cx, cy, W, H } = e, DARK = '#2a0a12', RED = '#a8232f', DEEP = '#7c1626', BELLY = '#ffb43a';
+    // it looks in from the nearer side, unless the king stands too close to that edge
+    const near = cx < W / 2 ? -1 : 1, side = Math.min(cx, W - cx) >= s * 3 ? near : -near;
+    const edge = side > 0 ? W : 0, dir = -side, up = cy < H / 2 ? 1 : -1;
+    const mx = edge + dir * s * 2.25, my = cy + up * s * .9, aim = Math.atan2(cy - my, (cx - mx) * dir);
+    // drawn facing right, mouth at (.7, .1); one unit is about a square and a half
+    const head = (x, y, jaw, glow) => {
+      g.save(); g.translate(x, y); g.scale(dir * s * 1.75, s * 1.75); g.rotate(aim * .8); g.translate(-.7, -.1);
+      blob(g, [[-4, -.3], [-1.6, -.42, -.15, -.24], [-.05, .12], [-1.5, .55, -4, .55]], RED, DARK, .05);
+      blob(g, [[-4, .3], [-1.5, .3, -.1, .06], [-.05, .14], [-1.5, .57, -4, .56]], BELLY, DARK, .03);
+      for (const px of [-1.5, -1.05, -.6]) blob(g, [[px - .18, -.3], [px - .1, -.6], [px + .16, -.32]], BELLY, DARK, .04);
+      blob(g, [[-.2, -.18], [-.75, -.62], [-.38, -.08]], BELLY, DARK, .05); blob(g, [[-.02, -.27], [-.38, -.78], [.08, -.24]], BELLY, DARK, .05);
+      g.save(); g.rotate(jaw * .5); blob(g, [[-.18, .05], [.2, .34, .66, .16], [.5, .06], [.05, .05]], DEEP, DARK, .05); g.restore();
+      g.save(); g.rotate(-jaw * .3); blob(g, [[-.3, .05], [-.28, -.34, .12, -.3], [.46, -.26, .74, -.05], [.76, .08, .6, .1], [.05, .09]], RED, DARK, .05);
+      for (const t of [.22, .4]) blob(g, [[t, .09], [t + .05, .22], [t + .1, .09]], '#fff', DARK, .025);
+      blob(g, [[-.02, -.17], [.16, -.2], [.18, -.07]], '#ffe66b', DARK, .03); blob(g, [[-.08, -.23], [.26, -.17], [.24, -.24]], DARK); g.restore();
+      if (glow > 0) e.oval(.32, .08, .22 * glow, .15 * glow, '#fff3b0', glow * .9);
       g.restore();
-      // head: upper and lower jaw hinge apart
-      g.save(); g.translate(-.42, -.16);
-      blob([[-.2, -.18], [-.75, -.62], [-.38, -.08]], BELLY); blob([[-.02, -.27], [-.38, -.78], [.08, -.24]], BELLY);
-      g.save(); g.rotate(jaw * .42); blob([[-.18, .05], [.2, .34, .62, .16], [.5, .06], [.05, .05]], DEEP); g.restore();
-      g.save(); g.rotate(-jaw * .28); blob([[-.3, .05], [-.28, -.34, .12, -.3], [.42, -.26, .68, -.05], [.7, .08, .55, .1], [.05, .09]], RED);
-      for (const t of [.22, .38]) blob([[t, .09], [t + .05, .21], [t + .1, .09]], '#fff', .025);
-      blob([[-.02, -.17], [.16, -.2], [.18, -.07]], '#ffe66b', .03); blob([[-.08, -.22], [.24, -.17], [.22, -.23]], DARK, 0); g.restore();
-      if (glow > 0) { g.globalAlpha = glow; e.oval(.28, .08, .2 * glow, .14 * glow, '#fff3b0', glow); g.globalAlpha = 1; }
-      g.restore(); g.restore();
     };
-    const mouth = () => [hx, hy];
     return (t, fade, back) => {
-      const arrive = ease(clamp(t / .52)), leave = ease(clamp((t - 1.42) / .55)), dark = clamp(t / .25) * fade;
-      e.fill('#14081e', .5 * dark);
-      const bob = Math.sin(t * 11) * s * .07, x = hx - dir * s * 5 * (1 - arrive) + dir * s * 7 * leave, y = hy + up * s * 2.5 * (1 - arrive) - s * 3.5 * leave * up + bob;
-      const breath = clamp((t - .72) / .14) * (1 - clamp((t - 1.28) / .14)), charred = clamp((t - .85) / .35), crumble = clamp((t - 1.3) / .55);
-      // its shadow sweeps the board before it does
-      e.oval(x - dir * s * .9, y + s * 1.15, s * 1.2, s * .34, '#000', .35 * dark * (1 - leave));
-      // the king: heats, blackens, then falls to ash
+      const peek = out(clamp((t - .04) / .32)), retreat = clamp((t - 1.2) / .32) ** 2;
+      const breath = clamp((t - .56) / .08) * (1 - clamp((t - 1.08) / .12)), charred = clamp((t - .68) / .3), crumble = clamp((t - 1.12) / .55);
+      e.fill('#14081e', .5 * clamp(t / .2) * fade);
       if (!crumble) {
         const shake = breath * Math.sin(t * 95) * s * .05;
         e.piece(1, shake, 0); e.piece(breath, shake, 0, '#ff8a1f'); e.piece(charred, shake, 0, '#1c1210');
@@ -83,21 +66,21 @@ export const SCENES = {
         if (h > 0) { g.save(); g.beginPath(); g.rect(e.x - s, e.y + s * (1 - h), s * 3, s * h); g.clip(); e.piece(1, 0, 0, '#1c1210'); g.restore(); }
         e.oval(cx, e.y + s * .88, s * .38 * clamp(crumble * 2), s * .12 * clamp(crumble * 2), '#2b2230', fade);
         for (let i = 0; i < 38; i++) { const k = clamp(crumble * 1.5 - (i % 10) / 20); if (!k || k >= 1) continue;
-          const px = cx + ((i * 37 % 19) / 19 - .5) * s * .8 + dir * s * 2.4 * k * k * (.5 + (i % 5) / 6), py = e.y + s * (.9 - (i * 13 % 17) / 24) - s * 1.1 * k * (i % 3) / 2;
-          e.oval(px, py, s * .055 * (1 - k), s * .045 * (1 - k), i % 7 ? '#3a2f3f' : '#ff8a1f', fade); }
+          e.oval(cx + ((i * 37 % 19) / 19 - .5) * s * .8 + dir * s * 2.4 * k * k * (.5 + (i % 5) / 6), e.y + s * (.9 - (i * 13 % 17) / 24) - s * 1.1 * k * (i % 3) / 2, s * .055 * (1 - k), s * .045 * (1 - k), i % 7 ? '#3a2f3f' : '#ff8a1f', fade); }
         e.piece(back);
       }
-      // the breath: a roaring cone of flame
+      // in from the edge, a lean back to breathe in, then gone the way it came
+      const inhale = Math.sin(clamp((t - .36) / .22) * Math.PI) * s * .35;
+      const hx = mx - dir * (s * 5 * (1 - peek) + inhale + s * 5 * retreat), hy = my + Math.sin(t * 9) * s * .05;
       if (breath > 0) {
-        const [mx, my] = mouth(), dx = cx - mx, dy = cy - my + bob * 0, len = Math.hypot(dx, dy), ux = dx / len, uy = dy / len;
-        for (const [col, wide, n] of [['#d81f2a', 1, 24], ['#ff8a1f', .72, 22], ['#ffd23f', .46, 18], ['#fff6c8', .22, 14]]) for (let i = 0; i < n; i++) {
-          const f = (i / n + t * 3.2) % 1, reach = f * len * (1 + .12 * f) * clamp((t - .72) / .14), sway = Math.sin(i * 7.3 + t * 40) * s * .34 * f * wide;
-          e.oval(mx + ux * reach - uy * sway, my + uy * reach + ux * sway, s * (.08 + .3 * f) * wide, s * (.08 + .3 * f) * wide, col, breath * (1 - f * .35));
+        const dx = cx - hx, dy = cy - hy, len = Math.hypot(dx, dy), ux = dx / len, uy = dy / len;
+        for (const [col, wide, n] of [['#d81f2a', 1, 28], ['#ff8a1f', .72, 24], ['#ffd23f', .46, 20], ['#fff6c8', .22, 16]]) for (let i = 0; i < n; i++) {
+          const f = (i / n + t * 3.4) % 1, reach = f * len * (1 + .14 * f) * clamp((t - .56) / .1), sway = Math.sin(i * 7.3 + t * 40) * s * .36 * f * wide;
+          e.oval(hx + ux * reach - uy * sway, hy + uy * reach + ux * sway, s * (.09 + .34 * f) * wide, s * (.09 + .34 * f) * wide, col, breath * (1 - f * .35));
         }
-        e.glow(s * 2.6, '#ff8a1f', .75 * breath);
-        for (let i = 0; i < 14; i++) { const a = i * .45, r = s * (.35 + ((t * 2.6 + i / 14) % 1) * 1.1); e.oval(cx + Math.cos(a) * r, cy + Math.sin(a) * r * .7, s * .06, s * .06, i % 2 ? '#ffd23f' : '#ff5a1f', breath * .8); }
+        e.glow(s * 2.8, '#ff8a1f', .8 * breath);
       }
-      if (leave < 1) dragon(x, y, Math.sin(t * 13) * .34 - .1, clamp((t - .58) / .14) * (1 - clamp((t - 1.3) / .1)), clamp((t - .5) / .2) * (1 - clamp((t - .74) / .1)));
+      if (retreat < 1) head(hx, hy, clamp((t - .46) / .1) * (1 - clamp((t - 1.1) / .1)), clamp((t - .38) / .16) * (1 - clamp((t - .58) / .08)));
     };
   } },
 
@@ -163,49 +146,45 @@ export const SCENES = {
       impact(e, a, '#dff4ff', 1.2);
     };
   } },
-  // a shadow swordsman crosses the board twice; the king only notices afterwards
-  blade: { dur: 2.1, tint: '#fff', hit: .75, make(e) {
-    const { g, s, x, y, cx, cy, W, H } = e, dir = cx > W / 2 ? 1 : -1;
-    e.spark(22, '#fff', 5, .6, 4, .75); e.spark(22, '#d84232', 4, .7, 6, .75);
-    const runs = [{ at: .22, a: [cx - dir * s * 4, cy - s * 2.2], b: [cx + dir * s * 2.2, cy + s * 1.2] }, { at: .48, a: [cx + dir * s * 2.2, cy - s * 1.4], b: [cx - dir * s * 4, cy + s * 2] }];
-    const ninja = (px, py, face, alpha, slash) => {
-      g.save(); g.translate(px, py); g.scale(face * s, s); g.globalAlpha = alpha;
-      blob(g, [[-.35, -.35], [-1.5, -.75], [-.95, -.3], [-1.7, -.05], [-.3, .05]], '#d84232', '#3a0d10', .05);
-      blob(g, [[-.4, .1], [-.95, .75], [-.65, .8], [-.1, .35], [.55, .85], [.8, .7], [.3, .05]], '#17132e', '#000', .05);
-      blob(g, [[-.4, .25], [-.5, -.45, .05, -.55], [.55, -.4, .4, .2]], '#242149', '#000', .05);
-      g.beginPath(); g.arc(.12, -.75, .34, 0, TAU); g.fillStyle = '#242149'; g.fill(); g.lineWidth = .05; g.strokeStyle = '#000'; g.stroke();
-      pill(g, .08, -.85, .42, .16, .07, '#ffe0bd'); g.fillStyle = '#000'; g.fillRect(.27, -.82, .07, .09); g.fillRect(.4, -.82, .07, .09);
-      g.translate(.35, -.15); g.rotate(slash);
-      pill(g, -.05, -.07, .34, .14, .05, '#e2b23c', '#3a2008', .03);
-      blob(g, [[.28, -.08], [1.2, -.17, 1.75, -.34], [1.45, .03, .28, .08]], '#f4f3ff', '#4a3f7a', .04);
+  // two cuts, held like a frame from an anime, and only then does he fall apart
+  blade: { dur: 1.6, tint: '#fff', hit: .74, make(e) {
+    const { g, s, x, y, cx, cy, W, H } = e, CUT1 = .24, CUT2 = .36, SPLIT = .74, L = s * 7;
+    const rays = [...Array(34)].map((_, i) => ({ a: i * TAU / 34 + rnd(-.07, .07), r: rnd(1.6, 3), w: rnd(.02, .055) }));
+    e.spark(26, '#fff', 7, .45, 3, SPLIT); e.spark(20, '#d84232', 5, .6, 8, SPLIT);
+    // a cut: thin at both ends, thick in the middle, drawn across the whole board
+    const cut = (angle, k, thick, color, edge) => {
+      if (k <= 0 || thick <= 0) return;
+      g.save(); g.translate(cx, cy); g.rotate(angle);
+      const end = -L + 2 * L * k, mid = (end - L) / 2, half = s * thick;
+      if (edge) blob(g, [[-L, 0], [mid, -half * 1.8, end, 0], [mid, half * 1.8, -L, 0]], edge);
+      blob(g, [[-L, 0], [mid, -half, end, 0], [mid, half, -L, 0]], color);
       g.restore();
     };
+    const speed = (color, alpha) => { for (const r of rays) { g.save(); g.globalAlpha = alpha; g.translate(cx, cy); g.rotate(r.a); blob(g, [[s * r.r, 0], [s * 8, -s * r.w * 4], [s * 8, s * r.w * 4]], color); g.restore(); } };
+    const A = .62, B = -.62;
     return (t, fade, back) => {
-      e.fill('#120c28', .5 * clamp(t / .18) * fade);
-      const a = t - .75;
-      if (a < 0) e.piece(1, t > .5 ? Math.sin(t * 80) * s * .025 : 0);
-      else {
-        const k = a * a * s * 3 + a * s * .6;
-        e.shard([[0, 0], [1, 0], [1, .25], [0, .75]], -k * .7, -a * s * .4 + a * a * s * 2, -a * 1.4, 1 - a * 1.1);
-        e.shard([[1, .25], [1, 1], [0, 1], [0, .75]], k * .7, a * a * s * 3, a * 1.4, 1 - a * 1.1);
-        e.piece(back);
+      const first = t >= CUT1 && t < CUT2, second = t >= CUT2 && t < CUT2 + .13;
+      if (first) { e.fill('#fff', 1); speed('#17132e', 1); e.piece(1, 0, 0, '#17132e'); cut(A, clamp((t - CUT1) / .05), .42, '#17132e', '#d84232'); return; }
+      if (second) { e.fill('#0d0818', 1); speed('#fff', .9); e.piece(1, 0, 0, '#fff'); cut(A, 1, .14, '#fff'); cut(B, clamp((t - CUT2) / .05), .42, '#fff', '#d84232'); return; }
+      e.fill('#120c28', .55 * clamp(t / .15) * fade);
+      const a = t - SPLIT;
+      if (a < 0) {
+        e.piece(1, t > CUT2 ? 0 : Math.sin(t * 90) * s * .03);
+        // the held breath: both cuts stay, closing to hairlines
+        if (t > CUT2) { const thin = Math.max(.035, .16 * (1 - clamp((t - .49) / .18))); cut(A, 1, thin, '#fff', '#d84232'); cut(B, 1, thin, '#fff', '#d84232'); }
+        return;
       }
-      for (const r of runs) {
-        const k = (t - r.at) / .2, shine = 1 - clamp((t - .75) / .25);
-        // the cut stays in the air until it all lands
-        if (k > 0 && shine > 0) { const p = clamp(k), to = [r.a[0] + (r.b[0] - r.a[0]) * p, r.a[1] + (r.b[1] - r.a[1]) * p]; e.line([r.a, to], 'rgba(216,66,50,.6)', s * .18 * shine); e.line([r.a, to], '#fff', s * .06 * shine); }
-        if (k > -.3 && k < 1.35) {
-          const p = ease(clamp(k)), face = Math.sign(r.b[0] - r.a[0]) || 1;
-          for (let i = 3; i >= 0; i--) { const q = clamp(p - i * .09); ninja(r.a[0] + (r.b[0] - r.a[0]) * q, r.a[1] + (r.b[1] - r.a[1]) * q, face, (i ? .18 : 1) * fade * (1 - clamp((k - 1.1) * 4)), -1.1 + clamp(k * 2 - .5) * 2); }
-        }
-      }
-      // last, the slash across the whole board
-      if (a >= 0 && a < .35) { const line = [[cx - s * 7, cy + s * 2.6], [cx + s * 7, cy - s * 2.6]]; e.line(line, 'rgba(216,66,50,.7)', s * .5 * (1 - a / .35)); e.line(line, '#fff', s * .16 * (1 - a / .35)); if (a < .06) e.fill('#fff', .6); }
+      const k = (a * 2.4 + a * a * 5) * s;
+      for (const [pts, dx, dy, turn] of [[[[0, 0], [1, 0], [.5, .5]], 0, -1, -2], [[[1, 0], [1, 1], [.5, .5]], 1, 0, 3], [[[1, 1], [0, 1], [.5, .5]], 0, 1, 2], [[[0, 1], [0, 0], [.5, .5]], -1, 0, -3]])
+        e.shard(pts, dx * k, dy * k + a * a * s * 3, turn * a, 1 - a * 1.5);
+      e.piece(back);
+      cut(A, 1, .5 * (1 - a / .2), '#fff', '#d84232'); cut(B, 1, .5 * (1 - a / .2), '#fff', '#d84232');
+      if (a < .06) e.fill('#fff', .35);
     };
   } },
   // a burning rock falls out of the sky and leaves a crater
-  meteor: { dur: 2.2, tint: '#ff8a1f', hit: .6, make(e) {
-    const { g, s, cx, cy, W } = e, HIT = .6, dir = cx > W / 2 ? 1 : -1, cracks = cracksFrom(e);
+  meteor: { dur: 1.7, tint: '#ff8a1f', hit: .3, make(e) {
+    const { g, s, cx, cy, W } = e, HIT = .3, dir = cx > W / 2 ? 1 : -1, cracks = cracksFrom(e);
     e.spark(40, '#ff8a1f', 7, 1, 8, HIT); e.spark(26, '#ffc21f', 5, .8, 6, HIT); e.spark(26, '#6b5446', 5, 1.2, 12, HIT, s / 7);
     const rock = [[0, -1], [.7, -.72], [1, -.05], [.72, .74], [-.05, 1], [-.78, .65], [-1, -.1], [-.62, -.76]];
     return (t, fade, back) => {
@@ -213,7 +192,7 @@ export const SCENES = {
       e.fill('#1a0b14', .45 * clamp(t / .25) * fade);
       cracks(clamp(a / .15), fade, '#ff7a1f');
       if (a < 0) {
-        const drop = Math.max(s * 1.2, Math.min(cy, s * 6.5)), k = (t / HIT) ** 1.6, mx = cx - dir * s * 6.5 * (1 - k), my = cy - drop * (1 - k), r = s * (.6 + .75 * k);
+        const drop = Math.max(s * 1.2, Math.min(cy, s * 6.5)), k = clamp((t - .1) / (HIT - .1)) ** 2, mx = cx - dir * s * 6.5 * (1 - k), my = cy - drop * (1 - k), r = s * (.6 + .75 * k);
         g.save(); g.strokeStyle = '#ff3b1f'; g.lineWidth = s * .07; g.globalAlpha = .5 + .5 * Math.sin(t * 30); g.beginPath(); g.ellipse(cx, cy + s * .2, s * (1.5 - k), s * (.9 - k * .6), 0, 0, TAU); g.stroke(); g.restore();
         e.oval(cx, cy + s * .25, s * .9 * k, s * .4 * k, '#000', .45);
         e.piece(1, Math.sin(t * 70) * s * .04 * k);
@@ -228,52 +207,6 @@ export const SCENES = {
         e.piece(back);
         impact(e, a, '#ffe7c2', 1.4);
       }
-    };
-  } },
-  // a gorgon rises and looks at him
-  petrify: { dur: 2.4, tint: '#b9b7c6', hit: 1.05, make(e) {
-    const { g, x, y, s, cx, cy, W, H } = e, N = 6, stone = 'rgba(128,126,145,.94)';
-    const dir = cx > W / 2 ? -1 : 1, up = cy < H / 2 ? 1 : -1, mx = cx + dir * s * 2.2, my = cy + up * s * 2.3;
-    const tiles = [];
-    for (let r = 0; r < N; r++) for (let c = 0; c < N; c++) tiles.push({ r, c, at: 1.08 + ((N - r) / N) * .25 + rnd(0, .1), vx: rnd(-.6, .6) * s, turn: rnd(-4, 4) });
-    for (let i = 0; i < 46; i++) e.bit({ x: cx + rnd(-.5, .5) * s, y: y + s * .95, vx: rnd(-2, 2) * s, vy: -rnd(0, 1) * s, at: rnd(1.15, 1.6), life: rnd(.5, .9), r: rnd(.06, .16) * s, color: '#9a98a8' });
-    const gorgon = (t, glare) => {
-      for (let i = 0; i < 9; i++) {
-        const a = -Math.PI + i * Math.PI / 8, w = Math.sin(t * 9 + i * 1.9) * .22, p0 = [Math.cos(a) * .7, Math.sin(a) * .7], p1 = [Math.cos(a + w) * 1.25, Math.sin(a + w) * 1.25], p2 = [Math.cos(a - w * .6) * 1.55, Math.sin(a - w * .6) * 1.55];
-        g.lineCap = 'round'; for (const [lw, col] of [[.3, '#0f3b23'], [.2, i % 2 ? '#3fae5c' : '#2f9350']]) { g.strokeStyle = col; g.lineWidth = lw; g.beginPath(); g.moveTo(...p0); g.quadraticCurveTo(...p1, ...p2); g.stroke(); }
-        g.beginPath(); g.arc(p2[0], p2[1], .16, 0, TAU); g.fillStyle = '#4cc46c'; g.fill(); g.lineWidth = .04; g.strokeStyle = '#0f3b23'; g.stroke(); g.fillStyle = '#ffd23f'; g.fillRect(p2[0] - .05, p2[1] - .05, .09, .07);
-      }
-      blob(g, [[-.75, -.35], [0, -1, .75, -.35], [.7, .55, 0, .95], [-.7, .55, -.75, -.35]], '#9fd6a0', '#14402a', .07);
-      for (const side of [-1, 1]) {
-        blob(g, [[side * .12, -.12], [side * .35, -.38, .58, -.18].map((v, i) => (i % 2 ? v : Math.abs(v) * side)), [side * .36, .08, side * .12, -.12]], glare > 0 ? '#fff6a0' : '#ffd23f', '#14402a', .05);
-        pill(g, side * .33 - .025, -.25, .05, .24, .02, '#3a0d10');
-        e.line([[side * .08, -.34], [side * .6, -.52]], '#14402a', .09);
-      }
-      blob(g, [[-.34, .36], [0, .52, .34, .36], [0, .82, -.34, .36]], '#3a0d10');
-      for (const side of [-1, 1]) blob(g, [[side * .22, .42], [side * .15, .62], [side * .08, .45]], '#fff');
-    };
-    return (t, fade, back) => {
-      const rise = out(clamp(t / .4)), leave = ease(clamp((t - 1.55) / .45)), glare = clamp((t - .42) / .12) * (1 - clamp((t - 1) / .15)), turned = ease(clamp((t - .5) / .35));
-      e.fill('#0d1f16', .5 * clamp(t / .25) * fade);
-      if (t < 1.1) {
-        e.piece(1, glare * Math.sin(t * 60) * s * .03 * (1 - turned));
-        g.save(); g.beginPath(); g.rect(x, y + s * (1 - turned), s, s * turned); g.clip(); e.piece(1, 0, 0, stone); g.restore();
-        if (t > .82) e.line([[x + s * .5, y + s * .12], [x + s * .38, y + s * .42], [x + s * .6, y + s * .58], [x + s * .44, y + s * .92]], '#2f2b40', s * .045);
-      } else {
-        for (const q of tiles) {
-          const a = Math.max(0, t - q.at), p = [[q.c / N, q.r / N], [(q.c + 1) / N, q.r / N], [(q.c + 1) / N, (q.r + 1) / N], [q.c / N, (q.r + 1) / N]];
-          const fall = Math.min(a * a * s * 7, s * (1 - (q.r + 1) / N) + s * .05);
-          e.shard(p, q.vx * Math.min(a, .45), fall, q.turn * Math.min(a, .3), fade, stone);
-        }
-        e.piece(back);
-      }
-      const hx = mx + dir * s * 2 * leave, hy = my + up * s * 5 * (1 - rise) + up * s * 5 * leave + Math.sin(t * 5) * s * .08;
-      if (glare > 0) for (const side of [-1, 1]) {
-        const ex = hx + side * s * .42, ey = hy - s * .2;
-        g.save(); g.globalAlpha = glare * .55; blob(g, [[ex, ey], [cx - s * .55, cy - s * .1 * up], [cx + s * .55, cy + s * .1 * up]], '#f4ff8a'); g.restore();
-        e.line([[ex, ey], [cx, cy]], `rgba(255,255,255,${glare})`, s * .07);
-      }
-      g.save(); g.globalAlpha = fade; g.translate(hx, hy); g.scale(s * 1.05, s * 1.05); gorgon(t, glare); g.restore();
     };
   } },
   // an eight-bit ship drops in and blasts him into blocks
@@ -312,41 +245,50 @@ export const SCENES = {
       if (a >= 0 && a < .06) e.fill('#fff', .6);
     };
   } },
-  // a giant cursor picks him up and drops him in the bin
-  deleted: { dur: 2.2, tint: '#1f9d57', hit: 1.2, make(e) {
+  // a cursor grabs him and flings him into the bin, breaking up as he goes
+  deleted: { dur: 1.35, tint: '#1f9d57', hit: .66, make(e) {
     const { g, x, y, s, cx, cy, W, H } = e, dir = cx > W / 2 ? -1 : 1, up = cy < H / 2 ? 1 : -1;
-    const bx = cx + dir * s * 2.8, by = cy + up * s * 2.6;
-    e.spark(30, '#7dffb8', 4, .8, 6, 1.2); e.spark(20, '#fff', 3, .6, 3, 1.2);
-    const cursor = (px, py, press) => { g.save(); g.translate(px, py); g.scale(s * (1 - press * .12), s * (1 - press * .12)); blob(g, [[0, 0], [0, 1.5], [.36, 1.16], [.62, 1.76], [.92, 1.63], [.66, 1.05], [1.16, 1.02]], '#fff', '#17132e', .11); g.restore(); };
+    const bx = cx + dir * s * 1.9, by = cy + up * s * 1.5;
+    e.spark(18, '#7dffb8', 3, .4, 6, .64);
+    const cursor = (px, py, press) => { g.save(); g.translate(px, py); g.scale(s * (.62 - press * .08), s * (.62 - press * .08)); blob(g, [[0, 0], [0, 1.5], [.36, 1.16], [.62, 1.76], [.92, 1.63], [.66, 1.05], [1.16, 1.02]], '#fff', '#17132e', .13); g.restore(); };
     const bin = (open, squash) => {
-      g.save(); g.translate(bx, by + s * .9); g.scale(s * (1 + squash * .18), s * (1 - squash * .18));
-      blob(g, [[-.75, -1.3], [.75, -1.3], [.58, 0], [-.58, 0]], '#2fbf78', '#0b3d25', .09);
-      for (const lx of [-.34, 0, .34]) e.line([[lx, -1.08], [lx * .82, -.22]], '#0b3d25', .11);
-      g.translate(-.85, -1.32); g.rotate(-open * 1.1); pill(g, 0, -.22, 1.7, .26, .1, '#52d997', '#0b3d25', .09); pill(g, .6, -.42, .5, .22, .08, '#52d997', '#0b3d25', .08);
+      g.save(); g.translate(bx, by + s * .5); g.scale(s * .62 * (1 + squash * .3), s * .62 * (1 - squash * .3));
+      blob(g, [[-.75, -1.3], [.75, -1.3], [.58, 0], [-.58, 0]], '#2fbf78', '#0b3d25', .11);
+      for (const lx of [-.34, 0, .34]) e.line([[lx, -1.08], [lx * .82, -.22]], '#0b3d25', .13);
+      g.translate(-.85, -1.32); g.rotate(-open * 1.1); pill(g, 0, -.22, 1.7, .26, .1, '#52d997', '#0b3d25', .11);
+      g.restore();
+    };
+    // him, torn into slices with a green and a violet ghost, wherever he is
+    const glitched = (px, py, scale, amount, t) => {
+      const N = 8, h = s / N, seed = Math.floor(t * 30);
+      g.save(); g.translate(px, py); g.scale(scale, scale);
+      for (const [color, off, alpha] of [['#2fe08a', -.13, .7], ['#9c86ff', .13, .7], ['', 0, 1]]) {
+        const src = e.art(color || undefined), sh = src.height / N;
+        g.globalAlpha = color ? alpha * amount : 1;
+        for (let i = 0; i < N; i++) {
+          const jolt = ((i * 7 + seed * 5) % 9 < 3 ? ((i + seed) % 2 ? .22 : -.22) : 0) * amount;
+          g.drawImage(src, 0, i * sh, src.width, sh, -s / 2 + (off * amount + jolt) * s, -s / 2 + i * h, s, h + .5);
+        }
+      }
       g.restore();
     };
     return (t, fade, back) => {
-      e.fill('#04140c', .55 * clamp(t / .2) * fade);
-      const come = ease(clamp(t / .28)), drag = ease(clamp((t - .6) / .5)), fall = clamp((t - 1.1) / .16), squash = t > 1.22 ? Math.sin(clamp((t - 1.22) / .3) * Math.PI) : 0;
-      g.save(); g.globalAlpha = fade * clamp(t / .2); bin(clamp((t - .7) / .2) * (1 - clamp((t - 1.22) / .08)), squash); g.restore();
-      // where he is: on his square, then hanging from the cursor, then down the bin
-      const kx = cx + (bx - cx) * drag, ky = cy + (by - s * 1.3 - cy) * drag - Math.sin(drag * Math.PI) * s * 1.2;
+      e.fill('#04140c', .45 * clamp(t / .1) * fade);
+      const come = out(clamp(t / .14)), drag = ease(clamp((t - .24) / .3)), fall = clamp((t - .54) / .1), squash = Math.sin(clamp((t - .64) / .16) * Math.PI);
+      g.save(); g.globalAlpha = fade * clamp(t / .08); bin(clamp((t - .28) / .12) * (1 - clamp((t - .63) / .05)), squash); g.restore();
+      const kx = cx + (bx - cx) * drag, ky = cy + (by - s * .75 - cy) * drag - Math.sin(drag * Math.PI) * s * .7;
       if (fall < 1) {
-        const y2 = ky + s * 1.4 * fall * fall, sc = (1 + .25 * clamp((t - .55) / .1)) * (1 - fall * .7);
-        g.save(); g.translate(kx, y2); g.rotate(Math.sin(t * 14) * .18 * (drag > 0 && drag < 1 ? 1 : 0)); g.scale(sc, sc); g.translate(-cx, -cy); e.piece(1); g.restore();
-        if (t > .3 && fall === 0) {
-          const grow = ease(clamp((t - .3) / .16)), half = s * .72 * sc;
-          g.save(); g.setLineDash([s * .18, s * .12]); g.lineDashOffset = -t * s * 2; g.lineWidth = s * .07; g.strokeStyle = '#7dffb8'; g.fillStyle = 'rgba(125,255,184,.22)';
-          g.beginPath(); g.rect(kx - half, y2 - half, half * 2 * grow, half * 2 * grow); g.fill(); g.stroke(); g.restore();
-        }
+        const y2 = ky + s * .7 * fall * fall, sc = 1 - fall * .75, amount = clamp((t - .15) / .06);
+        // afterimages trail behind the drag
+        if (drag > 0 && drag < 1) for (let i = 3; i > 0; i--) { const d = ease(clamp((t - .24 - i * .025) / .3)); e.piece(.22 * (4 - i) / 3, (bx - cx) * d, (by - s * .75 - cy) * d - Math.sin(d * Math.PI) * s * .7, '#2fe08a'); }
+        glitched(kx, y2, sc, amount, t);
+        if (t > .16) { const half = s * .6 * sc; g.save(); g.setLineDash([s * .14, s * .09]); g.lineDashOffset = -t * s * 3; g.lineWidth = s * .05; g.strokeStyle = '#7dffb8'; g.strokeRect(kx - half, y2 - half, half * 2, half * 2); g.restore(); }
       }
-      // the square he left breaks into glitches
-      if (t > .6 && t < 1.7) for (let i = 0; i < 6; i++) { g.fillStyle = i % 2 ? 'rgba(125,255,184,.6)' : 'rgba(156,134,255,.6)'; g.fillRect(x + rnd(-.3, .3) * s, y + rnd(0, .9) * s, s * rnd(.3, 1), s * .08); }
-      if (t > 1.15) e.piece(back);
-      const leave = ease(clamp((t - 1.3) / .45));
-      const px = t < .6 ? cx + dir * s * 5 * (1 - come) : kx + dir * s * 5 * leave, py = t < .6 ? cy + up * s * 5 * (1 - come) : ky + up * s * 5 * leave;
-      g.save(); g.globalAlpha = fade; cursor(px, py, t > .3 && t < .42 || t > .55 && t < 1.1 ? 1 : 0); g.restore();
-      impact(e, t - 1.22, '#7dffb8', .7);
+      if (t > .64) e.piece(back);
+      const leave = clamp((t - .58) / .2) ** 2;
+      const px = t < .24 ? cx + dir * s * 3 * (1 - come) : kx + dir * s * 5 * leave, py = t < .24 ? cy + up * s * 3 * (1 - come) : ky + up * s * 5 * leave;
+      if (leave < 1) { g.save(); g.globalAlpha = fade; cursor(px + s * .06, py + s * .06, t > .16 && t < .56 ? 1 : 0); g.restore(); }
+      impact(e, t - .66, '#7dffb8', .45);
     };
   } },
   // the board turns to graveyard, and two great hands take him down

@@ -60,6 +60,28 @@ function tools(g, box, king, W, H, bits) {
    Each gets the tools and returns draw(time, fade, back): `back` rises from 0 to 1 when the king returns. */
 const F = {
   ...SCENES,
+  petrify: { dur: 2.4, tint: '#b9b7c6', make(e) {
+    const { g, x, y, s } = e, N = 6, stone = 'rgba(128,126,145,.92)';
+    const tiles = [];
+    for (let r = 0; r < N; r++) for (let c = 0; c < N; c++) tiles.push({ r, c, at: 1 + (r / N) * .35 + rnd(0, .1), vx: rnd(-.25, .25) * s, turn: rnd(-3, 3) });
+    for (let i = 0; i < 30; i++) e.bit({ x: e.cx + rnd(-.4, .4) * s, y: y + s * .95, vx: rnd(-.8, .8) * s, vy: -rnd(0, .5) * s, at: rnd(1.1, 1.6), life: rnd(.4, .8), r: rnd(.04, .1) * s, color: 'rgba(160,156,175,.7)', grav: s * .4 });
+    return (t, fade, back) => {
+      const up = clamp(t / .75);
+      if (t < 1) {
+        e.piece(1);
+        g.save(); g.beginPath(); g.rect(x, y + s * (1 - up), s, s * up); g.clip(); e.piece(1, 0, 0, stone); g.restore();
+        if (up < 1) e.line([[x + s * .1, y + s * (1 - up)], [x + s * .9, y + s * (1 - up)]], '#e8e6f2', s * .03);
+        if (t > .8) e.line([[x + s * .5, y + s * .2], [x + s * .42, y + s * .45], [x + s * .56, y + s * .6], [x + s * .46, y + s * .85]], '#2f2b40', s * .025);
+      } else {
+        for (const q of tiles) {
+          const a = Math.max(0, t - q.at), p = [[q.c / N, q.r / N], [(q.c + 1) / N, q.r / N], [(q.c + 1) / N, (q.r + 1) / N], [q.c / N, (q.r + 1) / N]];
+          const fall = Math.min(a * a * s * 6, s * (1 - (q.r + 1) / N) + s * .02);
+          e.shard(p, q.vx * Math.min(a, .35), fall, q.turn * Math.min(a, .25), 1 - (a - .3) * 2.5, stone);
+        }
+        e.piece(back);
+      }
+    };
+  } },
   lightning: { dur: 1.9, tint: '#fff6b0', make(e) {
     const { s, cx, cy } = e;
     const bolt = (x0, y0, x1, y1, n, sway) => Array.from({ length: n + 1 }, (_, i) => [x0 + (x1 - x0) * i / n + (i && i < n ? rnd(-sway, sway) : 0), y0 + (y1 - y0) * i / n]);
