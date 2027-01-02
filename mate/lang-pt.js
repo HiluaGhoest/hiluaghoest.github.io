@@ -12,7 +12,7 @@ export default {
   '+1 {name} shard': '+1 fragmento de {name}',
   'Shards': 'Fragmentos',
   'Trail': 'Rastro',
-  'Card background': 'Fundo do cartão',
+  'Card background': 'Fundo do cartão', 'Card overlay': 'Efeito do cartão', 'Card border': 'Borda do cartão', 'No overlay': 'Sem efeito',
   'Opens after {name}': 'Abre depois de {name}',
   'Today': 'Hoje',
   'A shard drops at each quarter of your daily goal. Which one depends on the puzzles you solved to earn it.': 'Um fragmento cai a cada quarto da sua meta diária. Qual deles depende dos quebra-cabeças que você resolveu para ganhá-lo.',

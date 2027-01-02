@@ -49,14 +49,12 @@ header:has(.chip.test) .chip.lvl{display:none}
 .mascot[data-skin=crystal][data-act=win] .m-body{animation:hop .6s ease-out 2}
 .mascot[data-skin=cosmic][data-act=win] .m-body{animation:float 1.8s ease-in-out}
 .mascot[data-skin=phoenix][data-act=win] .m-body{animation:charge .7s ease-out 2;transform-origin:60px 110px}
-.pcard:is(.fr-foil,.fr-holo,.fr-galaxy,.fr-velvet){border:4px solid var(--f);box-shadow:0 5px 0 var(--f2),0 0 16px var(--f3);color:var(--ct);background:var(--card-bg)}
-.pcard:is(.fr-foil,.fr-holo,.fr-galaxy,.fr-velvet) small{color:var(--ct)}
-.pcard:is(.fr-foil,.fr-holo,.fr-galaxy,.fr-velvet)::after{content:"";position:absolute;top:0;left:0;width:260%;height:100%;pointer-events:none;background:linear-gradient(115deg,transparent 38%,rgba(255,255,255,.55) 50%,transparent 62%);will-change:transform;animation:slideover 3.2s ease-in-out infinite}
+.pcard:is(.fr-foil,.fr-holo,.fr-galaxy,.fr-velvet):not(.dressed){border-color:transparent;box-shadow:0 5px 0 var(--f2),0 0 16px var(--f3);color:var(--ct);background:var(--card-bg)}
+.pcard:is(.fr-foil,.fr-holo,.fr-galaxy,.fr-velvet):not(.dressed) small{color:var(--ct)}
 .fr-foil{--f:#7a4a00;--f2:#4f3000;--f3:rgba(255,190,50,.6);--ct:#2e1d00;--card-bg:linear-gradient(120deg,#c58c14,#ffd75e 30%,#d39a20 55%,#ffe99a 80%,#c58c14)}
 .fr-holo{--f:#fff;--f2:#a98be8;--f3:rgba(170,140,255,.6);--ct:#241a4d;--card-bg:linear-gradient(115deg,#ff9ad5,#ffd98a 22%,#9affc4 44%,#8ad8ff 66%,#c4a0ff 88%,#ff9ad5)}
 .fr-galaxy{--f:#59d9ff;--f2:#1d6f99;--f3:rgba(89,217,255,.55);--ct:#fff;--card-bg:radial-gradient(#fff 1px,transparent 1.6px) 0 0/29px 23px,radial-gradient(circle at 80% 20%,#a23fb8,transparent 45%),radial-gradient(circle at 15% 90%,#2b7fd0,transparent 45%),#15103a}
 .fr-velvet{--f:#ffc53d;--f2:#a96f00;--f3:rgba(255,197,61,.45);--ct:#ffe9a8;--card-bg:repeating-linear-gradient(45deg,rgba(255,197,61,.12) 0 2px,transparent 2px 14px),linear-gradient(140deg,#7d1f46,#4a0f2c)}
-.sw-frame:is(.fr-foil,.fr-holo,.fr-galaxy,.fr-velvet) i{background:var(--card-bg)}
 /* Phones pay for every moving or masked layer while pieces slide. So the glow is two soft shadows, drawn once,
    and movement is only one of them fading over the other: the colours seem to travel round the board. */
 .aglow,.asheen{display:none;position:absolute;pointer-events:none}

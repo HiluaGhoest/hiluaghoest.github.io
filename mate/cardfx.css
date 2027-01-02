@@ -1,0 +1,131 @@
+/* The player card's three parts. Only transform, opacity and background position move. */
+.pcard{overflow:visible}
+.pcard>.back{position:absolute;inset:0;border-radius:inherit;overflow:hidden;z-index:0;pointer-events:none}
+.pcard>:not(.back):not(.edge){position:relative;z-index:1}
+.pcard.dressed{color:#fff;text-shadow:0 1px 4px #000,0 0 3px #000}
+.pcard.dressed small{color:#fff}
+.back .dusk,.back .scene,.back .scene i,.back .drift,.back .drift i{position:absolute;display:block}
+.back .dusk,.back .scene,.back .drift{inset:0}
+.back .dusk{background:linear-gradient(120deg,#2a1c68,#4a34a8)}
+.back .scene i{inset:0}
+.back .scene .shade{background:linear-gradient(90deg,rgba(6,8,26,.5),rgba(6,8,26,.22) 55%,transparent 78%)}
+.scene .still,.scene .sway,.scene .branch{background-size:100% 100%}
+.scene .roll{right:auto;width:calc(100% + var(--w));background-size:var(--w) 100%;animation:c-roll var(--t) linear infinite}
+.scene .roll.rev{animation-direction:reverse}
+@keyframes c-roll{to{transform:translateX(calc(-1 * var(--w)))}}
+.scene .rise,.drift .rise{top:0;bottom:calc(-1 * var(--h));background-size:auto var(--h);animation:c-rise var(--t) linear infinite}
+@keyframes c-rise{to{transform:translateY(calc(-1 * var(--h)))}}
+.scene .bolt{left:auto;width:80px;background-size:100% 100%;opacity:0}
+.scene .bolt.a{right:20%;animation:c-strike-a 7s linear infinite}
+.scene .bolt.b{right:2%;animation:c-strike-b 7s linear infinite}
+.scene .sheet{background:radial-gradient(120% 160% at 78% 0,#bfe4ff,transparent 65%);opacity:0;animation:c-sheet 7s linear infinite}
+@keyframes c-strike-a{0%,7%,17%,100%{opacity:0}8%,9.5%{opacity:1}10.5%{opacity:.2}11.5%,13%{opacity:1}}
+@keyframes c-strike-b{0%,56%,64%,100%{opacity:0}57%{opacity:1}58%{opacity:.15}59%,60.5%{opacity:1}}
+@keyframes c-sheet{0%,7%,18%,33%,36%,56%,62%,100%{opacity:0}8%{opacity:.75}10.5%{opacity:.1}11.5%{opacity:.55}34%{opacity:.25}57%{opacity:.5}}
+.scene .aurora{top:-40%;bottom:35%;border-radius:50%;opacity:.55}
+.scene .aurora.one{background:radial-gradient(50% 50% at 50% 60%,rgba(70,255,190,.85),transparent 70%);animation:c-aurora 7s ease-in-out infinite alternate}
+.scene .aurora.two{background:radial-gradient(35% 45% at 70% 55%,rgba(150,110,255,.85),transparent 70%);animation:c-aurora 11s ease-in-out infinite alternate-reverse}
+@keyframes c-aurora{from{transform:translateX(-14%) skewX(-18deg);opacity:.3}to{transform:translateX(16%) skewX(14deg);opacity:.75}}
+.scene .drips{background-size:120px 100%;animation:c-drips 3.2s ease-in-out infinite alternate;transform-origin:top}
+@keyframes c-drips{from{transform:scaleY(.75)}to{transform:scaleY(1.15)}}
+.scene .rays{background:repeating-linear-gradient(112deg,transparent 0 26px,rgba(240,255,190,.2) 30px 44px,transparent 50px 78px);animation:c-glow 5s ease-in-out infinite alternate}
+@keyframes c-glow{from{opacity:.35}to{opacity:1}}
+.scene .sway{transform-origin:bottom;animation:c-sway 6s ease-in-out infinite alternate}
+@keyframes c-sway{from{transform:skewX(-2.500deg)}to{transform:skewX(2.500deg)}}
+.scene .moon{background:radial-gradient(circle 17px at 66% 46%,#fff3d6 96%,transparent),radial-gradient(circle 34px at 66% 46%,rgba(255,230,200,.4),transparent);animation:c-glow 4s ease-in-out infinite alternate}
+.scene .shimmer{right:auto;width:calc(100% + 76px);background-size:76px 100%;animation:c-shimmer 5s ease-in-out infinite alternate}
+@keyframes c-shimmer{from{transform:translateX(-40px);opacity:.25}to{transform:translateX(0);opacity:.9}}
+.scene .branch{transform-origin:100% 10%;animation:c-branch 4.5s ease-in-out infinite alternate}
+@keyframes c-branch{from{transform:rotate(-1.200deg)}to{transform:rotate(1.600deg)}}
+.scene .nebula{background:radial-gradient(38% 80% at 28% 80%,rgba(255,80,200,.5),transparent),radial-gradient(34% 90% at 72% 20%,rgba(40,200,255,.5),transparent);animation:c-nebula 8s ease-in-out infinite alternate}
+@keyframes c-nebula{from{transform:scale(1);opacity:.6}to{transform:scale(1.25) translateX(4%);opacity:1}}
+.scene .planet{left:60%;right:auto;top:8px;bottom:auto;width:60px;height:50px;animation:c-bob 5s ease-in-out infinite alternate}
+@keyframes c-bob{from{transform:translateY(-4px)}to{transform:translateY(7px)}}
+.scene .comet{left:100%;right:auto;top:10%;bottom:auto;width:70px;height:2px;background:linear-gradient(90deg,#fff,rgba(120,220,255,0));transform:rotate(-16deg);animation:c-comet 6s linear infinite}
+@keyframes c-comet{0%,60%{transform:translate(0,0) rotate(-16deg)}80%,100%{transform:translate(-520px,150px) rotate(-16deg)}}
+.back .works svg,.back .seams svg{display:block;width:100%;height:100%}
+.scene .pendulum{left:63%;right:auto;bottom:-8px;width:30px;background-size:100% 100%;transform-origin:50% 0;animation:c-swing 1.6s ease-in-out infinite alternate}
+@keyframes c-swing{from{transform:rotate(22deg)}to{transform:rotate(-22deg)}}
+.spin{animation:c-spin var(--t) linear infinite}
+.spin.back{animation-direction:reverse}
+@keyframes c-spin{to{transform:rotate(360deg)}}
+.scene .sun{background:radial-gradient(circle 24px at 84% 62%,#d9573a 96%,transparent)}
+.seams .glint{stroke-dasharray:18 200;stroke-dashoffset:18;animation:c-run 4s linear var(--d) infinite}
+@keyframes c-run{0%{stroke-dashoffset:18}45%,100%{stroke-dashoffset:-100}}
+
+.drift i{inset:0}
+.drift .pour{top:-60px;right:-60px;background-size:60px 60px;animation:c-pour .75s linear infinite}
+@keyframes c-pour{to{transform:translate(-23px,60px)}}
+.drift .fall{left:-20px;right:-20px;top:calc(-1 * var(--h));background-size:auto var(--h);animation:c-fall var(--t) linear infinite}
+.drift .fall.sway{animation-name:c-flutter}
+@keyframes c-fall{to{transform:translateY(var(--h))}}
+@keyframes c-flutter{25%{transform:translate(9px,calc(var(--h) * .25))}50%{transform:translate(0,calc(var(--h) * .5))}75%{transform:translate(-9px,calc(var(--h) * .75))}100%{transform:translate(0,var(--h))}}
+.drift .wander.one{animation:c-wander 5s ease-in-out infinite alternate}
+.drift .wander.two{animation:c-wander 7s ease-in-out infinite alternate-reverse}
+@keyframes c-wander{0%{transform:translate(-9px,5px);opacity:.25}35%{opacity:1}60%{transform:translate(6px,-7px);opacity:.4}100%{transform:translate(12px,4px);opacity:1}}
+.drift .shoot{left:auto;right:-60px;bottom:auto;width:60px;height:30px;background-size:100% 100%;opacity:0}
+.drift .shoot.one{top:0;animation:c-shoot 4.5s linear infinite}
+.drift .shoot.two{top:34px;animation:c-shoot 4.5s linear 2.1s infinite}
+@keyframes c-shoot{0%{opacity:0;transform:translate(0,0) scaleX(-1) rotate(0)}4%{opacity:1}26%{opacity:0;transform:translate(-330px,40px) scaleX(-1)}100%{opacity:0;transform:translate(-330px,40px) scaleX(-1)}}
+.drift .twinkle{animation:c-glow 1.4s ease-in-out infinite alternate}
+
+.edge{position:absolute;inset:-3px;z-index:2;pointer-events:none;display:block;text-shadow:none}
+.edge i{position:absolute;display:block}
+.edge .rim{inset:0;border-radius:inherit;border:var(--w) solid transparent;-webkit-mask:linear-gradient(#000 0 0) padding-box,linear-gradient(#000 0 0);-webkit-mask-composite:xor;mask-composite:exclude}
+.pcard>.edge{border-radius:calc(20px + 2px)}
+.edge .rim{background-origin:border-box!important;background-clip:border-box!important}
+.edge .rim.sheen{background:linear-gradient(115deg,transparent 45%,#fff 50%,transparent 55%) 100% 0/300% 100% no-repeat;animation:c-sweep 3.5s linear infinite}
+@keyframes c-sweep{0%,60%{background-position:100% 0}85%,100%{background-position:0 0}}
+.edge .rim.shift{background-size:220% 100%!important;animation:c-shift 5s linear infinite alternate}
+@keyframes c-shift{to{background-position:100% 0}}
+.edge svg{position:absolute;overflow:visible}
+.edge .c{width:36px;height:36px}
+.edge .tl{left:-7px;top:-7px}
+.edge .tr{right:-7px;top:-7px}
+.edge .bl{left:-7px;bottom:-7px}
+.edge .br{right:-7px;bottom:-7px}
+/* corner art is drawn for the top left and turned for the others */
+.ed-bronze .c.tr,.ed-silver .c.tr,.ed-gold .c.tr,.ed-royal .c.tr,.ed-forest .c.tr,.ed-blossom .c.tr{transform:scaleX(-1)}
+.ed-bronze .c.bl,.ed-silver .c.bl,.ed-gold .c.bl,.ed-royal .c.bl,.ed-blossom .c.bl{transform:scaleY(-1)}
+.ed-bronze .c.br,.ed-silver .c.br,.ed-gold .c.br,.ed-royal .c.br,.ed-blossom .c.br,.ed-kintsugi .c.br,.ed-venom .c.br{transform:scale(-1,-1)}
+.ed-forest .c.br{transform:scaleX(-1)}
+.edge .crest{left:calc(50% - 30px);top:-12px;width:60px;height:24px}
+.edge .crest.high{top:-18px;height:31px}
+.ed-storm .c.tl,.ed-storm .c.br{width:46px;height:40px}
+.ed-storm .c.tl{left:-12px;top:-14px}
+.ed-storm .c.br{right:-12px;bottom:-12px;transform:scaleX(-1)}
+.ed-storm .c.tr{right:-9px;top:-10px;animation:c-crackle 2.3s steps(1) infinite}
+.ed-storm .c.bl{left:-9px;bottom:-10px;transform:scale(-1,-1);animation:c-crackle 2.3s steps(1) 1.1s infinite}
+@keyframes c-crackle{0%,100%{opacity:1}40%,52%{opacity:.25}46%,58%{opacity:1}}
+.edge .run{left:26px;right:24px;width:calc(100% - 50px);height:14px;top:-7px}
+.edge .zap{stroke-dasharray:30 200;stroke-dashoffset:30;animation:c-zap 3.5s linear infinite}
+@keyframes c-zap{0%,40%{stroke-dashoffset:30}58%,100%{stroke-dashoffset:-100}}
+.edge .strip{left:18px;right:18px;top:var(--w);height:11px;background-repeat:repeat-x;background-position:0 -1px;background-size:auto 11px;transform-origin:top}
+.edge .strip.slime{height:12px;background-size:auto 12px;animation:c-drips 3.2s ease-in-out infinite alternate}
+.edge .tassel{width:16px;height:26px;bottom:-14px;transform-origin:50% 0;animation:c-swing 2.4s ease-in-out infinite alternate}
+.edge .tassel.bl{left:-6px}.edge .tassel.br{right:-6px;animation-delay:-.9s}
+.edge .glimmer{width:12px;height:12px;background:#fff;clip-path:polygon(50% 0,60% 40%,100% 50%,60% 60%,50% 100%,40% 60%,0 50%,40% 40%);animation:c-glimmer 3s ease-in-out infinite}
+.edge .glimmer.a{left:22%;top:-5px}.edge .glimmer.b{left:68%;bottom:-6px;animation-delay:1.2s}.edge .glimmer.c{left:46%;top:-6px;animation-delay:2.1s}
+@keyframes c-glimmer{0%,55%,100%{transform:scale(0)}72%{transform:scale(1.3) rotate(45deg)}}
+.edge .plop{width:5px;height:7px;top:11px;border-radius:50% 50% 50% 50%/65% 65% 35% 35%;background:#8fdc4a;animation:c-plop 2.6s ease-in infinite}
+.edge .plop.a{left:31%}.edge .plop.b{left:72%;animation-delay:1.3s}
+@keyframes c-plop{0%,45%{opacity:0;transform:translateY(-4px) scale(.3)}55%{opacity:1;transform:translateY(0)}100%{opacity:0;transform:translateY(46px) scale(.9,1.3)}}
+.edge .petal{width:9px;height:7px;top:0;border-radius:80% 0 80% 0;background:#ffb3d0;animation:c-petal 4s linear infinite}
+.edge .petal.a{left:12px}.edge .petal.b{left:84%;animation-delay:2s}
+@keyframes c-petal{0%{opacity:0;transform:translate(0,0) rotate(0)}15%{opacity:1}100%{opacity:0;transform:translate(26px,62px) rotate(320deg)}}
+.edge .orbiter{left:0;top:0;width:8px;height:8px;margin:-2px;border-radius:50%;background:#fff;box-shadow:0 0 8px 3px #9fe8ff;offset-path:border-box;animation:c-orbit 7s linear infinite}
+.edge .orbiter.late{animation-delay:-3.5s;box-shadow:0 0 8px 3px #ff9ae0}
+@keyframes c-orbit{to{offset-distance:100%}}
+.edge .orbiter{offset-path:inset(2px round 20px)}
+
+/* the little pictures in the Style screen stand still */
+.sw.sw-card{position:relative;overflow:visible;border-radius:12px;width:72px;height:40px;background:linear-gradient(120deg,#2a1c68,#4a34a8)}
+.sw.sw-card>.back{position:absolute;inset:0;border-radius:12px;overflow:hidden}
+.sw.sw-card>.edge{border-radius:14px;--w:4px!important}
+.sw.sw-card>.edge .c{width:20px;height:20px}
+.sw.sw-card>.edge .tl{left:-4px;top:-4px}.sw.sw-card>.edge .tr{right:-4px;top:-4px}.sw.sw-card>.edge .bl{left:-4px;bottom:-4px}.sw.sw-card>.edge .br{right:-4px;bottom:-4px}
+.sw.sw-card>.edge .crest{left:calc(50% - 15px);top:-6px;width:30px;height:12px}
+.sw.sw-card>.edge .strip,.sw.sw-card>.edge .plop,.sw.sw-card>.edge .petal,.sw.sw-card>.edge .orbiter{display:none}
+.sw.sw-card .scene i,.sw.sw-card .drift i,.sw.sw-card .edge *,.sw.sw-card .spin{animation-play-state:paused!important}
+.sw.sw-card .scene .bolt.a{animation-delay:-.6s}.sw.sw-card .drift .shoot.one{animation-delay:-.5s}
+@media (prefers-reduced-motion:reduce){.pcard .back i,.pcard .edge *,.pcard .spin{animation:none!important}}

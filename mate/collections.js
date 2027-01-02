@@ -100,10 +100,6 @@ const TRAIL = {
 const frostStand = `<ellipse cx="35" cy="82" rx="34" ry="6" fill="#0a1638" opacity=".35"/>
   <path d="M8 60h54l6 20H2z" fill="#6fb4e6"/><path d="M8 60h54l-6 7H14z" fill="#d9f2ff"/><path d="M14 67h18l-8 13H2z" fill="#a8dcf7"/><path d="M50 67l18 13H44z" fill="#4a8fc9"/>
   <path d="M6 58q8-6 14-2q8-7 17-1q10-6 18 0q8-3 11 3q-2 5-8 2l-3 8-4-8-14 1-3 12-4-12-15 1-3 7-2-9q-6 1-4-2z" fill="#fff"/>`;
-const frostCard = `<svg xmlns="http://www.w3.org/2000/svg" width="380" height="80" viewBox="0 0 380 80" preserveAspectRatio="xMidYMid slice"><rect width="380" height="80" fill="#14305c"/>
-  <path d="M0 80L46 22 86 80zM60 80l70-48 52 48z" fill="#1f4c84"/><path d="M46 22l14 58H28zM130 32l10 48h-34z" fill="#2c66a3"/><path d="M230 80l64-62 56 62zM310 80l44-38 26 20v18z" fill="#1f4c84"/><path d="M294 18l6 62h-30zM354 42l4 38h-22z" fill="#2c66a3"/>
-  <path d="M0 0h380v7l-14 2-6 14-5-13-40 1-5 20-6-21-60 2-4 11-5-12-70 1-6 24-7-24-55 1-5 13-6-14-64-2-5 17-6-18-22-1z" fill="#dff4ff"/>
-  ${Array.from({ length: 34 }, (_, i) => `<circle cx="${(i * 97.3) % 380}" cy="${18 + (i * 31.7) % 60}" r="${.8 + (i % 3) * .5}" fill="#fff" opacity="${.3 + (i % 4) * .12}"/>`).join('')}</svg>`;
 /* ---------- a queen on a themed stand ---------- */
 const BACK = {
   kintsugi: () => L('M64 30A29 29 0 1 1 52 11', 5, '#17152b', .45) + L('M64 30A29 29 0 1 1 52 11', 1.6, '#ffd257') + many(18, () => C(r() * 70, r() * 70, .6 + r(), '#ffd257')) + seam(zig(-2, 40, 12, 22, 3, 5), .8) + seam(zig(72, 44, -10, 20, 3, 5), .8),
@@ -152,21 +148,8 @@ const statue = theme => {
 };
 
 /* ---------- player card backgrounds ---------- */
-const CARD = {
-  venom: () => '<rect width="380" height="80" fill="#241038"/>' + P('M0 58q40-14 80 0t80 0t80 0t80 0t60 0v22H0z', '#3f8f2a') + P('M0 68q40-12 80 0t80 0t80 0t80 0t60 0v12H0z', '#8fdc4a') + many(16, () => { const x = r() * 380, k = 2 + r() * 6; return C(x, 20 + r() * 40, k, '#8fdc4a', .55); }) + many(9, i => P(`M${i * 44} 0h22v4q-2 ${8 + r() * 18}-6 ${8 + r() * 18}q-4 0-4-14q-6-6-12-2z`, '#8fdc4a', .9)),
-  storm: () => '<rect width="380" height="80" fill="#0e1a3a"/><rect y="40" width="380" height="40" fill="#1a2d5c"/>' + many(12, i => puff(i * 36, 8 + (i % 3) * 5, 13 + r() * 6, i % 2 ? '#33477a' : '#263762', '#6c84bc')) + many(90, () => { const x = r() * 400, y = 22 + r() * 58; return L(`M${x} ${y}l-4 10`, 1, '#8fc4ff', .55); }) + C(300, 46, 40, '#37a7ff', .18) + C(300, 46, 26, '#7fd0ff', .22) + bolt(300, 46, 34, '#eaf8ff', '#1d7fe8') + bolt(352, 52, 18, '#eaf8ff', '#1d7fe8') + bolt(248, 54, 14, '#eaf8ff', '#1d7fe8') + P('M0 80q30-14 60-4t70-2t80 4t90-6t80 2v6z', '#0a1128'),
-  forest: () => '<rect width="380" height="80" fill="#12372a"/>' + many(16, i => P(`M${i * 26 - 10} 80l18-${34 + r() * 30} 18 ${34 + r() * 30}z`, '#1e5b3a')) + many(12, i => P(`M${i * 34} 80l16-${20 + r() * 22} 16 ${20 + r() * 22}z`, '#2f7d46')) + many(26, () => C(r() * 380, 10 + r() * 56, 1.6, '#e8ff9a', .8)) + P('M0 0h380v6q-20 12-40 0t-50 2t-60-2t-70 3t-80-3t-80 2z', '#2f7d46'),
-  blossom: () => '<rect width="380" height="80" fill="#5a2347"/>' + L('M380 6Q300 30 250 14T150 30M300 18q-6 24-30 34M0 74q50-22 110-8', 4, '#8a4a3a') + [[250, 14], [270, 52], [200, 24], [150, 30], [330, 20], [300, 40], [40, 62], [90, 66], [370, 10], [225, 44]].map(([x, y], i) => flower(x, y, 4 + (i % 3) * 1.6, i % 2 ? '#ff9ac1' : '#ffd1e1', '#ffd23f')).join('') + many(22, () => P(`M${r() * 380} ${r() * 80}q6-5 9 2q-5 6-9-2z`, '#ff9ac1', .7)),
-  cosmos: () => '<rect width="380" height="80" fill="#0d0a2a"/>' + [[90, 60, 56, '#8a5bff'], [250, 14, 60, '#36d6ff'], [320, 70, 40, '#ff5fc8']].map(([x, y, k, c]) => many(5, i => C(x, y, k * (1 - i * .18), c, .1))).join('') + many(60, () => C(r() * 380, r() * 80, .5 + r(), '#fff', .9)) + star(150, 20, 6, '#fff') + C(340, 26, 13, '#ffc46b') + `<ellipse cx="340" cy="26" rx="24" ry="6" fill="none" stroke="#ffe9a8" stroke-width="2" transform="rotate(-18 340 26)"/>`,
-  clockwork: () => '<rect width="380" height="80" fill="#3a2110"/>' + gear(30, 70, 30, '#6b4018', '#3a2110', 5) + gear(86, 20, 18, '#8a5a1e', '#3a2110') + gear(320, 20, 34, '#6b4018', '#3a2110', 20) + gear(366, 70, 20, '#8a5a1e', '#3a2110') + gear(270, 68, 14, '#a9702a', '#3a2110', 9) + gear(190, -4, 22, '#5a3514', '#3a2110') + L('M0 4H380M0 76H380', 5, '#c98a2e') + many(16, i => C(12 + i * 24, 4, 1.6, '#3a2110') + C(12 + i * 24, 76, 1.6, '#3a2110')),
-  kintsugi: () => { const A = 'M0 0H96L70 34L88 52L0 66Z', B = 'M250 0H322L300 40L336 80H226L262 44Z', D = 'M322 0H380V80H336L300 40Z', F = 'M88 52L150 60L140 80H70Z';
-    return '<rect width="380" height="80" fill="#1f1b19"/>' + inside(A, P(A, '#24406f') + waves(0, 6, 100, 70, 9, '#b9cbee', .8)) + inside(B, P(B, '#efe6cf') + dots(226, 0, 110, 84, 14, '#274a86')) + inside(D, P(D, '#a63c28') + asanoha(298, 0, 84, 82, 16, '#f3cf7a', .7)) + inside(F, P(F, '#efe6cf') + waves(68, 56, 86, 28, 6, '#274a86', .7))
-      + many(80, () => C(r() * 380, r() * 80, .4 + r(), '#d99f24', .8)) + [zig(96, -2, -26, 36, 4, 6), zig(70, 34, 18, 18, 3, 4), zig(88, 52, -90, 14, 8, 6), zig(88, 52, 62, 8, 5, 5), zig(150, 60, -11, 22, 3, 4), zig(250, -2, 12, 46, 5, 6), zig(262, 44, -36, 38, 4, 6), zig(322, -2, -22, 42, 4, 5), zig(300, 40, 36, 42, 4, 6), zig(88, 52, -18, 30, 3, 4)].map(d => seam(d, 1.8)).join('') + [zig(150, 60, 78, 20, 8, 8), zig(150, 60, 112, -16, 9, 9), zig(70, 34, 46, -36, 5, 8)].map(d => seam(d, .8)).join('') + [[70, 34], [88, 52], [150, 60], [262, 44], [300, 40]].map(([x, y]) => C(x, y, 3.2, '#d99f24') + C(x - 1, y - 1, 1.2, '#fff6c4')).join('') + '<linearGradient id="fade"><stop offset="0" stop-color="#14110f" stop-opacity=".5"/><stop offset=".45" stop-color="#14110f" stop-opacity=".4"/><stop offset=".72" stop-color="#14110f" stop-opacity="0"/></linearGradient><rect width="380" height="80" fill="url(#fade)"/>'; },
-};
-const cardURL = theme => { if (theme === 'frost') return uri(frostCard); rs(15); return 'data:image/svg+xml,' + encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" width="380" height="80" viewBox="0 0 380 80">${CARD[theme]()}</svg>`); };
 
-const statues = {}, cards = {};
+const statues = {};
 export const statueLayers = theme => (statues[theme] ||= statue(theme));
-export const cardArt = theme => (cards[theme] ||= cardURL(theme));
 // One stretch of a trail, in a space where a square is 62 wide. `end` is set on the last stretch.
 export const trailArt = (theme, a, b, end, at) => { span = at || { t0: 0, t1: 1, d0: 0, i: 0 }; return TRAIL[theme](a, b, end); };

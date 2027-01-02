@@ -1361,7 +1361,7 @@ V.init({ store, save, play, go, startMode, setGoal, setName, newSet: theme => { 
 Style.init({ store, save, equip });
 board.init({ store });
 haptics.init(store);
-Perf.watch(() => Object.fromEntries(['mascot', 'aura', 'board', 'texture', 'pieces', 'finish', 'glow', 'finisher', 'swap', 'trail', 'statue', 'cardbg', 'slide', 'sound', 'speak', 'autoNext', 'autoExplain', 'autoExplainSolved'].map(k => [k, store[k]])));
+Perf.watch(() => Object.fromEntries(['mascot', 'aura', 'board', 'texture', 'pieces', 'finish', 'glow', 'finisher', 'swap', 'trail', 'statue', 'cardbg', 'overlay', 'frame', 'slide', 'sound', 'speak', 'autoNext', 'autoExplain', 'autoExplainSolved'].map(k => [k, store[k]])));
 settings.init({ store, save: saveNow, changed, read, sfx, paintBars, freeze: () => (frozen = true) });
 Style.bind();
 // A new version installs behind the running one. Offer the restart once it has taken over.

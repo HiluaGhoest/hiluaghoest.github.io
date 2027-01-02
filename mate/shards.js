@@ -37,6 +37,8 @@ export const REWARDS = [
   { type: 'finish', need: 9, name: tr('Piece finish') },
   { type: 'statue', need: 12, name: tr('Arena statue') },
   { type: 'cardbg', need: 12, name: tr('Card background') },
+  { type: 'overlay', need: 12, name: tr('Card overlay') },
+  { type: 'frame', need: 12, name: tr('Card border') },
 ];
 export const PREFIX = 's-';
 // the key a collection's reward goes by among the other cosmetics

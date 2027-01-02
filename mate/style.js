@@ -3,7 +3,8 @@ import { tr } from './i18n.js';
 import * as P from './progress.js';
 import * as R from './rewards.js';
 import * as A from './art.js';
-import { cardStyle, statueImg, CATALOG, BOARDS, TEXTURES, ARROWS, TITLES, FRAMES, swatch, pieceImg } from './looks.js';
+import * as Card from './cardfx.js';
+import { statueImg, CATALOG, BOARDS, TEXTURES, ARROWS, TITLES, FRAMES, swatch, pieceImg } from './looks.js';
 import * as Swap from './swap.js';
 import * as Shards from './shards.js';
 import { CATEGORIES, PACKS, setup, sample, voicer, finisherSound } from './sound.js';
@@ -17,7 +18,7 @@ export const init = context => (app = context);
 
 const CATS = [['coach', tr('Coach')], ['board', tr('Board')], ['finisher', tr('Animations')], ['effects', tr('Trails')], ['sound', tr('Sound')],
   ['card', tr('Player card')], ['places', tr('Places')], ['shards', tr('Shards')], ['rewards', tr('Rewards')]];
-const HOME = { mascot: 'coach', aura: 'coach', board: 'board', texture: 'board', pieces: 'board', finish: 'board', glow: 'board', finisher: 'finisher', swap: 'finisher', trail: 'effects', sound: 'sound', title: 'card', frame: 'card', cardbg: 'card', statue: 'places', backdrop: 'places' };
+const HOME = { mascot: 'coach', aura: 'coach', board: 'board', texture: 'board', pieces: 'board', finish: 'board', glow: 'board', finisher: 'finisher', swap: 'finisher', trail: 'effects', sound: 'sound', title: 'card', frame: 'card', cardbg: 'card', overlay: 'card', statue: 'places', backdrop: 'places' };
 const names = type => (type === 'texture' ? Object.fromEntries(Object.entries(TEXTURES).map(([k, t]) => [k, t[0]])) : CATALOG[type].items);
 let mine = false;                               // show only what is owned
 let cat = 'coach', pick = null /* { type, key } being looked at */, soundCat = 'move', fresh = new Set();
@@ -36,10 +37,13 @@ export const unseen = s => R.earned(s).filter(id => !s.seenItems.includes(id));
 export function playerCard(s, choice = s) {
   const rank = P.rank(s.rating), won = Object.keys(s.awards).length;
   const shown = (s.showcase.length ? s.showcase.filter(id => s.awards[id]) : Object.keys(s.awards).slice(-3)).slice(0, 3);
-  return `<span class="pcard fr-${choice.frame}${choice.cardbg && choice.cardbg !== 'none' ? ' painted' : ''}"${cardStyle(choice.cardbg || 'none')}><span class="face">${A.mascot('idle', '', choice.mascot, choice.aura)}</span>
+  const scene = Card.backdrop(choice.cardbg), over = Card.drift(choice.overlay);
+  // an overlay on a plain card gets an evening sky behind it, or pale snow would vanish into the card
+  const back = scene || over ? `<span class="back">${scene || '<span class="dusk"></span>'}${over}</span>` : '';
+  return `<span class="pcard fr-${choice.frame}${back ? ' dressed' : ''}">${back}<span class="face">${A.mascot('idle', '', choice.mascot, choice.aura)}</span>
     <span class="who"><strong>${s.name ? `${s.name} · ` : ''}${TITLES[choice.title] || TITLES.newcomer}</strong><small>${tr('{rank} {rating} · {n} of {total} trophies', { rank: rank.name, rating: s.rating, n: won, total: R.ACHIEVEMENTS.length })}</small>
     <span class="meter"><i style="width:${rank.part * 100}%"></i></span></span>
-    <span class="cups">${[0, 1, 2].map(i => `<i>${shown[i] ? A.medal(shown[i]) : ''}</i>`).join('')}</span></span>`;
+    <span class="cups">${[0, 1, 2].map(i => `<i>${shown[i] ? A.medal(shown[i]) : ''}</i>`).join('')}</span>${Card.edge(choice.frame)}</span>`;
 }
 
 /* ---------- previews ---------- */
@@ -148,7 +152,7 @@ function body() {
       + tiles('sound', tr('Pack for {name}', { name: CATEGORIES[soundCat].toLowerCase() }))
       + (s.sound ? '' : `<p class="small">${tr('All sound is switched off in Settings.')}</p>`);
   }
-  if (cat === 'card') return tiles('title', tr('Title'), 'two') + tiles('frame') + tiles('cardbg') + `<h2 class="group">${tr('Trophies on your card')}</h2>`
+  if (cat === 'card') return tiles('title', tr('Title'), 'two') + tiles('cardbg') + tiles('overlay') + tiles('frame') + `<h2 class="group">${tr('Trophies on your card')}</h2>`
     + (Object.keys(s.awards).length ? `<p class="small">${tr('Pick up to three.')}</p><div class="pickcups">${R.ACHIEVEMENTS.filter(a => s.awards[a.id]).map(a =>
       `<button data-cup="${a.id}" aria-pressed="${s.showcase.includes(a.id)}" aria-label="${a.name}">${A.medal(a.id)}</button>`).join('')}</div>` : `<p class="small">${tr('Earn a trophy and you can show it here.')}</p>`);
   if (cat === 'shards') return shardList(s);

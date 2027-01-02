@@ -3,7 +3,8 @@ import { SWAPS } from './swap.js';
 import { tr } from './i18n.js';
 import PIECES from './pieces.js';
 import * as Shards from './shards.js';
-import { finishSVG, statueLayers, cardArt } from './collections.js';
+import { finishSVG, statueLayers } from './collections.js';
+import * as Card from './cardfx.js';
 import { draw, made } from './finishes.js';
 import { mascot, scenery, AURAS, PLACES, SKINS, icon } from './art.js';
 import { TRAILS, FINISHERS } from './effects.js';
@@ -87,16 +88,16 @@ export const ARROWS = { orange: [tr('Orange'), '#f08a14'], green: [tr('Green'), 
   violet: [tr('Violet'), '#6a4cf0'], pink: [tr('Pink'), '#e0368f'], yellow: [tr('Yellow'), '#e8b400'], teal: [tr('Teal'), '#0f9d9a'] };
 export const TITLES = { newcomer: tr('Newcomer'), challenger: tr('Challenger'), strategist: tr('Strategist'), relentless: tr('Relentless'),
   unstoppable: tr('Unstoppable'), grandmaster: tr('Grandmaster'), eternal: tr('Eternal Flame') };
-export const FRAMES = { plain: tr('Plain'), bronze: tr('Bronze'), silver: tr('Silver'), gold: tr('Gold'), royal: tr('Royal'), foil: tr('Gold foil'), holo: tr('Holographic'), galaxy: tr('Galaxy'), velvet: tr('Royal velvet') };
+export const FRAMES = { plain: tr('Plain'), bronze: tr('Bronze'), silver: tr('Silver'), gold: tr('Gold'), royal: tr('Royal'), foil: tr('Gold foil'), holo: tr('Holographic'), galaxy: tr('Galaxy'), velvet: tr('Royal velvet'), ...Shards.named(c => c.name) };
 export const STATUES = { none: tr('No statue'), ...Shards.named(c => c.name) };
 export const CARDBGS = { none: tr('No background'), ...Shards.named(c => c.name) };
+export const OVERLAYS = { none: tr('No overlay'), ...Shards.named(c => c.name) };
 const art = key => key.slice(Shards.PREFIX.length);
 export const statueImg = key => {
   if (!STATUES[key] || key === 'none') return '';
   const theme = art(key), parts = statueLayers(theme), img = (name, cls = name) => (parts[name] ? `<img class="${cls}" src="${parts[name]}" alt="" draggable="false">` : '');
   return `<span class="statue st-${theme}" aria-hidden="true">${img('back')}${img('spin')}${img('queen')}${img('front')}${img('air', 'air')}${img('air', 'air late')}</span>`;
 };
-export const cardStyle = key => (CARDBGS[key] && key !== 'none' ? ` style="--art:url('${cardArt(art(key)).replaceAll("'", '%27')}');--c:${Shards.COLLECTIONS.find(c => c.id === art(key)).color}"` : '');
 export const BACKDROPS = { auto: tr('Follow my stage'), ...PLACES };
 // Every kind of cosmetic, its choices, and what "nothing special" is.
 export const CATALOG = {
@@ -106,7 +107,8 @@ export const CATALOG = {
   finish: { kind: tr('Piece finish'), items: FINISHES, base: 'none' }, glow: { kind: tr('Board glow'), items: GLOWS, base: 'none' },
   finisher: { kind: tr('Checkmate finisher'), items: FINISHERS, base: 'shatter' }, swap: { kind: tr('Board swap'), items: SWAPS, base: 'none' }, trail: { kind: tr('Move trail'), items: TRAILS, base: 'off' },
   sound: { kind: tr('Sound pack'), items: PACKS, base: 'classic' }, title: { kind: tr('Player title'), items: TITLES, base: 'newcomer' },
-  frame: { kind: tr('Card frame'), items: FRAMES, base: 'plain' }, cardbg: { kind: tr('Card background'), items: CARDBGS, base: 'none' },
+  cardbg: { kind: tr('Card background'), items: CARDBGS, base: 'none' }, overlay: { kind: tr('Card overlay'), items: OVERLAYS, base: 'none' },
+  frame: { kind: tr('Card border'), items: FRAMES, base: 'plain' },
   statue: { kind: tr('Arena statue'), items: STATUES, base: 'none' }, backdrop: { kind: tr('Home backdrop'), items: BACKDROPS, base: 'auto' },
 };
 export const KINDS = Object.fromEntries(Object.entries(CATALOG).map(([k, c]) => [k, c.kind]));
@@ -154,10 +156,13 @@ export function swatch(type, key, store) {
   if (type === 'trail') return `<span class="sw sw-trail t-${key}"><i></i><i></i><i></i></span>`;
   if (type === 'sound') return `<span class="sw sw-fx s-${key}">${icon('speaker')}</span>`;
   if (type === 'title') return `<span class="sw sw-title">${icon('crown')}</span>`;
-  if (type === 'frame') return `<span class="sw sw-frame fr-${key}"><i></i></span>`;
   if (type === 'backdrop') return `<span class="sw sw-place">${scenery(key === 'auto' ? 'classic' : key, '50 10 260 260')}${key === 'auto' ? icon('path') : ''}</span>`;
   if (type === 'statue') return `<span class="sw sw-statue">${statueImg(key) || icon('close')}</span>`;
-  if (type === 'cardbg') return key === 'none' ? `<span class="sw sw-fx">${icon('close')}</span>` : `<span class="sw sw-cardbg"${cardStyle(key)}></span>`;
+  if (type === 'cardbg' || type === 'overlay' || type === 'frame') {
+    if (key === CATALOG[type].base) return `<span class="sw sw-fx">${icon('close')}</span>`;
+    const back = type === 'cardbg' ? Card.backdrop(key) : type === 'overlay' ? Card.drift(key) : '';
+    return `<span class="sw sw-card">${back ? `<span class="back">${back}</span>` : ''}${type === 'frame' ? Card.edge(key) : ''}</span>`;
+  }
   if (type === 'finish') return `<span class="sw sw-pieces">${pieceImg(store.pieces, 'w', 'n', key)}</span>`;
   if (type === 'glow') return `<span class="sw sw-glow ${key}" style="--g1:${store.glowColors[0]};--g2:${store.glowColors[1]};--g3:${store.glowColors[2]}"><i></i></span>`;
   if (type === 'pieces') return `<span class="sw sw-pieces">${pieceImg(key, 'w', 'n')}</span>`;

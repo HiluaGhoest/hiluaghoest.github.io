@@ -32,7 +32,7 @@ console.log('shards ok');
   const base = { shards: { have: { frost: 6 } }, xp: 0, awards: {}, count: {}, daily: {}, mistakes: {}, beaten: {}, solved: 0 };
   const key = S.keyOf('frost');
   const open = type => !R.lockInfo(base, type, key);
-  if (!(open('trail') && open('sound') && !open('finish') && !open('statue') && !open('cardbg'))) throw new Error('shard thresholds');
+  if (!(open('trail') && open('sound') && !open('finish') && !open('statue') && !open('cardbg') && !open('overlay') && !open('frame'))) throw new Error('shard thresholds');
   const max = R.maxed(base, '2027-01-01');
   for (const c of S.COLLECTIONS) for (const r of S.REWARDS) {
     if (R.lockInfo(max, r.type, S.keyOf(c.id))) throw new Error(`locked in test mode: ${c.id} ${r.type}`);
