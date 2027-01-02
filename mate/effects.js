@@ -1,4 +1,5 @@
 // Checkmate finishers and move trails. Drawing only: nothing here knows or changes the game.
+import * as Live from './trails.js';
 import { tr } from './i18n.js';
 import { PREFIX, named } from './shards.js';
 import { trailArt } from './collections.js';
@@ -383,6 +384,8 @@ const STYLE = {
 };
 // Leaves a short-lived trail along `points` (host pixels). Sits above the board and ignores taps.
 export function trail(host, kind, points, size, { speed = 'normal', img } = {}) {
+  const theme = kind?.startsWith(PREFIX) && kind.slice(PREFIX.length);
+  if (theme && Live.living(theme)) { if (points.length > 1) Live.play(host, theme, points, size, LIFE[speed] || LIFE.normal); return; }
   if (kind?.startsWith(PREFIX)) return collectionTrail(host, kind.slice(PREFIX.length), points, size, LIFE[speed] || LIFE.normal);
   const style = STYLE[kind];
   if (!style || points.length < 2) return;
