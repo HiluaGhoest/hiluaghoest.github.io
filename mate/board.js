@@ -4,6 +4,7 @@ import { tr } from './i18n.js';
 import * as X from './explain.js';
 import { pieceImg } from './looks.js';
 import { trail } from './effects.js';
+import { stir } from './motion.js';
 
 const $ = id => document.getElementById(id);
 const still = matchMedia('(prefers-reduced-motion: reduce)');
@@ -12,19 +13,14 @@ let app;                                   // { store }
 export const init = context => (app = context);
 export const piece = (color, type) => pieceImg(app.store.pieces, color, type, app.store.finish);
 
-// Gold and Silver catches the light: every few seconds a shine crosses one piece on the board.
+// A finish is not quite still: every few seconds one piece on the board does its own small thing.
 setInterval(() => {
-  if (app?.store.finish !== 'gold' || still.matches || document.hidden || held) return;
-  const pieces = squares.map(el => el.querySelector(':scope > img')).filter(img => img && !img.getAnimations().length);
+  const finish = app?.store.finish;
+  if (!finish || finish === 'none' || still.matches || document.hidden || held) return;
+  const pieces = squares.map(el => el.querySelector(':scope > img:not(.struck)')).filter(img => img && !img.getAnimations().length);
   const img = pieces[Math.random() * pieces.length | 0];
-  if (!img?.offsetWidth) return;
-  const shine = document.createElement('i');
-  shine.className = 'glint';
-  Object.assign(shine.style, { left: `${img.offsetLeft}px`, top: `${img.offsetTop}px`, width: `${img.offsetWidth}px`, height: `${img.offsetHeight}px` });
-  shine.style.setProperty('--shape', `url("${img.src}")`);
-  shine.onanimationend = () => shine.remove();
-  img.after(shine);
-}, 3800);
+  if (img?.offsetWidth) stir(finish, img);
+}, 3400);
 export const badgeHtml = key => `<i class="badge b-${key}" title="${X.BADGES[key][1]}">${X.BADGES[key][0]}</i>`;
 const square = name => $('board').querySelector(`[data-sq="${name}"]`);
 

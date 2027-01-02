@@ -105,23 +105,24 @@ const cosmos = white => () => {
       + [[40, 40, 7], [62, 78, 5]].map(([x, y, k]) => P(`M${x} ${y - k}q${k * .15} ${k * .85} ${k} ${k}q${-k * .85} ${k * .15} ${-k} ${k}q${-k * .15} ${-k * .85} ${-k} ${-k}q${k * .85} ${-k * .15} ${k} ${-k}`, '#fff', 1, line, .6)).join(''),
     over: use('rim') + orbit(0) + C(87, 44, 6, band) + C(85, 42, 2.4, '#fff') };
 };
+export const cog = (k, fill, hole) => many(8, i => `<rect x="${-k * .22}" y="${-k * 1.35}" width="${k * .44}" height="${k * .6}" fill="${fill}" transform="rotate(${i * 45})"/>`) + C(0, 0, k, fill) + C(0, 0, k * .42, hole) + C(0, 0, k * .16, fill);
 /* ---------- clockwork: riveted brass, an open port onto the gears, a winding key ---------- */
 const clockwork = white => type => {
   const c = white ? { t: [[.34, .20, .04], [.90, .68, .28], [1, .93, .64]], line: '#3d2503', a: '#f6d273', b: '#a8741c', port: '#2a1a05' }
     : { t: [[.08, .03, .02], [.38, .18, .11], [.86, .55, .36]], line: '#120502', a: '#eea878', b: '#8a4427', port: '#0b0402' };
-  const gear = (x, y, k, fill, turn) => `<g transform="translate(${x} ${y}) rotate(${turn})">${many(8, i => `<rect x="${-k * .22}" y="${-k * 1.35}" width="${k * .44}" height="${k * .6}" fill="${fill}" transform="rotate(${i * 45})"/>`)}${C(0, 0, k, fill)}${C(0, 0, k * .42, c.port)}${C(0, 0, k * .16, fill)}</g>`;
+  const gear = (x, y, k, fill, turn) => `<g transform="translate(${x} ${y}) rotate(${turn})">${cog(k, fill, c.port)}</g>`;
   const py = type === 'P' ? 67 : 62;
   return { tone: c.t, defs: ring('rim', 1.9, c.line) + `<clipPath id="port"><circle cx="50" cy="${py}" r="14"/></clipPath>`,
     behind: `<g transform="translate(76 ${py - 10}) rotate(16)">${P('M0-2.600H13V2.600H0Z', c.b, 1, c.line, 1.2)}${E(17, -6, 5.5, 7, 'none')}${[-6, 6].map(y => `<circle cx="17" cy="${y}" r="5" fill="none" stroke="${c.line}" stroke-width="5"/><circle cx="17" cy="${y}" r="5" fill="none" stroke="${c.a}" stroke-width="2.6"/>`).join('')}</g>`,
     inside: many(5, i => `<rect x="${i * 23}" width="7" height="100" fill="#fff" opacity=".22"/>`) + [31, 84].map(y => `<rect y="${y - 3.5}" width="100" height="7" fill="${c.b}"/>` + many(10, i => C(7 + i * 9.6, y, 1.8, c.a))).join(''),
     over: use('rim') + C(50, py, 17, c.line) + C(50, py, 15.6, c.a) + C(50, py, 14, c.port) + `<g clip-path="url(#port)">${gear(44, py + 3, 8, c.a, 10)}${gear(57.500, py - 6, 5.500, c.b, 24)}${gear(57, py + 9, 4, c.a, 0)}</g>` + L(`M39 ${py - 5}q4-7 12-8`, 1.6, '#fff', .7) };
 };
+export const CUTS = ['M62-4L44 30L56 47L66 52L58 74L63 104', 'M-4 38L26 55L56 47', 'M66 52L104 33', 'M58 74L-4 65'];
 /* ---------- kintsugi: broken glaze, the parts set slightly apart and joined in gold ---------- */
 const kintsugi = white => () => {
   const line = white ? '#4a3a22' : '#000';
   const parts = [['M-20-20H60L44 30L56 47L26 55L-20 40Z', -2, -1.6], ['M60-20H120V34L66 52L56 47L44 30Z', 2.4, -1.2], ['M-20 40L26 55L56 47L66 52L58 74L-20 66Z', -1.8, .8], ['M120 34L66 52L58 74L62 120H120Z', 2.2, .8], ['M-20 66L58 74L62 120H-20Z', -.6, 2.4]];
-  const cuts = ['M62-4L44 30L56 47L66 52L58 74L63 104', 'M-4 38L26 55L56 47', 'M66 52L104 33', 'M58 74L-4 65'];
-  const gold = cuts.map(d => L(d, 7, '#7a520a') + L(d, 4.6, '#e8ab22') + L(d, 1.4, '#fff3b8')).join('');
+  const gold = CUTS.map(d => L(d, 7, '#7a520a') + L(d, 4.6, '#e8ab22') + L(d, 1.4, '#fff3b8')).join('');
   return { tone: white ? [[.34, .27, .17], [.93, .90, .80], [1, .99, .95]] : [[.01, .01, .01], [.09, .08, .09], [.44, .40, .38]],
     defs: ring('rim', 1.9, line) + parts.map(([d], i) => `<clipPath id="k${i}"><path d="${d}"/></clipPath>`).join('') + grad('a', [[0, '#fff', .55], [.35, '#fff', 0]], 0, 0, 1, .5),
     // the gold shows through the gaps, and stays within the piece

@@ -165,6 +165,21 @@ i.mtrail.t-arc{box-shadow:0 0 8px 3px #9c86ff}
 .swapboard{display:grid;grid-template:repeat(8,1fr)/repeat(8,1fr);height:100%;border-radius:14px;overflow:hidden}
 .swapboard .sq img{position:absolute;inset:3%;width:94%;height:94%}
 
-.glint{position:absolute;z-index:3;pointer-events:none;-webkit-mask:var(--shape) center/100% 100% no-repeat;mask:var(--shape) center/100% 100% no-repeat;
-  background:linear-gradient(115deg,transparent 40%,rgba(255,255,255,.95) 50%,transparent 60%) 100% 0/300% 100% no-repeat;animation:glint .7s linear forwards}
+/* the small motions of piece finishes: laid over one piece, or just behind it, and then removed */
+.stir{position:absolute;left:3%;top:3%;width:94%;height:94%;z-index:3;pointer-events:none}
+.stir.behind{z-index:2}
+.stir.cut{-webkit-mask:var(--shape) center/100% 100% no-repeat;mask:var(--shape) center/100% 100% no-repeat}
+.stir svg{display:block;width:100%;height:100%;overflow:visible}
+.stir svg *{animation-fill-mode:both;animation-timing-function:linear}
+.stir .pop{transform-box:fill-box;transform-origin:center}
+.stir.shine{background:linear-gradient(115deg,transparent 40%,rgba(255,255,255,.95) 50%,transparent 60%) 100% 0/300% 100% no-repeat;animation:glint .7s linear forwards}
 @keyframes glint{from{background-position:100% 0}to{background-position:0 0}}
+@keyframes twinkle{0%{transform:scale(0) rotate(0)}45%{transform:scale(1.15) rotate(45deg)}100%{transform:scale(0) rotate(90deg)}}
+@keyframes flash{0%,100%{opacity:0}30%{opacity:.45}45%{opacity:.08}60%{opacity:.35}}
+@keyframes flare{0%{opacity:0;transform:scale(.7,.4)}25%{opacity:1;transform:scale(1.15,1.3)}45%{transform:scale(.95,1.05)}65%{transform:scale(1.1,1.25)}100%{opacity:0;transform:scale(.8,.7)}}
+@keyframes rise{0%{opacity:0;transform:translate(0,0)}15%{opacity:1}100%{opacity:0;transform:translate(var(--dx),var(--dy))}}
+@keyframes strike{0%{stroke-dashoffset:100;opacity:1}30%{stroke-dashoffset:0;opacity:1}45%{opacity:.2}60%{opacity:1}100%{stroke-dashoffset:0;opacity:0}}
+@keyframes drift{0%{opacity:0;transform:translate(0,0) rotate(0)}12%{opacity:1}35%{transform:translate(calc(var(--dx)*.6),calc(var(--dy)*.35)) rotate(110deg)}65%{transform:translate(calc(var(--dx)*.2),calc(var(--dy)*.65)) rotate(200deg)}85%{opacity:1}100%{opacity:0;transform:translate(var(--dx),var(--dy)) rotate(320deg)}}
+@keyframes run{0%{stroke-dashoffset:var(--from);opacity:0}10%,85%{opacity:1}100%{stroke-dashoffset:var(--to);opacity:0}}
+@keyframes turn{to{transform:rotate(var(--by))}}
+@keyframes drip{0%{transform:translateY(0) scale(.2)}35%{transform:translateY(2px) scale(1)}80%{transform:translateY(var(--dy)) scale(1,1.25);opacity:1}100%{transform:translateY(var(--dy)) scale(1.9,.35);opacity:0}}
