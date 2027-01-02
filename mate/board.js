@@ -3,7 +3,7 @@
 import { tr } from './i18n.js';
 import * as X from './explain.js';
 import { pieceImg, queenImg } from './looks.js';
-import { MOVES, TIME } from './queens.js';
+import { MOVES, ARRIVE, AFTER } from './queens.js';
 import { trail } from './effects.js';
 import { stir } from './motion.js';
 
@@ -186,7 +186,8 @@ function perform(theme, from, to, taken) {
   };
   act = { stop, done: new Promise(ok => (done = ok)) };
   const tick = now => {
-    const m = Math.min(1, (now - (start ??= now)) / TIME(theme));
+    const t = now - (start ??= now), time = SLIDES[app.store.slide] || SLIDES.normal, there = ARRIVE[theme];
+    const m = Math.min(1, t < time ? there * t / time : there + (1 - there) * (t - time) / AFTER);
     if (m >= 1 || !show(m)) return stop();
     frame = requestAnimationFrame(tick);
   };

@@ -235,4 +235,7 @@ export function queenSvg(theme, white) {
   }
   return made[key];
 }
-export const TIME = theme => (theme === 'storm' ? 1900 : 1300);
+// The point of each move at which she stands on her new square. She gets there as fast as any other piece slides;
+// what is left of the effect plays out around her afterwards.
+export const ARRIVE = { storm: .7, frost: .6, venom: .78, forest: .65, blossom: .76, cosmos: .72, clockwork: .64, kintsugi: .78 };
+export const AFTER = 420;
