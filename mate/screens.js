@@ -13,6 +13,7 @@ import { playerCard, placeFor } from './style.js';
 import { statueImg } from './looks.js';
 import * as Shards from './shards.js';
 import * as B from './blocks.js';
+import { linger } from './rebirth.js';
 import { say } from './persona.js';
 import { setup, sting, CATEGORIES } from './sound.js';
 
@@ -67,7 +68,7 @@ function markShards(s, arc) {
   }
 }
 // The backdrop reaches down to just under the coach's feet, wherever the layout has put them.
-let watching = null;
+let watching = null, lingering = false;
 function standScene() {
   const coach = $('heroMascot');
   if (coach.offsetHeight) $('scene').style.height = `${coach.offsetTop + coach.offsetHeight + 12}px`;
@@ -96,6 +97,7 @@ export function home(message) {
   hero.insertAdjacentHTML('beforeend', trinkets(Object.keys(s.awards).length));
   if (!watching && window.ResizeObserver) (watching = new ResizeObserver(standScene)).observe($('scene').closest('.hero'));
   requestAnimationFrame(standScene);
+  if (!lingering) { lingering = true; linger($('heroMascot')); }
   $('playTopic').textContent = modeName();
   $('playArt').innerHTML = A.topic(s.mode);
   $('playBtn').disabled = !app.ready();

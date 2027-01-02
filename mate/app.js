@@ -22,6 +22,7 @@ import * as Perf from './perf.js';
 import * as Shards from './shards.js';
 import * as Intro from './intro.js';
 import * as B from './blocks.js';
+import * as Rebirth from './rebirth.js';
 import { pieceImg } from './looks.js';
 import { say as quipFor } from './persona.js';
 
@@ -542,6 +543,7 @@ function next() {
 async function start(p) {
   settle();
   if (since !== null) since = null;
+  Rebirth.stop($('mascot'));
   const mine = ++gen, again = p === puzzle;
   const [id, fen, moves, rating, themes] = p.raw;
   const [setup, ...solution] = moves.split(' ');
@@ -928,11 +930,13 @@ function retry() {
   lastMove = u.previous; arrows = []; selected = null; badge = null; clearDrawings();
   say(tr('Your move'), tr('Have another go. Hint gives you a nudge.'));
   setState('solve'); render();
+  if (puzzle.failed) Rebirth.rise($('mascot'));          // the Phoenix gets up again with you
 }
 function showAnswer() {
   retry();
   markFailed('gaveUp');
   puzzle.hinted = true; hintLevel = 3;
+  Rebirth.stop($('mascot'));
   const m = new Chess(game.fen()).move(X.toMove(line[step]));
   arrows = [[m.from, m.to]]; arrowKind = '';
   say(tr('The move is {move}', { move: san(m.san) }), tr('Play it and I will explain why it works.'), { event: 'answer' });
