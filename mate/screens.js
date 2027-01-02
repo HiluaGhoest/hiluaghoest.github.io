@@ -226,7 +226,7 @@ export function topicTiles() {
 }
 export function practice() {
   chips();
-  $('spotCard').innerHTML = `<span class="art a-gold">${A.icon('star')}</span><span><strong>${tr('What are they threatening?')}</strong><small>${tr('Spot the danger before it lands')}</small></span>`;
+  $('spotCard').innerHTML = `<span class="art a-gold">${A.icon('star')}</span><span><strong>${tr('Defend')}</strong><small>${tr('Stop their threat before it lands')}</small></span>`;
   $('spotCard').onclick = () => app.startMode.spot();
   const sets = Object.values(app.store.sets);
   $('setCard').innerHTML = `<span class="art a-gold">${A.icon('retry')}</span><span><strong>${tr('Training sets')}</strong><small>${

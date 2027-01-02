@@ -177,7 +177,7 @@ export const ACHIEVEMENTS = [
   ['crowned', 'Crowned', 'Earn a crown in 5 topics', 5, s => Object.keys(s.stats || {}).filter(t => crown(s, t)).length],
   ['lessons', 'Top of the class', 'Finish every lesson', Object.keys(LESSONS).length, s => Object.values(s.lessons || {}).filter(v => v === true).length],
   ['drilled', 'Drilled', 'Finish a training set', 1, s => Object.values(s.sets || {}).reduce((n, set) => n + (set.runs || 0), 0)],
-  ['lookout', 'Lookout', 'Spot 20 threats', 20, count('spot')],
+  ['lookout', 'Lookout', 'Stop 20 threats', 20, count('spot')],
   ['nemesis', 'Score settled', 'Beat a nemesis topic', 1, count('nemesis')],
 ].map(([id, name, text, goal, value]) => ({ id, name: tr(name), text: tr(text), goal, value, hidden: ['underpromote', 'slow', 'giant'].includes(id) }));
 export function award(s, today) {

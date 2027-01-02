@@ -7,7 +7,7 @@ export const CARDS = {
   combo: { name: tr('Combo'), text: tr('Every 3 clean solves in a row fill the bar and pay extra XP.'), icon: 'flame' },
   hearts: { name: tr('Three hearts'), text: tr('One try each, harder every time. Three misses end it.'), icon: 'star', oneShot: true },
   oneshot: { name: tr('One shot'), text: tr('No hints and no second try. Clean solves pay double.'), icon: 'crown', oneShot: true },
-  spot: { name: tr('Spot the threat'), text: tr('Find what they are threatening, five times.'), icon: 'bulb' },
+  spot: { name: tr('Defend'), text: tr('They have something ready. Stop it, five times over.'), icon: 'bulb' },
   revenge: { name: tr('Revenge'), text: tr('Puzzles you missed. Solve them to clear them.'), icon: 'retry' },
   specialist: { name: tr('Specialist'), text: tr('One theme only.'), icon: 'practice' },
   // a block played without a challenge; never offered
