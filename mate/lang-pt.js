@@ -180,7 +180,7 @@ export default {
   'Board glow': 'Brilho', 'Checkmate finisher': 'Finalização', 'Move trail': 'Rastro', 'Sound pack': 'Pacote de sons', 'Player title': 'Título', 'Card frame': 'Moldura',
   'Home backdrop': 'Cenário', 'Embers': 'Brasas', 'Frost': 'Gelo', 'No finisher': 'Sem finalização', 'Shatter': 'Estilhaço', 'Inferno': 'Inferno', 'Lightning': 'Relâmpago',
   'Frozen': 'Congelamento', 'Blade': 'Lâmina', 'Meteor': 'Meteoro', 'Petrify': 'Petrificação', 'Pixel burst': 'Explosão de pixels', 'Deleted': 'Deletado',
-  'Graveyard': 'Cemitério', 'Dethroned': 'Destronado', 'Stampede': 'Debandada', 'Black hole': 'Buraco negro', 'No trail': 'Sem rastro', 'Comet': 'Cometa',
+  'Graveyard': 'Cemitério', 'Dethroned': 'Destronado', 'Flick': 'Peteleco', 'Black hole': 'Buraco negro', 'No trail': 'Sem rastro', 'Comet': 'Cometa',
   'Stardust': 'Poeira estelar', 'Petals': 'Pétalas', 'Bubbles': 'Bolhas', 'Hoofprints': 'Pegadas', 'Electric arc': 'Arco elétrico', 'Ink brush': 'Pincel',
   'Pixels': 'Pixels', 'Shadow': 'Sombra', 'Music notes': 'Notas musicais', 'Constellation': 'Constelação', 'Slow': 'Lento', 'Normal': 'Normal', 'Fast': 'Rápido',
   'Classic': 'Clássico', 'Marble': 'Mármore', 'Trophies': 'Troféus', 'Piece moves': 'Movimento das peças', 'Captures': 'Capturas', 'Check and mate': 'Xeque e mate',
@@ -222,7 +222,7 @@ export default {
   'Inferno finisher': 'Finalização Inferno', 'Storm aura': 'Aura Tempestade', 'Unstoppable title': 'Título Imparável', 'Stardust trail': 'Rastro de poeira estelar',
   'Strategist title': 'Título Estrategista', 'Royal trail': 'Rastro Real', 'Lightning finisher': 'Finalização Relâmpago', 'Silver frame': 'Moldura de prata',
   'Gold frame': 'Moldura de ouro', 'Royal frame': 'Moldura real', 'War drum sounds': 'Sons de Tambores de guerra', 'Black hole finisher': 'Finalização Buraco negro',
-  'Dethroned finisher': 'Finalização Destronado', 'Stampede finisher': 'Finalização Debandada', 'Constellation trail': 'Rastro de constelação',
+  'Dethroned finisher': 'Finalização Destronado', 'Flick finisher': 'Finalização Peteleco', 'Constellation trail': 'Rastro de constelação',
   'Board sigil aura': 'Aura Selo do tabuleiro', 'Piece orbit aura': 'Aura Peças em órbita', 'Shadow smoke aura': 'Aura Fumaça sombria', 'Fireflies aura': 'Aura Vaga-lumes', 'Halo aura': 'Aura Auréola',
 
   // trophies

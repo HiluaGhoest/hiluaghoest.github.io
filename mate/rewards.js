@@ -209,7 +209,7 @@ export const TROPHY_REWARDS = [
   ['days14', 'sound', 'drums', 'War drum sounds'],
   ['row25', 'finisher', 'blackhole', 'Black hole finisher'],
   ['mate25', 'finisher', 'dethroned', 'Dethroned finisher'],
-  ['mate100', 'finisher', 'stampede', 'Stampede finisher'],
+  ['mate100', 'finisher', 'stampede', 'Flick finisher'],
   ['quests30', 'trail', 'constellation', 'Constellation trail'],
   ['rival1', 'aura', 'sigil', 'Board sigil aura'], ['rival4', 'aura', 'orbit', 'Piece orbit aura'],
   ['gauntlet15', 'aura', 'shadow', 'Shadow smoke aura'], ['daily7', 'aura', 'fireflies', 'Fireflies aura'], ['crowned', 'aura', 'halo', 'Halo aura'],

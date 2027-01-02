@@ -1,12 +1,13 @@
 // Finishers with a visible force: something arrives, does the deed and leaves.
 // Each gets the drawing tools from effects.js and returns draw(time, fade, back). `hit` is when the board shakes.
 
+import { mascot } from './art.js';
+
 const rnd = (a, b) => a + Math.random() * (b - a);
 const clamp = v => Math.max(0, Math.min(1, v));
 const ease = v => v * v * (3 - 2 * v);
 const out = v => 1 - (1 - v) ** 3;
 const TAU = Math.PI * 2;
-const HORSE = 'M22 92c2-14 8-22 18-30-8 3-14 8-20 7-6 0-10-5-9-10l22-27c3-5 5-9 4-17 6 2 10 5 12 9 20 1 37 18 37 43 0 10-3 17-5 25z';
 
 // a closed shape; a point of four numbers is a curve (control x, control y, x, y)
 function blob(g, pts, fill, edge, w) {
@@ -32,6 +33,31 @@ const cracksFrom = e => {
   const { cx, cy, s } = e, list = [...Array(8)].map((_, i) => { let a = i * .8 + rnd(-.2, .2), x = cx, y = cy + s * .25; return [[x, y], ...[0, 1, 2].map(() => { a += rnd(-.5, .5); x += Math.cos(a) * s * .5; y += Math.sin(a) * s * .4; return [x, y]; })]; });
   return (grow, alpha, color = '#1c1433') => { if (grow > 0 && alpha > 0) { e.g.save(); e.g.globalAlpha = alpha; for (const c of list) e.line(c.slice(0, 1 + Math.ceil(grow * 3)), color, s * .05); e.g.restore(); } };
 };
+
+
+// The player's own coach as a picture a canvas can draw. Its colours come from the style sheets, so they are
+// written onto each shape before it is taken off the page.
+function portrait(smug) {
+  const host = document.createElement('div');
+  host.style.cssText = 'position:absolute;left:-999px;top:0;width:120px';
+  host.innerHTML = mascot(smug ? 'good' : 'idle', '', undefined, 'none');
+  document.body.append(host);
+  const svg = host.firstElementChild;
+  if (smug) for (const brow of svg.querySelectorAll('.m-brow')) brow.style.display = 'block';
+  for (const node of [...svg.querySelectorAll('*')]) {
+    const st = getComputedStyle(node);
+    if (st.display === 'none') { node.remove(); continue; }
+    if (node.closest('defs')) continue;
+    for (const p of ['fill', 'fill-opacity', 'stroke', 'stroke-width', 'stroke-opacity', 'stroke-linecap', 'stroke-linejoin', 'opacity']) node.style.setProperty(p, st.getPropertyValue(p));
+  }
+  svg.setAttribute('xmlns', 'http://www.w3.org/2000/svg');
+  svg.setAttribute('width', '240');
+  svg.setAttribute('height', '256');
+  const picture = new Image();
+  picture.src = `data:image/svg+xml,${encodeURIComponent(new XMLSerializer().serializeToString(svg))}`;
+  host.remove();
+  return picture;
+}
 
 export const SCENES = {
   inferno: { dur: 2, tint: '#ff8a1f', hit: .58, make(e) {
@@ -291,42 +317,60 @@ export const SCENES = {
       impact(e, t - .66, '#7dffb8', .45);
     };
   } },
-  // the board turns to graveyard, and two great hands take him down
-  graveyard: { dur: 2.5, tint: '#6a4cf0', hit: 1, make(e) {
-    const { g, x, y, s, cx, cy, W, H } = e, base = y + s * .86, side = cx > W / 2 ? 1 : -1, cracks = cracksFrom(e);
-    const stones = [...Array(6)].map((_, i) => ({ x: W * (.08 + i * .17), y: H * (i % 2 ? .93 : .72), at: .1 + i * .06, lean: rnd(-.2, .2) }));
-    const hand = (dx, up, tilt, mirror) => {
-      g.save(); g.translate(cx + dx, base); g.scale(mirror, 1); g.rotate(tilt); g.translate(0, -up);
-      const bone = '#cfc9ee', edge = '#3a2f66';
-      pill(g, -s * .16, s * .15, s * .32, up + s * .05, s * .14, bone, edge, s * .06);
-      pill(g, -s * .36, -s * .22, s * .72, s * .55, s * .22, bone, edge, s * .06);
-      for (const [fx, len, a] of [[-.27, .55, -.25], [-.06, .68, .1], [.15, .64, .38], [.31, .46, .75]]) {
-        g.save(); g.translate(fx * s, -s * .1); g.rotate(a); pill(g, -s * .085, -len * s, s * .17, len * s, s * .085, bone, edge, s * .05);
-        g.translate(0, -len * s * .92); g.rotate(.7); pill(g, -s * .07, -s * .32, s * .14, s * .34, s * .07, bone, edge, s * .05); g.restore();
-      }
+  // one sweep of the reaper's scythe: his ghost drifts off and the rest is dust
+  graveyard: { dur: 1.9, tint: '#6a4cf0', hit: .34, make(e) {
+    const { g, x, y, s, cx, cy, W, H } = e, HIT = .34, dir = cx > W / 2 ? 1 : -1;
+    const scythe = (turn, alpha) => {
+      if (alpha <= 0) return;
+      g.save(); g.globalAlpha = alpha; g.translate(cx + dir * s * 2.1, Math.max(cy + s * .9, s * 3.1)); g.scale(dir * s * .85, s * .85); g.rotate(turn);
+      pill(g, -.11, -3.2, .22, 3.9, .1, '#4a3428', '#160d08', .07);
+      for (const ry of [-.5, .1]) pill(g, -.14, ry, .28, .16, .04, '#8f79ff');
+      blob(g, [[.12, -3.3], [-1.6, -3.9, -2.9, -1.9], [-1.7, -3.0, .1, -2.65]], '#d9d6f5', '#242149', .09);
+      e.line([[-.2, -3.35], [-1.35, -3.35], [-2.35, -2.65]], '#fff', .09);
+      pill(g, -.2, -3.45, .45, .42, .14, '#6a4cf0', '#242149', .07);
       g.restore();
     };
-    for (let i = 0; i < 34; i++) e.bit({ x: cx + rnd(-1.2, 1.2) * s, y: base, vx: rnd(-.3, .3) * s, vy: -rnd(.5, 1.8) * s, at: rnd(.2, 1.4), life: rnd(.6, 1.1), r: rnd(.04, .1) * s, color: i % 2 ? '#7dffb8' : '#9c86ff' });
+    // the crescent it leaves in the air, around the king
+    const arc = (k, thick, color, alpha) => {
+      if (alpha <= 0 || k <= 0) return;
+      g.save(); g.globalAlpha = alpha; g.translate(cx, cy); g.scale(dir * s, s); g.rotate(-.25);
+      const from = -.5, to = from - 4.1 * k, N = 22;
+      const at = (i, r) => { const q = from + (to - from) * i / N; return [Math.cos(q) * r, Math.sin(q) * r * .62]; };
+      blob(g, [...Array(N + 1)].map((_, i) => at(i, 2.4 + thick * Math.sin(Math.PI * i / N))).concat([...Array(N + 1)].map((_, i) => at(N - i, 2.4 - thick * .25 * Math.sin(Math.PI * (N - i) / N)))), color);
+      g.restore();
+    };
+    for (let i = 0; i < 44; i++) e.bit({ x: cx + rnd(-.45, .45) * s, y: y + s * rnd(.1, .95), vx: dir * -rnd(.2, 1.8) * s, vy: rnd(-.4, .7) * s, grav: s, at: rnd(.72, 1.15), life: rnd(.4, .8), r: rnd(.03, .09) * s, color: i % 5 ? '#6d6788' : '#c7baff', square: i % 2 === 0 });
     return (t, fade, back) => {
-      e.fill('#0d0722', .6 * clamp(t / .3) * fade);
-      e.glow(s * 1.6, '#f4f0c8', .9 * clamp(t / .3) * fade, side > 0 ? s : W - s, s); e.oval(side > 0 ? s : W - s, s, s * .55, s * .55, '#f4f0c8', clamp(t / .3) * fade);
-      for (const q of stones) {
-        const k = out(clamp((t - q.at) / .3));
-        g.save(); g.globalAlpha = fade * k; g.translate(q.x, q.y); g.rotate(q.lean); pill(g, -s * .3, -s * .75 * k, s * .6, s * .75 * k, [s * .3, s * .3, 0, 0], '#6d649f', '#1c1440', s * .05);
-        e.line([[0, -s * .55 * k], [0, -s * .22 * k]], '#1c1440', s * .07); e.line([[-s * .13, -s * .45 * k], [s * .13, -s * .45 * k]], '#1c1440', s * .07); g.restore();
+      const a = t - HIT;
+      // the held frame: everything black but him and the blade
+      if (a >= 0 && a < .13) {
+        e.fill('#07040f', 1);
+        arc(1, .75, '#6a4cf0', 1); arc(1, .42, '#fff', 1);
+        e.piece(1, 0, 0, '#fff');
+        e.line([[cx - s * 1.5, cy - dir * s * .5], [cx + s * 1.5, cy + dir * s * .5]], '#d84232', s * .09);
+        return;
       }
-      const open = out(clamp(t / .35)) * clamp((2.2 - t) / .3), rise = out(clamp((t - .35) / .4)), sink = ease(clamp((t - 1) / .65));
-      cracks(clamp(t / .3), fade, '#07040f');
-      e.oval(cx, base, s * 1.15 * open, s * .38 * open, '#07040f'); e.oval(cx, base + s * .03, s * .8 * open, s * .22 * open, '#2a1160', .8);
-      if (sink < 1) { g.save(); g.beginPath(); g.rect(x - s * 2, 0, s * 5, base); g.clip(); e.piece(1, Math.sin(t * 45) * s * .03 * rise, sink * s * .95); g.restore(); }
-      const up = s * (1.15 * rise - 1.5 * sink);
-      if (up > 0) { g.save(); g.globalAlpha = fade; hand(-s * .85, up, .35 * rise, 1); hand(s * .85, up * .92, .35 * rise, -1); g.restore(); }
-      if (t > 1.7) {
-        const k = out(clamp((t - 1.7) / .22));
-        g.save(); g.globalAlpha = fade; pill(g, cx - s * .42, base - s * .95 * k, s * .84, s * .95 * k, [s * .4, s * .4, 0, 0], '#b3adde', '#242149', s * .06);
-        g.fillStyle = '#242149'; g.font = `900 ${s * .28}px Nunito,sans-serif`; g.textAlign = 'center'; if (k > .6) g.fillText('RIP', cx, base - s * .42); g.restore();
-        impact(e, t - 1.7, '#b3adde', .5);
+      e.fill('#0d0722', .6 * clamp(t / .18) * fade);
+      e.glow(s * 2, '#6a4cf0', .6 * clamp(t / .18) * fade * (1 - clamp(a / 1)));
+      if (a < 0) {
+        e.piece(1, t > .12 ? Math.sin(t * 80) * s * .025 : 0);
+        scythe(.3 + ease(clamp(t / .24)) * .8 - clamp((t - .27) / .07) ** 2 * 1.4, clamp(t / .1));
+        return;
       }
+      // the body greys, then breaks down from the top
+      const dust = ease(clamp((t - .72) / .5));
+      if (dust < 1) { g.save(); g.beginPath(); g.rect(x - s, y + s * dust, s * 3, s * (1 - dust)); g.clip(); e.piece(1); e.piece(clamp((a - .13) / .25), 0, 0, '#6d6788'); g.restore(); }
+      e.oval(cx, y + s * .9, s * .4 * dust, s * .12 * dust, '#4a4560', fade);
+      // the ghost rises out of it, swaying
+      const rise = clamp((t - .62) / 1);
+      if (rise > 0 && rise < 1) {
+        const lift = Math.max(s * .7, Math.min(s * 2.8, cy - s * .5)), gx = Math.sin(rise * 9) * s * .35 * rise, gy = -out(rise) * lift, alpha = Math.min(1, rise * 5) * (1 - clamp((rise - .6) / .4)) * fade;
+        e.glow(s * 1.3, '#9fffe0', .7 * alpha, cx + gx, cy + gy);
+        for (let i = 3; i > 0; i--) { const q = Math.max(0, rise - i * .045); e.piece(alpha * .18, Math.sin(q * 9) * s * .35 * q, -out(q) * lift, '#7dffd0'); }
+        g.save(); g.translate(cx + gx, cy + gy); g.scale(1 + rise * .25, 1 + rise * .25); g.translate(-cx, -cy); e.piece(alpha * .85, 0, 0, '#d9fff2'); g.restore();
+      }
+      arc(1, .42 * (1 - clamp((a - .13) / .25)), '#fff', 1 - clamp((a - .13) / .25));
+      scythe(-1.1 - ease(clamp((a - .13) / .3)) * .5, fade * (1 - clamp((a - .25) / .3)));
       e.piece(back);
     };
   } },
@@ -370,31 +414,41 @@ export const SCENES = {
       impact(e, t - 1.3, '#ffe7c2', .8);
     };
   } },
-  // a whole herd of knights runs the board
-  stampede: { dur: 2.2, tint: '#d84232', hit: .7, make(e) {
-    const { g, s, x, y, cx, cy, W, H } = e, horse = new Path2D(HORSE), HIT = .7, dir = cx > W / 2 ? 1 : -1;
-    const herd = [[0, 0, 1.25], [1.6, -1.7, .95], [1.9, 1.5, 1.05], [3.4, -.5, .9], [4.1, 2.4, .85], [4.6, -2.6, .8], [5.4, .6, 1], [6.6, -1.5, .9]];
-    e.spark(30, '#ffe08a', 6, .7, 7, HIT); e.spark(20, '#242149', 4, 1, 10, HIT, s / 9);
-    const runner = (px, py, k, t, phase, alpha) => {
-      g.save(); g.globalAlpha = alpha; g.translate(px, py + Math.sin(t * 17 + phase) * s * .14); g.scale(dir * k * s, k * s); g.rotate(Math.sin(t * 17 + phase + 1) * .07);
-      // legs, in pairs that stretch and gather
-      for (const [hx, off] of [[-.65, 0], [-.4, 1.2], [.35, 3], [.6, 4.2]]) { const sw = Math.sin(t * 20 + phase + off); e.line([[hx, .25], [hx + sw * .35, .62], [hx + sw * .7, .98 - Math.abs(sw) * .22]], '#17132e', .17); }
-      blob(g, [[-.85, -.05], [-1.55, -.55, -1.6, .25], [-1.15, .05, -.8, .25]], '#d84232');
-      blob(g, [[-.9, .05], [-.8, -.4, -.1, -.28], [.55, -.35, .8, -.05], [.7, .5, 0, .45], [-.85, .5, -.9, .05]], '#242149', '#ffad1f', .06);
-      g.translate(.62, -.62); g.scale(-.019, .019); g.translate(-50, -50);
-      g.fillStyle = '#242149'; g.strokeStyle = '#ffad1f'; g.lineWidth = 3.5; g.fill(horse); g.stroke(horse);
-      g.fillStyle = '#ff5a45'; g.beginPath(); g.arc(46, 32, 5, 0, TAU); g.fill();
-      g.restore();
-    };
+  // the coach leans in, flicks him off the board and looks pleased about it (kept under its first name, stampede)
+  stampede: { dur: 1.35, tint: '#6a4cf0', hit: .46, make(e) {
+    const { g, s, cx, cy, W } = e, HIT = .46, side = cx < W / 2 ? -1 : 1;
+    const calm = portrait(false), smug = portrait(true), wide = s * 2.5, tall = wide * 128 / 120;
+    e.spark(16, '#ffe08a', 5, .45, 5, HIT, s / 12);
     return (t, fade, back) => {
-      e.fill('#241408', .45 * clamp(t / .2) * fade);
-      const a = t - HIT, speed = (s * 5.5) / HIT, lead = cx - dir * s * 5.5 + dir * speed * t;
-      if (a < 0) e.piece(1, Math.sin(t * 60) * s * .05 * clamp(t / HIT));
-      else { g.save(); g.translate(dir * a * s * 7, -a * s * 8 + a * a * s * 13); g.translate(cx, cy); g.rotate(dir * a * 13); g.translate(-cx, -cy); e.piece(1 - a * 1.2); g.restore(); e.piece(back); }
-      // dust behind the herd
-      for (let i = 0; i < 26; i++) { const f = ((i / 26) + t * 1.3) % 1, px = lead - dir * s * (1 + f * 7), py = cy + s * (.75 + Math.sin(i * 2.7) * 1.9); e.oval(px, py, s * (.25 + f * .55), s * (.18 + f * .4), i % 2 ? '#c9b08a' : '#a8906c', (1 - f) * .7 * fade * clamp(t / .3)); }
-      herd.map((h, i) => ({ h, i })).sort((p, q) => p.h[1] - q.h[1]).forEach(({ h: [behind, lane, k], i }) => runner(lead - dir * behind * s * .85, cy + lane * s * .72 - s * .2, k * .82, t, i * 1.7, fade));
-      impact(e, a, '#ffe7c2', 1);
+      const a = t - HIT;
+      e.fill('#120c28', .35 * clamp(t / .15) * fade);
+      // the king, then the king leaving
+      if (a < 0) e.piece(1, t > .28 ? Math.sin(t * 90) * s * .02 : 0);
+      else {
+        const dx = -side * a * s * 13, dy = -a * s * 9 + a * a * s * 12;
+        for (let i = 3; i > 0; i--) { const b = Math.max(0, a - i * .025); e.piece(.18 * (4 - i) * (a < .35 ? 1 : 0), -side * b * s * 13, -b * s * 9 + b * b * s * 12); }
+        g.save(); g.translate(cx + dx, cy + dy); g.rotate(-side * a * 22); g.translate(-cx, -cy); e.piece(1 - clamp((a - .35) / .15)); g.restore();
+        e.piece(back);
+      }
+      // coach: slides in, draws back, snaps forward, holds the look, slides out
+      const come = out(clamp(t / .22)), wind = ease(clamp((t - .24) / .14)), snap = clamp((t - .39) / .07), settle = ease(clamp((t - .58) / .18)), leave = clamp((t - 1.08) / .24) ** 2;
+      const away = s * 5 * (1 - come) + s * .55 * wind * (1 - snap) - s * .25 * snap * (1 - settle) + s * 5 * leave;
+      const tilt = .38 * wind * (1 - snap) - .3 * snap * (1 - settle) + .12 * settle;
+      const face = a > .14 ? smug : calm;
+      if (face.complete && face.naturalWidth) {
+        g.save(); g.globalAlpha = fade;
+        g.translate(cx + side * (s * 1.5 + away), cy + s * .75); g.scale(side, 1); g.rotate(tilt);
+        g.drawImage(face, -wide * .48, -tall * .86, wide, tall);
+        g.restore();
+      }
+      // the flick itself
+      if (a >= 0 && a < .18) {
+        const k = out(a / .18), px = cx + side * s * .35, py = cy - s * .05;
+        g.save(); g.globalAlpha = 1 - a / .18; g.translate(px, py); g.rotate(a * 6);
+        blob(g, [...Array(16)].map((_, i) => { const r = s * (i % 2 ? .25 : 1.15) * (.4 + k), q = i * TAU / 16; return [Math.cos(q) * r, Math.sin(q) * r]; }), '#fff6b0', '#ffad1f', s * .07);
+        g.restore();
+        if (a < .05) e.fill('#fff', .3);
+      }
     };
   } },
 };

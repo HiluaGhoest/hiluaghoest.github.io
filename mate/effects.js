@@ -9,7 +9,7 @@ export function stop(host) { running.get(host)?.(); }
 
 export const FINISHERS = { none: tr('No finisher'), shatter: tr('Shatter'), inferno: tr('Inferno'), lightning: tr('Lightning'), frozen: tr('Frozen'),
   blade: tr('Blade'), meteor: tr('Meteor'), petrify: tr('Petrify'), pixel: tr('Pixel burst'), deleted: tr('Deleted'), graveyard: tr('Graveyard'),
-  dethroned: tr('Dethroned'), stampede: tr('Stampede'), blackhole: tr('Black hole') };
+  dethroned: tr('Dethroned'), stampede: tr('Flick'), blackhole: tr('Black hole') };
 
 const rnd = (a, b) => a + Math.random() * (b - a);
 const clamp = v => Math.max(0, Math.min(1, v));
