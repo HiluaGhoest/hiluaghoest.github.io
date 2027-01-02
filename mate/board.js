@@ -47,7 +47,6 @@ export function draw({ game, flip, selected, lastMove, marks, hint, badge, gone 
     if (el.className !== name) el.className = name;
     if (el.dataset.sq !== sq) el.dataset.sq = sq;
     if (el.getAttribute('aria-label') !== label) el.setAttribute('aria-label', label);
-    if (el.style.zIndex) el.style.zIndex = '';
     const html = (p ? piece(p.color, p.type) : '')
       + (badge && badge.sq === sq ? badgeHtml(badge.key) : '')
       + (dc === 0 ? `<span class="coord r">${8 - r}</span>` : '')
@@ -126,9 +125,9 @@ function slide(position) {
   for (const x of slides) {
     const a = square(x.from), b = square(x.to), img = b?.querySelector('img');
     if (!img || !img.offsetWidth) continue;
-    b.style.zIndex = 2;
     img.getAnimations().forEach(old => old.cancel());
-    img.animate([{ transform: `translate(${(a.offsetLeft - b.offsetLeft) / img.offsetWidth * 100}%, ${(a.offsetTop - b.offsetTop) / img.offsetHeight * 100}%)` }, { transform: 'none' }],
+    // raise the piece itself while it slides: raising its square would trap it under the trail
+    img.animate([{ transform: `translate(${(a.offsetLeft - b.offsetLeft) / img.offsetWidth * 100}%, ${(a.offsetTop - b.offsetTop) / img.offsetHeight * 100}%)`, zIndex: 4 }, { transform: 'none', zIndex: 4 }],
       { duration: time, easing: 'ease-in-out' }).currentTime = performance.now() - x.start;
   }
 }
